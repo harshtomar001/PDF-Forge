@@ -5,7 +5,7 @@
 
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@color/color_background"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <include
@@ -316,7 +316,7 @@
                         android:text="From"
                         android:alpha="0.6"
                         android:textSize="@dimen/margin_12dp"
-                        android:textColor="@color/black"
+                        android:textColor="@color/color_text_secondary"
                         android:layout_marginEnd="@dimen/margin_20dp"
                         android:paddingStart="@dimen/margin_8dp"
                         />
@@ -329,7 +329,7 @@
                         android:paddingStart="@dimen/margin_8dp"
                         android:alpha="0.6"
                         android:textSize="@dimen/margin_12dp"
-                        android:textColor="@color/black"
+                        android:textColor="@color/color_text_secondary"
                         android:layout_marginStart="@dimen/margin_20dp"
                         />
 
@@ -523,12 +523,12 @@
             android:layout_height="@dimen/margin_50dp"
             android:inputType="number"
             android:cursorVisible="true"
-            android:textCursorDrawable="@color/black"
+            android:textCursorDrawable="@color/color_text_primary"
             android:hapticFeedbackEnabled="true"
             android:textColorHint="@color/grey"
             android:textStyle="bold"
             android:textAlignment="center"
-            android:textColor="@color/black"
+            android:textColor="@color/color_text_primary"
             android:padding="12dp"
             android:elevation="10dp"
             android:background="@color/color_error_container" />

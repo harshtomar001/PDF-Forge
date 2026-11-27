@@ -219,4 +219,8 @@
     <color name="pdf_text_primary">@color/color_text_primary</color>
     <color name="pdf_success_green">@color/color_success</color>
     <color name="merge_light_red">#2A181A</color>
+
+    <!-- Split PDF Semantic Aliases and Night Overrides -->
+    <color name="split_pdf_gray">@color/color_icon_secondary</color>
+    <color name="darkGray">@color/color_text_primary</color>
 </resources>

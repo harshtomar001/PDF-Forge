@@ -324,7 +324,7 @@
                     app:layout_constraintTop_toTopOf="parent"
                     android:textStyle="bold"
 
-                    android:textColor="@color/black"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="@dimen/margin_15dp"
                     android:text="Generated Files (10)"
                     />
@@ -481,7 +481,7 @@
                 app:strokeColor="#D84072"
                 app:strokeWidth="1dp"
                 app:cornerRadius="18dp"
-                app:backgroundTint="@android:color/white"
+                app:backgroundTint="@color/color_surface"
                 app:layout_constraintVertical_bias="1"
                 app:layout_constraintTop_toBottomOf="@id/sharePdfBtn"
                 app:layout_constraintBottom_toBottomOf="parent" />

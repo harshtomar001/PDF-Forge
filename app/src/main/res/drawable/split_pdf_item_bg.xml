@@ -4,7 +4,7 @@
 
     <corners android:radius="@dimen/margin_12dp" />
 
-    <stroke android:color="#DEDDDD" android:width="2dp" />
+    <stroke android:color="@color/color_border" android:width="2dp" />
 
 
 

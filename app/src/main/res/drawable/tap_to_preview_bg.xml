@@ -3,7 +3,7 @@
 
     <corners android:radius="@dimen/margin_20dp" />
 
-    <solid android:color="#befad0" />
+    <solid android:color="@color/color_success_container" />
 
 
 </shape>

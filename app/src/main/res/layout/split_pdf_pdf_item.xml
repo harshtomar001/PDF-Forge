@@ -8,7 +8,7 @@
     android:layout_marginStart="2dp"
     android:layout_marginEnd="2dp"
     android:layout_marginBottom="1dp"
-    app:cardBackgroundColor="@android:color/white"
+    app:cardBackgroundColor="@color/color_surface"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
             android:text="Project_Proposal_1.pdf"
-            android:textColor="#111111"
+            android:textColor="@color/color_text_primary"
             android:textSize="18sp"
             android:textStyle="bold"
             android:maxLines="1"
@@ -49,7 +49,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Page 1  •  165 KB"
-            android:textColor="#6B7280"
+            android:textColor="@color/color_text_secondary"
             android:textSize="14sp"
             app:layout_constraintStart_toStartOf="@id/pdfName_split_pdf"
             app:layout_constraintEnd_toEndOf="@id/pdfName_split_pdf"
@@ -62,7 +62,7 @@
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:src="@drawable/three_dot_vertical"
-            app:tint="#666666"
+            app:tint="@color/color_icon_secondary"
             app:layout_constraintEnd_toStartOf="@id/checkBtn"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
