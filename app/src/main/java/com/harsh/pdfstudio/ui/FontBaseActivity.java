@@ -2,10 +2,19 @@ package com.harsh.pdfstudio.ui;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.harsh.pdfstudio.managers.SettingsManager;
+
 public class FontBaseActivity extends AppCompatActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        new SettingsManager(this).applySavedTheme();
+        super.onCreate(savedInstanceState);
+    }
 
     @Override
     protected void attachBaseContext(Context newBase) {

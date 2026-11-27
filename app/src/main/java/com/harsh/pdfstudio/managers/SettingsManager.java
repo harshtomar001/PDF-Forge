@@ -3,6 +3,8 @@ package com.harsh.pdfstudio.managers;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import androidx.appcompat.app.AppCompatDelegate;
+
 /**
  * Single source of truth for every PDF Studio setting.
  * <p>
@@ -87,6 +89,29 @@ public class SettingsManager {
 
     public void setTheme(Theme theme) {
         prefs.edit().putString(KEY_THEME, theme.name()).apply();
+    }
+
+    public static void applyTheme(Theme theme) {
+        int nightMode;
+        switch (theme) {
+            case LIGHT:
+                nightMode = AppCompatDelegate.MODE_NIGHT_NO;
+                break;
+            case DARK:
+                nightMode = AppCompatDelegate.MODE_NIGHT_YES;
+                break;
+            case SYSTEM_DEFAULT:
+            default:
+                nightMode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+                break;
+        }
+        if (AppCompatDelegate.getDefaultNightMode() != nightMode) {
+            AppCompatDelegate.setDefaultNightMode(nightMode);
+        }
+    }
+
+    public void applySavedTheme() {
+        applyTheme(getTheme());
     }
 
     public AccentColor getAccentColor() {

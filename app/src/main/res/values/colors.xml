@@ -529,4 +529,15 @@
     <color name="edit_pdf_popup_text">@color/darkGray</color>
     <color name="edit_pdf_preview_btn_bg">#EAF3FF</color>
     <color name="edit_pdf_preview_btn_text">#2563EB</color>
+
+    <!-- Core Shell & Navigation Scoped Semantic Tokens (Batch 2I) -->
+    <color name="tools_toolbar_bg">@color/statusBarColor</color>
+    <color name="tools_toolbar_text">@color/white</color>
+    <color name="tools_toolbar_icon">@color/white</color>
+    <color name="history_toolbar_bg">@color/bluish_color</color>
+    <color name="history_toolbar_text">@color/white</color>
+    <color name="history_toolbar_icon">@color/white</color>
+    <color name="home_empty_recent_text">@color/color_text_secondary</color>
+    <color name="hero_banner_cta_bg">#FFFFFF</color>
+    <color name="hero_banner_cta_text">@color/toolbar_blue</color>
 </resources>

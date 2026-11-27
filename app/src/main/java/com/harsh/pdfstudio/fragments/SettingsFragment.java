@@ -102,11 +102,11 @@ public class SettingsFragment extends Fragment {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.dialog_theme_title)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    settingsManager.setTheme(values[which]);
+                    SettingsManager.Theme selectedTheme = values[which];
+                    settingsManager.setTheme(selectedTheme);
+                    SettingsManager.applyTheme(selectedTheme);
                     refreshThemeRow();
                     dialog.dismiss();
-                    // TODO: apply AppCompatDelegate.setDefaultNightMode(...) here if this
-                    // screen should also switch the theme immediately.
                 })
                 .setNegativeButton(R.string.dialog_cancel, null)
                 .show();

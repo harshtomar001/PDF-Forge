@@ -17,7 +17,7 @@
         android:id="@+id/toolbar_home_page"
         android:layout_width="match_parent"
         android:layout_height="64dp"
-        android:background="@color/bluish_color"
+        android:background="@color/history_toolbar_bg"
         android:paddingStart="@dimen/margin_22dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -54,7 +54,7 @@
 
                 android:text="PDF History"
 
-                android:textColor="@color/white"
+                android:textColor="@color/history_toolbar_text"
                 android:textSize="20sp"
                 android:textStyle="normal" />
 
@@ -73,7 +73,7 @@
             android:clickable="true"
             android:focusable="true"
             android:contentDescription="More options"
-            app:tint="@color/white" />
+            app:tint="@color/history_toolbar_icon" />
 
     </com.google.android.material.appbar.MaterialToolbar>
 

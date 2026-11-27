@@ -43,7 +43,7 @@
         android:layout_gravity="bottom|start"
         android:layout_marginStart="28dp"
         android:layout_marginBottom="46dp"
-        android:background="@drawable/bg_white_pill"
+        android:background="@drawable/bg_hero_cta_pill"
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
@@ -52,7 +52,7 @@
         android:paddingTop="11dp"
         android:paddingBottom="11dp"
         android:text="Create Now  ›"
-        android:textColor="@color/toolbar_blue"
+        android:textColor="@color/hero_banner_cta_text"
         android:textStyle="bold"
         android:textSize="14sp" />
 

@@ -317,7 +317,7 @@
                     android:layout_marginBottom="@dimen/margin_18dp"
                     android:text="@string/no_recent_files"
                     android:textSize="22sp"
-                    android:textColor="@color/darkBlue"
+                    android:textColor="@color/home_empty_recent_text"
                     android:textStyle="bold"
                     android:gravity="center"
                     android:fontFamily="@font/inconsolata_condensed_bold"
