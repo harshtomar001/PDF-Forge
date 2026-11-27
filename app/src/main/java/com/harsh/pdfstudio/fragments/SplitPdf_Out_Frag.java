@@ -325,7 +325,7 @@ public class SplitPdf_Out_Frag extends Fragment {
 
                     SpannableString spanString = new SpannableString(menuItem.getTitle());
                     spanString.setSpan(
-                            new ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.darkGray)),
+                            new ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.split_pdf_popup_text)),
                             0,
                             spanString.length(),
                             0

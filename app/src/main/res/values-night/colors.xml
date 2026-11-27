@@ -222,5 +222,5 @@
 
     <!-- Split PDF Semantic Aliases and Night Overrides -->
     <color name="split_pdf_gray">@color/color_icon_secondary</color>
-    <color name="darkGray">@color/color_text_primary</color>
+    <color name="split_pdf_popup_text">@color/color_text_primary</color>
 </resources>

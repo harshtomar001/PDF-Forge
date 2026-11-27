@@ -27,6 +27,7 @@
 
     <color name="pink_split_pdf">#D84072</color>
     <color name="split_pdf_gray">#555555</color>
+    <color name="split_pdf_popup_text">#212121</color>
 
     <color name="darkGray"> #212121</color>
     <color name="purple_">#4F2DE8</color>
