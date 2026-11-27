@@ -247,4 +247,11 @@
     <color name="docx_shield_bg">#1A2436</color>
     <color name="pptx_primary">#F05A1A</color>
     <color name="docx_primary">#60A5FA</color>
+
+    <!-- Edit PDF Scoped Semantic Tokens (Batch 2H) -->
+    <color name="edit_pdf_toolbar_bg">#1E1A2A</color>
+    <color name="edit_pdf_page_num_bg">@color/color_surface_variant</color>
+    <color name="edit_pdf_popup_text">@color/color_text_primary</color>
+    <color name="edit_pdf_preview_btn_bg">#1E293B</color>
+    <color name="edit_pdf_preview_btn_text">#60A5FA</color>
 </resources>

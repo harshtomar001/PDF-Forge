@@ -153,7 +153,7 @@ public class Edit_pdf_Inp_frag extends Fragment {
 
         showPreviewBtn.setText(R.string.preview);
         showPreviewBtn.setPadding(55,10,55,10);
-        showPreviewBtn.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.color_primary));
+        showPreviewBtn.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.edit_pdf_preview_btn_text));
 
         showPreviewBtn(false);
 
@@ -452,7 +452,7 @@ public class Edit_pdf_Inp_frag extends Fragment {
 
                                           SpannableString spanString = new SpannableString(menuItem.getTitle());
                                           spanString.setSpan(
-                                                  new ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.darkGray)),
+                                                  new ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.edit_pdf_popup_text)),
                                                   0,
                                                   spanString.length(),
                                                   0
@@ -541,8 +541,8 @@ public class Edit_pdf_Inp_frag extends Fragment {
 
         parentCard.setCardBackgroundColor(
                 hasSelection
-                        ? ContextCompat.getColor(requireContext(), R.color.white)
-                        : ContextCompat.getColor(requireContext(), R.color.default_2)
+                        ? ContextCompat.getColor(requireContext(), R.color.color_surface_variant)
+                        : ContextCompat.getColor(requireContext(), R.color.color_surface)
         );
 
         extractPageTool.setVisibility( hasMultipleSelection ? View.VISIBLE : View.GONE);

@@ -7,7 +7,7 @@
     app:cardCornerRadius="@dimen/margin_12dp"
     app:cardElevation="@dimen/margin_5dp"
     app:strokeWidth="0dp"
-    app:cardBackgroundColor="@color/white"
+    app:cardBackgroundColor="@color/color_surface"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
 <androidx.constraintlayout.widget.ConstraintLayout
@@ -46,7 +46,7 @@
         android:textStyle="bold"
         android:maxLines="1"
         android:ellipsize="end"
-        android:textColor="@color/black"
+        android:textColor="@color/color_text_primary"
 
         />
 
@@ -55,6 +55,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="12 Pages • 2.45 MB"
+        android:textColor="@color/color_text_secondary"
         android:layout_marginTop="@dimen/margin_5dp"
         android:layout_marginStart="2dp"
         android:maxLines="1"
@@ -87,7 +88,7 @@
             android:text="Rename"
             android:textSize="@dimen/margin_12dp"
             android:textStyle="normal"
-            android:textColor="@color/darkGray"
+            android:textColor="@color/color_text_secondary"
             android:layout_marginStart="@dimen/margin_5dp"
             />
 

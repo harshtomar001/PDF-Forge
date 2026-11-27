@@ -1,5 +1,5 @@
 <!-- bg_preview.xml -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#EAF3FF"/>
+    <solid android:color="@color/edit_pdf_preview_btn_bg"/>
     <corners android:radius="20dp"/>
 </shape>

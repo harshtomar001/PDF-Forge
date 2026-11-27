@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:ellipsize="end"
-            android:textColor="@color/darkGray"
+            android:textColor="@color/color_text_secondary"
             android:text="Add Text" />
 
 
@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:ellipsize="end"
-            android:textColor="@color/darkGray"
+            android:textColor="@color/color_text_secondary"
             android:text="Add Image" />
 
 
@@ -79,7 +79,7 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:ellipsize="end"
-            android:textColor="@color/darkGray"
+            android:textColor="@color/color_text_secondary"
             android:text="Sign" />
 
 
@@ -103,7 +103,7 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:ellipsize="end"
-            android:textColor="@color/darkGray"
+            android:textColor="@color/color_text_secondary"
             android:text="Eraser" />
 
 

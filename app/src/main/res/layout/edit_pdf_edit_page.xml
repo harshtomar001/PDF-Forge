@@ -11,7 +11,7 @@
     android:id="@+id/edit_page"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/default_2">
+    android:background="@color/color_background">
 
     <include
         android:id="@+id/toolbar_edit_page_pdf"
@@ -43,7 +43,7 @@
         android:layout_width="0dp"
         app:cardCornerRadius="@dimen/margin_12dp"
         app:cardElevation="2dp"
-        app:cardBackgroundColor="@color/white"
+        app:cardBackgroundColor="@color/color_surface"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toTopOf="@id/secondary_btns"
@@ -75,7 +75,7 @@
                 android:gravity="center"
                 android:orientation="horizontal"
                 android:padding="8dp"
-                android:background="#f0f0f0"
+                android:background="@color/edit_pdf_page_num_bg"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent">
@@ -85,6 +85,7 @@
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:src="@drawable/arrow_left"
+                    app:tint="@color/color_icon_secondary"
                     android:background="?attr/selectableItemBackgroundBorderless"/>
 
                 <TextView
@@ -93,6 +94,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="24dp"
                     android:text="1 / 1"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="16dp"
                     android:textStyle="bold"/>
 
@@ -101,6 +103,7 @@
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:src="@drawable/arrow_right"
+                    app:tint="@color/color_icon_secondary"
                     android:background="?attr/selectableItemBackgroundBorderless"/>
 
             </LinearLayout>
@@ -167,7 +170,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
                     android:text="Export Page"
-                    android:textColor="@color/darkGray"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="16dp"/>
             </LinearLayout>
 
@@ -191,7 +194,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
                     android:text="Rotate Left"
-                    android:textColor="@color/darkGray"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="16dp"/>
 
             </LinearLayout>
@@ -215,7 +218,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
                     android:text="Rotate Right"
-                    android:textColor="@color/darkGray"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="16dp"/>
             </LinearLayout>
 
@@ -238,7 +241,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
                     android:text="Replace Page"
-                    android:textColor="@color/darkGray"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="16dp"/>
 
             </LinearLayout>

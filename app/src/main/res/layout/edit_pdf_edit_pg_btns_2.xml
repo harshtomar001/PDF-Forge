@@ -29,7 +29,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:textSize="@dimen/margin_15dp"
-            android:textColor="@color/darkGray"
+            android:textColor="@color/color_text_secondary"
             android:text="Watermark" />
 
 
@@ -48,7 +48,7 @@
             android:layout_width="@dimen/margin_40dp"
             android:layout_height="@dimen/margin_40dp"
             android:scaleType="center"
-            android:tint="@color/darkGray"
+            android:tint="@color/color_icon_secondary"
             app:srcCompat="@drawable/edit_pdf_crop" />
 
         <TextView
@@ -57,7 +57,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:textSize="@dimen/margin_15dp"
-            android:textColor="@color/darkGray"
+            android:textColor="@color/color_text_secondary"
             android:text="Crop" />
 
 
@@ -83,7 +83,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:textSize="@dimen/margin_15dp"
-            android:textColor="@color/darkGray"
+            android:textColor="@color/color_text_secondary"
             android:text="Delete" />
 
 
@@ -109,7 +109,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:textSize="@dimen/margin_15dp"
-            android:textColor="@color/darkGray"
+            android:textColor="@color/color_text_secondary"
             android:text="More Tools" />
 
 

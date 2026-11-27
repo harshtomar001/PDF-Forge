@@ -278,7 +278,7 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
         else{
 
             holder.cardView.setStrokeColor(ContextCompat.getColor(
-                    holder.itemView.getContext(),R.color.default_
+                    holder.itemView.getContext(),R.color.color_border
             ));
 
             holder.cardView.setStrokeWidth(Dp_to_Px.dpToPx(1));
@@ -288,7 +288,7 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
                     ColorStateList.valueOf(
                             ContextCompat.getColor(
                                     holder.itemView.getContext(),
-                                    R.color.darkGray
+                                    R.color.color_icon_secondary
                             )
                     )
             );

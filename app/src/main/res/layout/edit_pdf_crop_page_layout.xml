@@ -75,7 +75,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/topBar"
-        android:background="@color/darkGray"
+        android:background="@color/color_border"
         />
 
     <com.google.android.material.card.MaterialCardView

@@ -7,8 +7,8 @@
     app:cardCornerRadius="16dp"
     app:cardElevation="3dp"
     app:strokeWidth="1dp"
-    app:cardBackgroundColor="@color/white"
-    app:strokeColor="#E0E0E0"
+    app:cardBackgroundColor="@color/color_surface"
+    app:strokeColor="@color/color_border"
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -25,7 +25,7 @@
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
-            app:strokeColor="#DDDDDD">
+            app:strokeColor="@color/color_border">
 
             <ImageView
                 android:id="@+id/imgSelectedWatermark"
@@ -50,7 +50,7 @@
                 android:ellipsize="middle"
                 android:maxLines="1"
                 android:text="watermark_logo.png"
-                android:textColor="#222222"
+                android:textColor="@color/color_text_primary"
                 android:textSize="16dp"
                 android:textStyle="bold" />
 
@@ -61,7 +61,7 @@
                 android:layout_marginTop="4dp"
                 android:paddingVertical="4dp"
                 android:text="Change"
-                android:textColor="@color/blue_color"
+                android:textColor="@color/color_primary"
                 android:textSize="14sp"
                 android:layout_marginStart="@dimen/margin_8dp"
                 android:textStyle="bold" />

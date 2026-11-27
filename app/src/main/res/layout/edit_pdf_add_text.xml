@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/color_surface">
 
     <!-- Header -->
     <LinearLayout
@@ -27,7 +27,7 @@
             android:layout_width="30dp"
             android:layout_height="30dp"
             android:src="@drawable/ic_back_arrow"
-            app:tint="@color/black" />
+            app:tint="@color/color_text_primary" />
 
         <TextView
             android:layout_width="0dp"
@@ -37,7 +37,7 @@
             android:text="Add Text"
             android:textStyle="bold"
             android:textSize="20sp"
-            android:textColor="@color/black"/>
+            android:textColor="@color/color_text_primary"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnResetText"
@@ -47,11 +47,11 @@
             android:textAllCaps="false"
             android:textStyle="bold"
             android:textSize="16sp"
-            android:textColor="#2563EB"
+            android:textColor="@color/color_primary"
             app:icon="@drawable/refresh"
             app:iconGravity="textStart"
             app:iconPadding="6dp"
-            app:iconTint="#2563EB"
+            app:iconTint="@color/color_primary"
             app:backgroundTint="@android:color/transparent"
             app:rippleColor="#332563EB"
             app:strokeWidth="0dp"
@@ -65,7 +65,7 @@
         android:id="@+id/divider"
         android:layout_width="0dp"
         android:layout_height="1dp"
-        android:background="#DDDDDD"
+        android:background="@color/color_border"
         app:layout_constraintTop_toBottomOf="@id/headerLayout"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
@@ -76,7 +76,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Font"
-        android:textColor="@color/black"
+        android:textColor="@color/color_text_primary"
         android:textSize="@dimen/margin_15dp"
         android:textStyle="bold"
         android:layout_marginBottom="@dimen/margin_5dp"
@@ -92,7 +92,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Style"
-        android:textColor="@color/black"
+        android:textColor="@color/color_text_primary"
         android:textSize="@dimen/margin_15dp"
         android:textStyle="bold"
         android:layout_marginBottom="@dimen/margin_5dp"
@@ -106,7 +106,7 @@
         android:layout_height="wrap_content"
         android:text="Color"
         android:layout_marginBottom="@dimen/margin_5dp"
-        android:textColor="@color/black"
+        android:textColor="@color/color_text_primary"
         android:textSize="@dimen/margin_15dp"
         android:textStyle="bold"
         android:layout_marginStart="@dimen/margin_8dp"
@@ -168,7 +168,9 @@
         android:layout_margin="16dp"
         app:cardCornerRadius="16dp"
         app:cardElevation="2dp"
-        app:strokeWidth="0dp"
+        app:strokeWidth="1dp"
+        app:strokeColor="@color/color_border"
+        app:cardBackgroundColor="@color/color_surface_variant"
         app:layout_constraintTop_toBottomOf="@id/fontSelector"
         app:layout_constraintBottom_toTopOf="@id/tvOpacity"
         app:layout_constraintStart_toStartOf="parent"
@@ -208,7 +210,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Opacity"
-        android:textColor="@color/black"
+        android:textColor="@color/color_text_primary"
         android:textStyle="bold"
         android:layout_marginTop="16dp"
         android:layout_marginStart="16dp"
@@ -240,7 +242,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Text Size"
-        android:textColor="@color/black"
+        android:textColor="@color/color_text_primary"
         android:textStyle="bold"
         android:layout_marginStart="16dp"
         app:layout_constraintBottom_toTopOf="@id/sliderTextSize"
@@ -278,8 +280,8 @@
         app:strokeColor="@color/purple"
         android:background="@drawable/add_img_bg"
         android:text="Add Text"
-        android:textColor=" #2563EB"
-        app:iconTint="#2563EB"
+        android:textColor="@color/color_primary"
+        app:iconTint="@color/color_primary"
         app:icon="@drawable/add_btn"
         app:iconSize="@dimen/margin_30dp"
         app:iconGravity="textStart"

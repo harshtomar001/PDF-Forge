@@ -3,7 +3,7 @@
 
 
     <corners android:radius="@dimen/margin_12dp" />
-    <stroke android:color="#e0dede" android:width="2dp" />
-    <solid android:color="@color/white" />
+    <stroke android:color="@color/color_border" android:width="2dp" />
+    <solid android:color="@color/color_surface" />
 
 </shape>

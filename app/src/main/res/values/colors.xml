@@ -522,4 +522,11 @@
     <color name="color_see_all">#1E3A8A</color>
     <color name="view_icon_stroke">#7C5CBF</color>
     <color name="delete_icon_stroke">#E53E3E</color>
+
+    <!-- Edit PDF Scoped Semantic Tokens (Batch 2H) -->
+    <color name="edit_pdf_toolbar_bg">#F5F3FF</color>
+    <color name="edit_pdf_page_num_bg">#FAFAFA</color>
+    <color name="edit_pdf_popup_text">@color/darkGray</color>
+    <color name="edit_pdf_preview_btn_bg">#EAF3FF</color>
+    <color name="edit_pdf_preview_btn_text">#2563EB</color>
 </resources>

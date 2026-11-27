@@ -12,10 +12,10 @@
     app:cardCornerRadius="14dp"
     app:cardElevation="2dp"
     app:strokeWidth="1dp"
-    app:strokeColor="#E5E7EB"
+    app:strokeColor="@color/color_border"
 
 
-    app:cardBackgroundColor="@android:color/white">
+    app:cardBackgroundColor="@color/color_surface">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -40,10 +40,10 @@
             android:layout_height="30dp"
             android:gravity="center"
             android:text="1"
-            android:textColor="@color/darkGray"
+            android:textColor="@color/color_text_primary"
             android:textSize="14dp"
             android:textStyle="bold"
-            android:background="#FAFAFA"
+            android:background="@color/edit_pdf_page_num_bg"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
@@ -54,8 +54,8 @@
             android:layout_height="28dp"
             android:padding="0dp"
             android:src="@drawable/three_dot_vertical"
-            app:tint="@color/darkGray"
-            android:background="@drawable/perfect_circle_bg"
+            app:tint="@color/color_icon_secondary"
+            android:background="@drawable/edit_pdf_circle_bg"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             android:layout_marginTop="4dp"

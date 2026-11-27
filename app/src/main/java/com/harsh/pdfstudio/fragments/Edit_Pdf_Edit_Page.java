@@ -1178,7 +1178,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
         ArrayAdapter<WatermarkPosition> arrayAdapter = new ArrayAdapter<>(
                 requireContext(),
-                R.layout.dropdown_item,
+                R.layout.edit_pdf_dropdown_item,
                 positions);
 
         dropdown_position.setAdapter(arrayAdapter);
@@ -1304,7 +1304,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
 
         btnImage.setBackgroundResource(R.drawable.bg_segment_container);
-        btnImage.setTextColor(ContextCompat.getColor(requireContext(), R.color.darkGray));
+        btnImage.setTextColor(ContextCompat.getColor(requireContext(), R.color.color_text_secondary));
         btnImage.setAlpha(.3f);
 
         sizeSlider.setValueFrom(1);
@@ -1351,7 +1351,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
         btnText.setBackgroundResource(R.drawable.bg_segment_container);
         btnText.setTextColor(
-                ContextCompat.getColor(requireContext(), R.color.darkGray)
+                ContextCompat.getColor(requireContext(), R.color.color_text_secondary)
         );
         btnText.setAlpha(.3f);
 
@@ -1738,11 +1738,11 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
     private void awakeUndoRedo(boolean savedChangesClick){
 
-        int tintColor = (undoStack.isEmpty()) ? R.color.grey : R.color.black;
+        int tintColor = (undoStack.isEmpty()) ? R.color.grey : R.color.color_text_primary;
 
         undo.setImageTintList(ContextCompat.getColorStateList(requireContext(), tintColor));
 
-        tintColor = (redoStack.isEmpty()) ? R.color.grey : R.color.black;
+        tintColor = (redoStack.isEmpty()) ? R.color.grey : R.color.color_text_primary;
 
         redo.setImageTintList(ContextCompat.getColorStateList(requireContext(), tintColor));
 
@@ -2580,7 +2580,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         stylePreview.setTextColor(
                  ContextCompat.getColorStateList(
                          requireContext(),
-                         R.color.black)
+                         R.color.color_text_primary)
         );
 
         stylePreview.setTypeface(Typeface.DEFAULT);
