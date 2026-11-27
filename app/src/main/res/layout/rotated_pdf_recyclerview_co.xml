@@ -23,7 +23,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/preview_after_rotation_90"
-            android:textColor="@color/black"
+            android:textColor="@color/color_text_primary"
             android:textStyle="bold"
             android:textSize="14sp"
             android:maxLines="1"
@@ -45,13 +45,13 @@
                 android:textStyle="bold"
                 app:cornerRadius="6dp"
                 app:strokeWidth="2dp"
-                app:strokeColor="#63487C"
+                app:strokeColor="@color/color_border"
                 app:icon="@drawable/rotate_0"
                 app:iconPadding="4dp"
                 app:iconGravity="textStart"
-                app:backgroundTint="@color/white"
-                android:textColor="@color/black"
-                app:iconTint="@color/black"
+                app:backgroundTint="@color/rot_rev_btn_inactive_bg"
+                android:textColor="@color/rot_rev_btn_inactive_text"
+                app:iconTint="@color/rot_rev_btn_inactive_text"
                 android:layout_marginEnd="6dp"/>
 
             <com.google.android.material.button.MaterialButton
@@ -63,13 +63,13 @@
                 android:textStyle="bold"
                 app:cornerRadius="6dp"
                 app:strokeWidth="2dp"
-                app:strokeColor="#63487C"
+                app:strokeColor="@color/color_border"
                 app:icon="@drawable/rotate_0"
                 app:iconPadding="4dp"
                 app:iconGravity="textStart"
-                app:backgroundTint="@color/white"
-                android:textColor="@color/black"
-                app:iconTint="@color/black"/>
+                app:backgroundTint="@color/rot_rev_btn_inactive_bg"
+                android:textColor="@color/rot_rev_btn_inactive_text"
+                app:iconTint="@color/rot_rev_btn_inactive_text"/>
         </LinearLayout>
 
     </LinearLayout>
@@ -81,7 +81,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Showing 5 out of 20 pages"
-        android:textColor="@color/black"
+        android:textColor="@color/color_text_secondary"
         android:alpha="0.6"
         android:textSize="13sp"
         android:paddingStart="12dp"

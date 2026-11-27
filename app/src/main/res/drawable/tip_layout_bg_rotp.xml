@@ -2,6 +2,6 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
 
     <corners android:radius="@dimen/margin_12dp" />
-    <solid  android:color="#f1e3fc" />
+    <solid  android:color="@color/rot_rev_tip_bg" />
 
 </shape>

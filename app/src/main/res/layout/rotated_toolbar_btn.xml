@@ -109,7 +109,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/upload_pdf"
-                    android:textColor="#4A1F8C"
+                    android:textColor="@color/rot_rev_purple_text"
                     android:textStyle="bold"
                     android:textSize="@dimen/margin_15dp"
                     android:layout_marginBottom="3dp"/>
@@ -121,7 +121,7 @@
                     android:text="@string/rotatePagesPDF"
                     android:textSize="@dimen/margin_12dp"
                     android:alpha="0.6"
-                    android:textColor="@color/black"
+                    android:textColor="@color/color_text_secondary"
                     />
 
 

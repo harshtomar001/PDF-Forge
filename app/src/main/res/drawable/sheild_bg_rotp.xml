@@ -3,6 +3,6 @@
 
     <corners android:radius="@dimen/margin_8dp" />
 
-    <solid android:color="#EDE2FF" />
+    <solid android:color="@color/rot_rev_shield_bg" />
 
 </shape>

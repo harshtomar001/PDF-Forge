@@ -317,18 +317,20 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
 
     protected void setActive(MaterialButton active, MaterialButton inactive) {
 
-        int black = ContextCompat.getColor(requireContext(),R.color.purple);
-        int white = ContextCompat.getColor(requireContext(), R.color.white);
+        int activeBg = ContextCompat.getColor(requireContext(), R.color.rot_rev_btn_active_bg);
+        int activeText = ContextCompat.getColor(requireContext(), R.color.rot_rev_btn_active_text);
+        int inactiveBg = ContextCompat.getColor(requireContext(), R.color.rot_rev_btn_inactive_bg);
+        int inactiveText = ContextCompat.getColor(requireContext(), R.color.rot_rev_btn_inactive_text);
 
         // ACTIVE
-        active.setBackgroundTintList(ColorStateList.valueOf(black));
-        active.setTextColor(white);
-        active.setIconTint(ColorStateList.valueOf(white));
+        active.setBackgroundTintList(ColorStateList.valueOf(activeBg));
+        active.setTextColor(activeText);
+        active.setIconTint(ColorStateList.valueOf(activeText));
 
         // INACTIVE
-        inactive.setBackgroundTintList(ColorStateList.valueOf(white));
-        inactive.setTextColor(black);
-        inactive.setIconTint(ColorStateList.valueOf(black));
+        inactive.setBackgroundTintList(ColorStateList.valueOf(inactiveBg));
+        inactive.setTextColor(inactiveText);
+        inactive.setIconTint(ColorStateList.valueOf(inactiveText));
     }
 
 
