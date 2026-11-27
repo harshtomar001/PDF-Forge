@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/pdf_studio_white">
+    android:background="@color/color_surface">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,14 +16,14 @@
             android:layout_width="40dp"
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
-            android:background="@color/pdf_studio_divider" />
+            android:background="@color/color_divider" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_md"
             android:text="@string/merge_page_size_sheet_title"
-            android:textColor="@color/pdf_studio_dark_navy"
+            android:textColor="@color/color_text_primary"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -60,7 +60,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_original_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -68,7 +68,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_original_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -85,7 +85,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_md"
             android:text="Fit to smallest"
-            android:textColor="@color/pdf_studio_secondary_gray"
+            android:textColor="@color/color_text_secondary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -120,7 +120,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_smallest_width_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -128,7 +128,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_smallest_width_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -166,7 +166,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_smallest_height_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -174,7 +174,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_smallest_height_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -212,7 +212,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_smallest_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -220,7 +220,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_smallest_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -237,7 +237,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_md"
             android:text="Fit to largest"
-            android:textColor="@color/pdf_studio_secondary_gray"
+            android:textColor="@color/color_text_secondary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -272,7 +272,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_largest_width_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -280,7 +280,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_largest_width_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -318,7 +318,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_largest_height_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -326,7 +326,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_largest_height_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -364,7 +364,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_largest_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -372,7 +372,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_fit_largest_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -389,7 +389,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_md"
             android:text="Standard page size"
-            android:textColor="@color/pdf_studio_secondary_gray"
+            android:textColor="@color/color_text_secondary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -424,7 +424,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_a4_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -432,7 +432,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_a4_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -470,7 +470,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_a3_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -478,7 +478,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_a3_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -516,7 +516,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_letter_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -524,7 +524,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_letter_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -562,7 +562,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_legal_label"
-                    android:textColor="@color/pdf_studio_dark_navy"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -570,7 +570,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/page_size_legal_desc"
-                    android:textColor="@color/pdf_studio_secondary_gray"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </LinearLayout>

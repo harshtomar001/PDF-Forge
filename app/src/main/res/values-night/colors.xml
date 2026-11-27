@@ -213,4 +213,10 @@
     <color name="upgrade_blue">@color/color_primary</color>
     <color name="blue_checkBox">@color/color_primary</color>
     <color name="blue_checkBox_unsel">@color/color_surface_variant</color>
+
+    <!-- Merge PDF Semantic Aliases and Night Overrides -->
+    <color name="pdf_background">@color/color_background</color>
+    <color name="pdf_text_primary">@color/color_text_primary</color>
+    <color name="pdf_success_green">@color/color_success</color>
+    <color name="merge_light_red">#2A181A</color>
 </resources>

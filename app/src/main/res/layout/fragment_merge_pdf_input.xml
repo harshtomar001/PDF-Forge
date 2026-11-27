@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/pdf_studio_background">
+    android:background="@color/color_background">
 
     <!-- ============ TOP TOOLBAR ============ -->
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -26,6 +26,7 @@
             android:padding="10dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_merge_back"
+            app:tint="@color/color_on_primary"
             android:contentDescription="@string/merge_back_content_desc"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -36,7 +37,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:text="@string/merge_title"
-            android:textColor="@color/pdf_studio_white"
+            android:textColor="@color/color_on_primary"
             android:textSize="20sp"
             android:textStyle="bold"
             app:layout_constraintStart_toEndOf="@id/ivBack"
@@ -65,6 +66,7 @@
             android:padding="12dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_merge_help"
+            app:tint="@color/color_on_primary"
             android:contentDescription="@string/merge_help_content_desc"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -97,7 +99,7 @@
                 app:cardCornerRadius="@dimen/merge_card_radius"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp"
-                app:cardBackgroundColor="@color/pdf_studio_white">
+                app:cardBackgroundColor="@color/color_surface">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -135,7 +137,7 @@
                             android:text="@string/merge_add_pdf_title"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:textColor="@color/pdf_studio_dark_navy"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="17sp"
                             android:textStyle="bold" />
 
@@ -147,7 +149,7 @@
                             android:ellipsize="end"
                             android:maxLines="2"
                             android:text="@string/merge_add_pdf_subtitle"
-                            android:textColor="@color/pdf_studio_secondary_gray"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="13sp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -159,10 +161,10 @@
                             android:insetBottom="0dp"
                             android:text="@string/merge_browse_files"
                             android:textAllCaps="false"
-                            android:textColor="@color/pdf_studio_white"
+                            android:textColor="@color/color_on_primary"
                             app:icon="@drawable/ic_merge_browse_folder"
                             app:iconSize="@dimen/margin_24dp"
-                            app:iconTint="@color/pdf_studio_white"
+                            app:iconTint="@color/color_on_primary"
                             app:iconGravity="textStart"
                             app:backgroundTint="@color/rgb_red"
                             app:cornerRadius="12dp" />
@@ -174,7 +176,7 @@
                             android:text="@string/merge_multiple_files_hint"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:textColor="@color/pdf_studio_secondary_gray"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="12sp" />
 
                     </LinearLayout>
@@ -190,8 +192,9 @@
                 android:layout_marginTop="@dimen/spacing_md"
                 app:cardCornerRadius="@dimen/merge_card_radius"
                 app:cardElevation="2dp"
-                app:strokeWidth="0dp"
-                app:cardBackgroundColor="@color/pdf_studio_white">
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/color_border"
+                app:cardBackgroundColor="@color/color_surface">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -200,14 +203,16 @@
 
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="@dimen/spacing_md"
+                        android:paddingTop="@dimen/spacing_md">
 
                         <TextView
                             android:id="@+id/tvSelectedFilesCount"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:text="@string/merge_selected_files_format"
-                            android:textColor="@color/pdf_studio_dark_navy"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="16sp"
                             android:ellipsize="end"
                             android:maxLines="1"
@@ -233,6 +238,7 @@
                                 android:layout_width="16dp"
                                 android:layout_height="16dp"
                                 android:src="@drawable/ic_merge_delete"
+                                app:tint="@color/rgb_red"
                                 android:contentDescription="@null" />
 
                             <TextView
@@ -275,6 +281,7 @@
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:src="@drawable/ic_merge_empty_pdf"
+                            app:tint="@color/color_icon_secondary"
                             android:contentDescription="@null" />
 
                         <TextView
@@ -282,7 +289,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_sm"
                             android:text="@string/merge_empty_title"
-                            android:textColor="@color/pdf_studio_dark_navy"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -294,7 +301,7 @@
                             android:ellipsize="end"
                             android:maxLines="2"
                             android:text="@string/merge_empty_subtitle"
-                            android:textColor="@color/pdf_studio_secondary_gray"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="13sp" />
 
                     </LinearLayout>
@@ -310,8 +317,9 @@
                 android:layout_marginTop="@dimen/spacing_md"
                 app:cardCornerRadius="@dimen/merge_card_radius"
                 app:cardElevation="2dp"
-                app:strokeWidth="0dp"
-                app:cardBackgroundColor="@color/pdf_studio_white">
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/color_border"
+                app:cardBackgroundColor="@color/color_surface">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -325,7 +333,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginHorizontal="@dimen/spacing_md"
                         android:text="@string/merge_options_title"
-                        android:textColor="@color/pdf_studio_dark_navy"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -360,7 +368,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
                             android:text="@string/merge_option_file_order"
-                            android:textColor="@color/pdf_studio_dark_navy"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             app:layout_constraintStart_toEndOf="@id/iconFileOrder"
@@ -378,7 +386,7 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="@string/merge_option_file_order_value_default"
-                            android:textColor="@color/pdf_studio_secondary_gray"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="13sp"
                             app:layout_constraintStart_toEndOf="@id/iconFileOrder"
                             app:layout_constraintEnd_toStartOf="@id/ivChevronFileOrder"
@@ -389,6 +397,7 @@
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:src="@drawable/ic_merge_chevron_right"
+                            app:tint="@color/color_icon_secondary"
                             android:contentDescription="@null"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
@@ -400,7 +409,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginStart="@dimen/spacing_md"
-                        android:background="@color/pdf_studio_divider" />
+                        android:background="@color/color_divider" />
 
                     <!-- Page Size row -->
                     <androidx.constraintlayout.widget.ConstraintLayout
@@ -433,7 +442,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
                             android:text="@string/merge_option_page_size"
-                            android:textColor="@color/pdf_studio_dark_navy"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             app:layout_constraintStart_toEndOf="@id/iconPageSize"
@@ -450,7 +459,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:textColor="@color/pdf_studio_secondary_gray"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="13sp"
                             tools:text="Original Size"
                             app:layout_constraintStart_toEndOf="@id/iconPageSize"
@@ -462,6 +471,7 @@
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:src="@drawable/ic_merge_chevron_right"
+                            app:tint="@color/color_icon_secondary"
                             android:contentDescription="@null"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
@@ -473,7 +483,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginStart="@dimen/spacing_md"
-                        android:background="@color/pdf_studio_divider" />
+                        android:background="@color/color_divider" />
 
                     <!-- Page Margins row -->
                     <androidx.constraintlayout.widget.ConstraintLayout
@@ -506,7 +516,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
                             android:text="@string/merge_option_page_margins"
-                            android:textColor="@color/pdf_studio_dark_navy"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             app:layout_constraintStart_toEndOf="@id/iconPageMargins"
@@ -523,7 +533,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:textColor="@color/pdf_studio_secondary_gray"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="13sp"
                             tools:text="No margin"
                             app:layout_constraintStart_toEndOf="@id/iconPageMargins"
@@ -535,6 +545,7 @@
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:src="@drawable/ic_merge_chevron_right"
+                            app:tint="@color/color_icon_secondary"
                             android:contentDescription="@null"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
@@ -556,7 +567,7 @@
                 android:enabled="false"
                 android:text="@string/merge_button"
                 android:textAllCaps="false"
-                android:textColor="@color/pdf_studio_white"
+                android:textColor="@color/color_on_primary"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 app:icon="@drawable/merge_pdf_icon_paths"

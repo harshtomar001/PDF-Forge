@@ -3,14 +3,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/pdf_background">
+    android:background="@color/color_background">
 
     <!-- ============ TOP APP BAR ============ -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/toolbar"
         android:layout_width="0dp"
         android:layout_height="64dp"
-        android:background="@color/pdf_card_white"
+        android:background="@color/color_surface"
         android:elevation="2dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -23,6 +23,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/cd_back"
             android:src="@drawable/ic_arrow_back"
+            app:tint="@color/color_text_primary"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -33,7 +34,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="@string/title_merge_pdf"
-            android:textColor="@color/pdf_text_primary"
+            android:textColor="@color/color_text_primary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginStart="16dp"
@@ -82,7 +83,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/title_pdf_merged"
-                android:textColor="@color/pdf_success_green"
+                android:textColor="@color/color_success"
                 android:textSize="22sp"
                 android:textStyle="bold"
                 app:layout_constraintTop_toBottomOf="@id/successIcon"
@@ -96,7 +97,7 @@
                 android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:text="@string/subtitle_merge_success"
-                android:textColor="@color/pdf_text_secondary"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="14sp"
                 app:layout_constraintTop_toBottomOf="@id/tvSuccessTitle"
                 app:layout_constraintStart_toStartOf="parent"
@@ -109,10 +110,11 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
-                app:cardBackgroundColor="@color/pdf_card_white"
+                app:cardBackgroundColor="@color/color_surface"
                 app:cardCornerRadius="18dp"
                 app:cardElevation="2dp"
-                app:strokeWidth="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/color_border"
                 app:layout_constraintTop_toBottomOf="@id/tvSuccessSubtitle"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent">
@@ -140,7 +142,7 @@
                         android:ellipsize="end"
                         android:maxLines="2"
                         android:text="@string/placeholder_pdf_name"
-                        android:textColor="@color/pdf_text_primary"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="17sp"
                         android:textStyle="bold"
                         app:layout_constraintStart_toEndOf="@id/ivPdfPreview"
@@ -162,6 +164,7 @@
                             android:layout_width="14dp"
                             android:layout_height="14dp"
                             android:src="@drawable/ic_doc_small"
+                            app:tint="@color/color_icon_primary"
                             android:contentDescription="@null" />
 
                         <TextView
@@ -170,7 +173,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="@string/placeholder_pdf_pages"
-                            android:textColor="@color/pdf_text_secondary"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="13sp" />
 
                         <TextView
@@ -186,6 +189,7 @@
                             android:layout_width="14dp"
                             android:layout_height="14dp"
                             android:src="@drawable/ic_size_small"
+                            app:tint="@color/color_icon_primary"
                             android:contentDescription="@null" />
 
                         <TextView
@@ -194,7 +198,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="@string/placeholder_pdf_size"
-                            android:textColor="@color/pdf_text_secondary"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="13sp" />
 
                     </LinearLayout>
@@ -209,10 +213,11 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardBackgroundColor="@color/pdf_card_white"
+                app:cardBackgroundColor="@color/color_surface"
                 app:cardCornerRadius="18dp"
                 app:cardElevation="1dp"
-                app:strokeWidth="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/color_border"
                 app:layout_constraintTop_toBottomOf="@id/pdfPreviewCard"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent">
@@ -249,7 +254,7 @@
                             android:layout_height="18dp"
                             android:src="@drawable/folder"
                             android:contentDescription="@null"
-                            app:tint="@color/pdf_primary_red" />
+                            app:tint="@color/color_icon_primary" />
 
                         <TextView
                             android:layout_width="0dp"
@@ -257,7 +262,7 @@
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:text="@string/label_files_merged"
-                            android:textColor="@color/pdf_text_primary"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="14sp" />
 
                         <TextView
@@ -265,7 +270,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/placeholder_files_merged"
-                            android:textColor="@color/pdf_text_primary"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -285,6 +290,7 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_doc_small"
+                            app:tint="@color/color_icon_primary"
                             android:contentDescription="@null" />
 
                         <TextView
@@ -293,7 +299,7 @@
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:text="@string/label_total_pages"
-                            android:textColor="@color/pdf_text_primary"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="14sp" />
 
                         <TextView
@@ -301,7 +307,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/placeholder_total_pages"
-                            android:textColor="@color/pdf_text_primary"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -321,6 +327,7 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_page_size"
+                            app:tint="@color/color_icon_primary"
                             android:contentDescription="@null" />
 
                         <TextView
@@ -330,7 +337,7 @@
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:text="@string/label_page_size"
-                            android:textColor="@color/pdf_text_primary"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="14sp" />
 
                         <TextView
@@ -338,7 +345,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/placeholder_page_size"
-                            android:textColor="@color/pdf_text_primary"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -358,6 +365,7 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_margins"
+                            app:tint="@color/color_icon_primary"
                             android:contentDescription="@null" />
 
                         <TextView
@@ -366,7 +374,7 @@
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:text="@string/label_margins"
-                            android:textColor="@color/pdf_text_primary"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="14sp" />
 
                         <TextView
@@ -374,7 +382,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/placeholder_margins"
-                            android:textColor="@color/pdf_text_primary"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -394,13 +402,13 @@
                 android:insetBottom="0dp"
                 android:text="@string/action_open_pdf"
                 android:textAllCaps="false"
-                android:textColor="@color/pdf_card_white"
+                android:textColor="@color/white"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 app:cornerRadius="16dp"
                 app:icon="@drawable/ic_open_pdf"
                 app:iconGravity="textStart"
-                app:iconTint="@color/pdf_card_white"
+                app:iconTint="@color/white"
                 app:layout_constraintTop_toBottomOf="@id/mergeSummaryCard"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />

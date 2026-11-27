@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@color/pdf_studio_white"
+    android:background="@color/color_surface"
     android:paddingHorizontal="@dimen/spacing_md"
     android:paddingTop="@dimen/spacing_md"
     android:paddingBottom="@dimen/spacing_lg">
@@ -12,14 +12,14 @@
         android:layout_width="40dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:background="@color/pdf_studio_divider" />
+        android:background="@color/color_divider" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_md"
         android:text="@string/merge_page_margin_sheet_title"
-        android:textColor="@color/pdf_studio_dark_navy"
+        android:textColor="@color/color_text_primary"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -53,7 +53,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/page_margin_none_label"
-                android:textColor="@color/pdf_studio_dark_navy"
+                android:textColor="@color/color_text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -61,7 +61,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/page_margin_none_desc"
-                android:textColor="@color/pdf_studio_secondary_gray"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="13sp" />
 
         </LinearLayout>
@@ -97,7 +97,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/page_margin_small_label"
-                android:textColor="@color/pdf_studio_dark_navy"
+                android:textColor="@color/color_text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -105,7 +105,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/page_margin_small_desc"
-                android:textColor="@color/pdf_studio_secondary_gray"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="13sp" />
 
         </LinearLayout>
@@ -141,7 +141,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/page_margin_medium_label"
-                android:textColor="@color/pdf_studio_dark_navy"
+                android:textColor="@color/color_text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -149,7 +149,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/page_margin_medium_desc"
-                android:textColor="@color/pdf_studio_secondary_gray"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="13sp" />
 
         </LinearLayout>
@@ -185,7 +185,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/page_margin_large_label"
-                android:textColor="@color/pdf_studio_dark_navy"
+                android:textColor="@color/color_text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -193,7 +193,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/page_margin_large_desc"
-                android:textColor="@color/pdf_studio_secondary_gray"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="13sp" />
 
         </LinearLayout>

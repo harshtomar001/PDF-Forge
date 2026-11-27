@@ -4,21 +4,21 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@color/pdf_studio_white"
+    android:background="@color/color_surface"
     android:padding="@dimen/spacing_md">
 
     <View
         android:layout_width="40dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:background="@color/pdf_studio_divider" />
+        android:background="@color/color_divider" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_md"
         android:text="@string/merge_help_title"
-        android:textColor="@color/pdf_studio_dark_navy"
+        android:textColor="@color/color_text_primary"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -28,7 +28,7 @@
         android:layout_marginTop="@dimen/spacing_sm"
         android:lineSpacingExtra="6dp"
         android:text="@string/merge_help_step_1"
-        android:textColor="@color/pdf_studio_dark_navy"
+        android:textColor="@color/color_text_primary"
         android:textSize="15sp" />
 
     <TextView
@@ -36,7 +36,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="@string/merge_help_step_2"
-        android:textColor="@color/pdf_studio_dark_navy"
+        android:textColor="@color/color_text_primary"
         android:textSize="15sp" />
 
     <TextView
@@ -44,7 +44,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="@string/merge_help_step_3"
-        android:textColor="@color/pdf_studio_dark_navy"
+        android:textColor="@color/color_text_primary"
         android:textSize="15sp" />
 
     <TextView
@@ -52,7 +52,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="@string/merge_help_step_4"
-        android:textColor="@color/pdf_studio_dark_navy"
+        android:textColor="@color/color_text_primary"
         android:textSize="15sp" />
 
     <TextView
@@ -60,7 +60,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="@string/merge_help_step_5"
-        android:textColor="@color/pdf_studio_dark_navy"
+        android:textColor="@color/color_text_primary"
         android:textSize="15sp" />
 
     <com.google.android.material.button.MaterialButton
@@ -70,7 +70,7 @@
         android:layout_marginTop="@dimen/spacing_lg"
         android:text="@string/merge_help_got_it"
         android:textAllCaps="false"
-        android:textColor="@color/pdf_studio_white"
+        android:textColor="@color/color_on_primary"
         app:backgroundTint="@color/rgb_red"
         app:cornerRadius="12dp" />
 
