@@ -5,6 +5,6 @@
 
     <corners android:radius="@dimen/margin_15dp" />
 
-    <solid android:color="#c7d9ff" />
+    <solid android:color="@color/docx_shield_bg" />
 
 </shape>

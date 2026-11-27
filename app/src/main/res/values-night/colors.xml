@@ -241,4 +241,10 @@
     <color name="create_pdf_success_header_gradient_start">#1B3322</color>
     <color name="create_pdf_error_header_gradient_start">#331B1B</color>
     <color name="create_pdf_header_gradient_end">@color/color_background</color>
+
+    <!-- PPTX & DOCX Scoped Semantic Tokens (Batch 2G) -->
+    <color name="pptx_shield_bg">#2D201A</color>
+    <color name="docx_shield_bg">#1A2436</color>
+    <color name="pptx_primary">#F05A1A</color>
+    <color name="docx_primary">#60A5FA</color>
 </resources>

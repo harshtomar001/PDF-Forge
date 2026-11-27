@@ -34,11 +34,11 @@ public class Pptx_Pdf_Out_Frag extends BaseOutFragment_rev_rot_pdf {
         viewPdfIcon.setImageResource(R.drawable.eye_icon_orange);
         downloadBtn.setBackgroundResource(R.drawable.down_pdf_ppt_pdf_bg);
         sharePDF.setBackgroundResource(R.drawable.share_outline_ppt_pdf);
-        shareTextView.setTextColor(ContextCompat.getColor(requireContext(),R.color.light_orange));
-        rot_rev_another.setTextColor(ContextCompat.getColor(requireContext(), R.color.orange));
+        shareTextView.setTextColor(ContextCompat.getColor(requireContext(),R.color.pptx_primary));
+        rot_rev_another.setTextColor(ContextCompat.getColor(requireContext(), R.color.pptx_primary));
         shield_image.setImageResource(R.drawable.shield_check_icon_orange);
 
-        shield_mainText.setTextColor(ContextCompat.getColor(requireContext(),R.color.orange));
+        shield_mainText.setTextColor(ContextCompat.getColor(requireContext(),R.color.pptx_primary));
         shieldLayout.setBackgroundResource(R.drawable.shield_bg_ppt_pdf);
 
         titleName.setText("Converted PDF");

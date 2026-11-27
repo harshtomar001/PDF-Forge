@@ -796,5 +796,11 @@
     <string name="compressing_pdf">Compressing PDF...</string>
     <string name="compression_completed">Compression Completed</string>
 
+    <!-- PPTX & DOCX to PDF Strings (Batch 2G) -->
+    <string name="upload_docx_to_convert_to_pdf">Upload docx to convert to PDF</string>
+    <string name="docx_to_pdf_converted_successfully">DOCX to PDF Converted Successfully</string>
+    <string name="your_docx_file_is_converted">Your DOCX file is converted and Ready to Download</string>
+    <string name="convert_another_docx_to_pdf">Convert Another DOCX to PDF</string>
+
 
 </resources>

@@ -35,8 +35,8 @@
             android:layout_height="wrap_content"
             android:layout_width="wrap_content"
             android:textStyle="bold"
-            android:alpha=".6"
-            android:textColor="@color/black"
+            android:alpha=".9"
+            android:textColor="@color/color_text_primary"
             android:text="@string/yourFileProtect"
             />
 
@@ -45,7 +45,7 @@
             android:layout_width="wrap_content"
             android:alpha="0.8"
             android:text="@string/safe_with_us"
-            android:textColor="@color/grey"
+            android:textColor="@color/color_text_secondary"
 
             />
 

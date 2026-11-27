@@ -4,6 +4,6 @@
 
     <corners android:radius="@dimen/margin_15dp" />
 
-    <solid android:color="#fadfd4" />
+    <solid android:color="@color/pptx_shield_bg" />
 
 </shape>

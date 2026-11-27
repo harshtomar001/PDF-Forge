@@ -34,9 +34,9 @@ public class Docx_Pdf_Inp_Frag  extends Pptx_Pdf_Inp_Frag{
         title_bg.setBackgroundResource(R.drawable.doc_pdf_toolbar_bg);
         title.setText(R.string.docx_to_pdf);
         uploadFileLayout.setBackgroundResource(R.drawable.dashed_border_doc_pdf);
-        upl_file_text.setText(R.string.upload_pptx_to_convert_to_pdf);
+        upl_file_text.setText(R.string.upload_docx_to_convert_to_pdf);
         upl_file_title.setText(R.string.upload_doc);
-        upl_file_title.setTextColor(ContextCompat.getColor(requireContext(),R.color.doc_blue));
+        upl_file_title.setTextColor(ContextCompat.getColor(requireContext(),R.color.docx_primary));
         iconImage.setImageResource(R.drawable.doc_icon_blue);
         noPPT_selected.setImageResource(R.drawable.doc_img);
         convertToPDF.setBackgroundResource(R.drawable.doc_to_pdf_btn_bg);
