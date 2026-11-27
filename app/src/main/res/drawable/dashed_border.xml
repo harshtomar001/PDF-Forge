@@ -2,7 +2,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
 
 
-    <solid android:color="#fcf5f5"/>
+    <solid android:color="@color/create_pdf_upload_bg"/>
 
     <stroke
         android:width="2dp"

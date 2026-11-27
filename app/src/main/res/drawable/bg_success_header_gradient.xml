@@ -4,6 +4,6 @@
     <gradient
         android:type="linear"
         android:angle="270"
-        android:startColor="@color/success_green_light"
-        android:endColor="@color/white" />
+        android:startColor="@color/create_pdf_success_header_gradient_start"
+        android:endColor="@color/create_pdf_header_gradient_end" />
 </shape>

@@ -6,7 +6,7 @@
     android:id="@+id/create__pdf"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/color_background">
 
 
     <include
@@ -62,7 +62,7 @@
             android:layout_height="wrap_content"
             android:layout_width="wrap_content"
             android:text="Selected Images (0)"
-            android:textColor="@color/black"
+            android:textColor="@color/color_text_primary"
             android:textSize="@dimen/margin_16dp"
             android:layout_gravity="start"
             android:textStyle="bold"
@@ -112,7 +112,7 @@
     <include
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        layout="@layout/create_pdf_shield_layout"
+        layout="@layout/create_pdf_shield_layout_isolated"
         app:layout_constraintBottom_toTopOf="@id/generate_pdf"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -304,7 +304,7 @@
             android:text="Processing PDF..."
             android:textSize="18sp"
             android:textStyle="bold"
-            android:textColor="#D85A30"
+            android:textColor="@color/color_text_primary"
             android:gravity="center"
             app:layout_constraintTop_toBottomOf="@id/loaderRing"
             app:layout_constraintStart_toStartOf="parent"

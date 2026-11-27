@@ -7,10 +7,10 @@
     android:layout_marginEnd="@dimen/margin_18dp"
     android:layout_marginBottom="@dimen/margin_12dp"
     android:elevation="@dimen/margin_5dp"
-    app:strokeColor="#dfe1e6"
+    app:strokeColor="@color/color_border"
     app:strokeWidth="2dp"
     app:cardCornerRadius="@dimen/margin_12dp"
-    app:cardBackgroundColor="@color/white">
+    app:cardBackgroundColor="@color/color_surface">
 
     <FrameLayout
         android:layout_height="match_parent"
