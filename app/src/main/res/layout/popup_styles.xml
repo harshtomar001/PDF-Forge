@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:layout_width="match_parent"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    app:cardBackgroundColor="@color/white"
+    app:cardBackgroundColor="@color/color_surface"
     android:layout_marginEnd="@dimen/margin_20dp"
     app:cardCornerRadius="@dimen/margin_20dp"
     app:cardElevation="@dimen/margin_8dp"
@@ -15,14 +15,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/white"
+    android:background="@color/color_surface"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@color/white"
+        android:background="@color/color_surface"
         android:padding="16dp">
 
         <!-- ================= Weight ================= -->
@@ -33,7 +33,7 @@
             android:text="Weight"
             android:textStyle="bold"
             android:textSize="16sp"
-            android:textColor="@color/black"/>
+            android:textColor="@color/color_text_primary"/>
 
         <HorizontalScrollView
             android:layout_width="match_parent"
@@ -55,8 +55,8 @@
                     android:layout_marginEnd="8dp"
                     app:cardCornerRadius="12dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="#DADCE0"
-                    app:cardBackgroundColor="@android:color/white">
+                    app:strokeColor="@color/color_border"
+                    app:cardBackgroundColor="@color/color_surface">
 
                     <TextView
                         android:id="@+id/tvLight"
@@ -65,7 +65,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
                         android:text="Light"
-                        android:textColor="@color/black"/>
+                        android:textColor="@color/color_text_primary"/>
 
                 </com.google.android.material.card.MaterialCardView>
 
@@ -78,8 +78,8 @@
                     android:layout_marginEnd="8dp"
                     app:cardCornerRadius="12dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="#DADCE0"
-                    app:cardBackgroundColor="@android:color/white">
+                    app:strokeColor="@color/color_border"
+                    app:cardBackgroundColor="@color/color_surface">
 
                     <TextView
                         android:id="@+id/tvRegular"
@@ -87,7 +87,8 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
-                        android:text="Regular"/>
+                        android:text="Regular"
+                        android:textColor="@color/color_text_primary"/>
 
                 </com.google.android.material.card.MaterialCardView>
 
@@ -100,8 +101,8 @@
                     android:layout_marginEnd="8dp"
                     app:cardCornerRadius="12dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="#DADCE0"
-                    app:cardBackgroundColor="@android:color/white">
+                    app:strokeColor="@color/color_border"
+                    app:cardBackgroundColor="@color/color_surface">
 
                     <TextView
                         android:id="@+id/tvMedium"
@@ -109,7 +110,8 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
-                        android:text="Medium"/>
+                        android:text="Medium"
+                        android:textColor="@color/color_text_primary"/>
 
                 </com.google.android.material.card.MaterialCardView>
 
@@ -122,8 +124,8 @@
                     android:layout_marginEnd="8dp"
                     app:cardCornerRadius="12dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="#DADCE0"
-                    app:cardBackgroundColor="@android:color/white">
+                    app:strokeColor="@color/color_border"
+                    app:cardBackgroundColor="@color/color_surface">
 
                     <TextView
                         android:id="@+id/tvSemiBold"
@@ -131,7 +133,8 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
-                        android:text="SemiBold"/>
+                        android:text="SemiBold"
+                        android:textColor="@color/color_text_primary"/>
 
                 </com.google.android.material.card.MaterialCardView>
 
@@ -143,8 +146,8 @@
                     android:layout_height="44dp"
                     app:cardCornerRadius="12dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="#DADCE0"
-                    app:cardBackgroundColor="@android:color/white">
+                    app:strokeColor="@color/color_border"
+                    app:cardBackgroundColor="@color/color_surface">
 
                     <TextView
                         android:id="@+id/tvBold"
@@ -152,7 +155,8 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
-                        android:text="Bold"/>
+                        android:text="Bold"
+                        android:textColor="@color/color_text_primary"/>
 
                 </com.google.android.material.card.MaterialCardView>
 
@@ -169,7 +173,7 @@
             android:text="Formatting"
             android:textStyle="bold"
             android:textSize="16sp"
-            android:textColor="@color/black"/>
+            android:textColor="@color/color_text_primary"/>
 
         <HorizontalScrollView
             android:layout_width="match_parent"
@@ -191,8 +195,8 @@
                     android:layout_marginEnd="10dp"
                     app:cardCornerRadius="14dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="#DADCE0"
-                    app:cardBackgroundColor="@android:color/white">
+                    app:strokeColor="@color/color_border"
+                    app:cardBackgroundColor="@color/color_surface">
 
                     <TextView
                         android:id="@+id/tvFmtBold"
@@ -202,6 +206,7 @@
                         android:text="B"
                         android:textStyle="bold"
                         android:textSize="18sp"
+                        android:textColor="@color/color_text_primary"
                         />
 
                 </com.google.android.material.card.MaterialCardView>
@@ -215,8 +220,8 @@
                     android:layout_marginEnd="10dp"
                     app:cardCornerRadius="14dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="#DADCE0"
-                    app:cardBackgroundColor="@android:color/white">
+                    app:strokeColor="@color/color_border"
+                    app:cardBackgroundColor="@color/color_surface">
 
                     <TextView
                         android:id="@+id/tvFmtItalic"
@@ -225,7 +230,8 @@
                         android:gravity="center"
                         android:text="I"
                         android:textStyle="italic"
-                        android:textSize="18sp"/>
+                        android:textSize="18sp"
+                        android:textColor="@color/color_text_primary"/>
 
                 </com.google.android.material.card.MaterialCardView>
 
@@ -238,8 +244,8 @@
                     android:layout_marginEnd="10dp"
                     app:cardCornerRadius="14dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="#DADCE0"
-                    app:cardBackgroundColor="@android:color/white">
+                    app:strokeColor="@color/color_border"
+                    app:cardBackgroundColor="@color/color_surface">
 
                     <TextView
                         android:id="@+id/tvFmtUnderline"
@@ -247,7 +253,8 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:text="U"
-                        android:textSize="18sp"/>
+                        android:textSize="18sp"
+                        android:textColor="@color/color_text_primary"/>
 
                 </com.google.android.material.card.MaterialCardView>
 
@@ -259,8 +266,8 @@
                     android:layout_height="56dp"
                     app:cardCornerRadius="14dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="#DADCE0"
-                    app:cardBackgroundColor="@android:color/white">
+                    app:strokeColor="@color/color_border"
+                    app:cardBackgroundColor="@color/color_surface">
 
                     <TextView
                         android:id="@+id/tvFmtStrike"
@@ -268,7 +275,8 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:text="S"
-                        android:textSize="18sp"/>
+                        android:textSize="18sp"
+                        android:textColor="@color/color_text_primary"/>
 
                 </com.google.android.material.card.MaterialCardView>
 

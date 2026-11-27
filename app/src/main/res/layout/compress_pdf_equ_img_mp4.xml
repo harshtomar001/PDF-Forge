@@ -14,7 +14,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:text="@string/what_you_saved_is_equivalent_to"
-        android:textColor="#2E7D32"
+        android:textColor="@color/color_success"
         android:textSize="13dp"
         android:textStyle="bold"
         android:maxLines="1"
@@ -30,6 +30,7 @@
         android:layout_height="18dp"
         android:layout_marginTop="10dp"
         android:src="@drawable/photo_icon"
+        app:tint="@color/color_icon_secondary"
         app:layout_constraintTop_toBottomOf="@id/txtEquivalentTitle"
         app:layout_constraintStart_toStartOf="parent" />
 
@@ -39,7 +40,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:text="≈ 380 Photos"
-        android:textColor="#666666"
+        android:textColor="@color/color_text_secondary"
         android:textSize="12dp"
         android:maxLines="1"
         android:ellipsize="end"
@@ -54,6 +55,7 @@
         android:layout_height="18dp"
         android:layout_marginTop="8dp"
         android:src="@drawable/video_icon"
+        app:tint="@color/color_icon_secondary"
         app:layout_constraintTop_toBottomOf="@id/imgPhotos"
         app:layout_constraintStart_toStartOf="parent" />
 
@@ -63,7 +65,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:text="≈ 5 Minutes of HD Video"
-        android:textColor="#666666"
+        android:textColor="@color/color_text_secondary"
         android:textSize="12dp"
         android:maxLines="1"
         android:ellipsize="end"

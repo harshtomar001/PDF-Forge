@@ -8,6 +8,6 @@
 
     <!-- Unselected -->
     <item
-        android:color="@color/color_border"/>
+        android:color="@color/color_icon_secondary"/>
 
 </selector>

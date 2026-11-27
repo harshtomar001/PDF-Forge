@@ -4,7 +4,7 @@
     <corners android:radius="@dimen/margin_12dp" />
 
 
-    <stroke android:color="#E53935" android:width="2dp" android:dashGap="3dp" android:dashWidth="4dp" />
-    <solid android:color="#faf2f2" />
+    <stroke android:color="@color/pdf_red" android:width="2dp" android:dashGap="3dp" android:dashWidth="4dp" />
+    <solid android:color="@color/color_surface_variant" />
 
 </shape>

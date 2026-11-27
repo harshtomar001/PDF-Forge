@@ -101,7 +101,7 @@ public class FeedBack extends FontBaseActivity {
 
                     TextView text = (TextView) ((ViewGroup) cards[j].getChildAt(0))
                             .getChildAt(1); // we can access it via id  but this is one something new to me that's by I preferred this
-                     text.setTextColor(ContextCompat.getColor(this, R.color.black));
+                     text.setTextColor(ContextCompat.getColor(this, R.color.color_text_primary));
                 }
 
 //                cards[index].setCardBackgroundColor(
@@ -158,7 +158,7 @@ public class FeedBack extends FontBaseActivity {
                             cards[whichOne[0]].setBackgroundResource(R.drawable.card_default); // to refresh the cardView after submitting the feedback
                             TextView text=(TextView) ((ViewGroup) cards[whichOne[0]].getChildAt(0))
                                     .getChildAt(1);
-                            text.setTextColor(ContextCompat.getColor(this, R.color.black));
+                            text.setTextColor(ContextCompat.getColor(this, R.color.color_text_primary));
                             submitFeedback.setEnabled(true); // to  make btn work enable again
                             whichOne[0]=-1;
 

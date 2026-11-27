@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
-    android:background="#e3ebfa"
+    android:background="@color/color_background"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
 <ScrollView
@@ -28,7 +28,7 @@
         app:title="Feedback"
         app:titleCentered="true"
         app:titleTextAppearance="@style/BoldToolbarTitle"
-        android:background="@color/statusBarColor"
+        android:background="@color/toolbar_background"
         app:navigationIcon="@drawable/ic_back_arrow"
         android:paddingTop="@dimen/margin_18dp"
         android:paddingBottom="@dimen/margin_8dp" />
@@ -37,6 +37,7 @@
         android:layout_height="150dp"
         android:layout_width="150dp"
         app:cardCornerRadius="80dp"
+        app:cardBackgroundColor="@color/color_surface"
         android:layout_gravity="center"
         android:layout_marginTop="@dimen/margin_20dp"
         android:elevation="@dimen/margin_18dp">
@@ -59,7 +60,7 @@
         android:textAlignment="center"
         android:paddingRight="@dimen/margin_40dp"
         android:paddingLeft="@dimen/margin_40dp"
-        android:textColor="@color/black"
+        android:textColor="@color/color_text_secondary"
         android:fontFamily="@font/iosevka_charonmono_mediumitalic"
         />
 
@@ -70,8 +71,8 @@
         android:layout_height="wrap_content"
         app:cardCornerRadius="@dimen/margin_12dp"
         android:layout_width="match_parent"
-        app:cardBackgroundColor="@color/white"
-        app:strokeColor="#7C3AED"
+        app:cardBackgroundColor="@color/color_surface"
+        app:strokeColor="@color/color_border"
         app:strokeWidth="2dp">
 
     <LinearLayout
@@ -87,7 +88,7 @@
             android:text="@string/rateExpr"
             android:textStyle="bold"
             android:textSize="18sp"
-            android:textColor="@color/black"
+            android:textColor="@color/color_text_primary"
             android:alpha="0.6"
             />
 
@@ -101,7 +102,7 @@
         android:layout_marginTop="@dimen/margin_8dp"
         android:layout_gravity="center"
         android:progressTint="#23fabd"
-        android:progressBackgroundTint="#BDAAAA"
+        android:progressBackgroundTint="@color/rate_star_unselected"
         android:secondaryProgressTint="#23fabd"/>
 
 
@@ -115,7 +116,7 @@
             android:layout_height="wrap_content"
             android:layout_width="wrap_content"
             android:text="@string/poor"
-            android:textColor="@color/black"
+            android:textColor="@color/color_text_secondary"
             android:layout_marginRight="140dp"
             />
 
@@ -123,7 +124,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/excellent"
-            android:textColor="@color/black"
+            android:textColor="@color/color_text_secondary"
             />
 
         </LinearLayout>
@@ -140,7 +141,7 @@
         android:layout_gravity="left"
         android:layout_marginLeft="@dimen/margin_20dp"
         android:text="@string/tellUsMore"
-        android:textColor="@color/black"
+        android:textColor="@color/color_text_primary"
         android:textSize="18sp"
         />
 
@@ -153,8 +154,8 @@
         android:layout_marginTop="@dimen/margin_10dp"
         android:layout_marginLeft="@dimen/margin_20dp"
         android:layout_marginRight="@dimen/margin_20dp"
-        app:cardBackgroundColor="@color/white"
-        app:strokeColor="#7C3AED"
+        app:cardBackgroundColor="@color/color_surface"
+        app:strokeColor="@color/color_border"
         app:strokeWidth="2dp">
 
         <EditText
@@ -163,11 +164,11 @@
             android:layout_height="match_parent"
             android:padding="12dp"
             android:gravity="start|top"
-            android:textColor="@color/black"
+            android:textColor="@color/color_text_primary"
             android:textStyle="italic"
             android:fontFamily="@font/inconsolata_condensed_bold"
             android:hint="@string/writeFeedbackHere"
-            android:textColorHint="@color/grey"
+            android:textColorHint="@color/color_text_disabled"
             android:inputType="textMultiLine"
             android:background="@android:color/transparent"/>
 
@@ -180,7 +181,7 @@
         android:layout_width="wrap_content"
         android:text="@string/feedbackAbout"
         android:layout_marginTop="@dimen/margin_20dp"
-        android:textColor="@color/black"
+        android:textColor="@color/color_text_primary"
         android:layout_marginBottom="@dimen/margin_12dp"
 
         />
@@ -202,8 +203,8 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="90dp"
             android:layout_height="90dp"
-            app:cardBackgroundColor="@color/white"
-            app:strokeColor="#c1d3f7"
+            app:cardBackgroundColor="@color/color_surface"
+            app:strokeColor="@color/color_border"
             app:strokeWidth="2dp"
             android:clickable="true"
             android:focusable="true"
@@ -233,7 +234,7 @@
                     android:text="@string/features"
                     android:layout_marginTop="@dimen/margin_5dp"
                     android:layout_gravity="center_horizontal"
-                    android:textColor="@color/black"
+                    android:textColor="@color/color_text_primary"
                     android:id="@+id/featuresTextBox"
                     />
 
@@ -247,8 +248,8 @@
             android:layout_height="90dp"
             android:layout_marginRight="@dimen/margin_8dp"
             android:layout_marginTop="@dimen/margin_8dp"
-            app:cardBackgroundColor="@color/white"
-            app:strokeColor="#c1d3f7"
+            app:cardBackgroundColor="@color/color_surface"
+            app:strokeColor="@color/color_border"
             app:strokeWidth="2dp"
             android:clickable="true"
             android:focusable="true"
@@ -277,7 +278,7 @@
                 android:text="@string/bugs"
                 android:layout_marginTop="@dimen/margin_5dp"
                 android:layout_gravity="center_horizontal"
-                android:textColor="@color/black"
+                android:textColor="@color/color_text_primary"
                 android:id="@+id/bugsTextBox"
                 />
 
@@ -291,8 +292,8 @@
             android:layout_height="90dp"
             android:layout_marginTop="@dimen/margin_8dp"
             android:layout_marginRight="@dimen/margin_8dp"
-            app:cardBackgroundColor="@color/white"
-            app:strokeColor="#c1d3f7"
+            app:cardBackgroundColor="@color/color_surface"
+            app:strokeColor="@color/color_border"
             app:strokeWidth="2dp"
             android:clickable="true"
             android:focusable="true"
@@ -320,7 +321,7 @@
                     android:text="@string/support"
                     android:layout_marginTop="@dimen/margin_5dp"
                     android:layout_gravity="center_horizontal"
-                    android:textColor="@color/black"
+                    android:textColor="@color/color_text_primary"
                     android:id="@+id/supportTextBox"
 
                     />
@@ -336,8 +337,8 @@
             android:layout_height="90dp"
             android:layout_marginTop="@dimen/margin_8dp"
 
-            app:cardBackgroundColor="@color/white"
-            app:strokeColor="#c1d3f7"
+            app:cardBackgroundColor="@color/color_surface"
+            app:strokeColor="@color/color_border"
             app:strokeWidth="2dp"
             android:clickable="true"
             android:focusable="true"
@@ -364,7 +365,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/others"
-                    android:textColor="@color/black"
+                    android:textColor="@color/color_text_primary"
                     android:layout_gravity="center_horizontal"
                     android:id="@+id/othersTextBox"
 
@@ -413,7 +414,7 @@
                     android:layout_marginRight="@dimen/margin_15dp"
                     app:cornerRadius="@dimen/margin_8dp"
                     android:layout_gravity="bottom"
-                    android:shadowColor="@color/black"
+                    android:shadowColor="@color/color_scrim"
                     android:elevation="@dimen/margin_15dp"
                     android:shadowRadius="@integer/material_motion_duration_medium_1"
                     app:icon="@drawable/send"
@@ -447,6 +448,7 @@
             android:layout_height="@dimen/margin_20dp"
             android:layout_width="@dimen/margin_20dp"
             android:src="@drawable/lock"
+            app:tint="@color/color_icon_secondary"
             android:alpha="0.3"
             />
 
@@ -454,6 +456,7 @@
             android:layout_height="wrap_content"
             android:layout_width="wrap_content"
             android:text="@string/feedbackPrivate"
+            android:textColor="@color/color_text_secondary"
             android:layout_marginLeft="@dimen/margin_8dp"
             />
     </LinearLayout>

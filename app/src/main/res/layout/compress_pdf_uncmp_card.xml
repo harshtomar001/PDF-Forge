@@ -7,8 +7,8 @@
     app:cardCornerRadius="20dp"
     app:cardElevation="0dp"
     app:strokeWidth="1dp"
-    app:strokeColor="#EEEEEE"
-    app:cardBackgroundColor="#F8F8F8"
+    app:strokeColor="@color/color_border"
+    app:cardBackgroundColor="@color/color_surface"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
     <LinearLayout
@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:padding="8dp"
-        android:background="#F5F6F8"
+        android:background="@color/color_surface_variant"
         android:gravity="center_vertical">
 
 
@@ -45,7 +45,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Why wasn't the PDF reduced?"
-                android:textColor="#111827"
+                android:textColor="@color/color_text_primary"
                 android:textSize="12dp"
                 android:textStyle="bold"
                 tools:ignore="HardcodedText,SpUsage" />
@@ -55,7 +55,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="• Images are already compressed"
-                android:textColor="#4B5563"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="10dp"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -66,7 +66,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="• Document contains mostly text"
-                android:textColor="#4B5563"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="10dp"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -77,7 +77,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="• PDF is already optimized"
-                android:textColor="#4B5563"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="10dp"
                 android:maxLines="1"
                 android:ellipsize="end"

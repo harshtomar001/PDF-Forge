@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/screen_background">
+    android:background="@color/color_background">
 
 
     <include
@@ -27,7 +27,7 @@
         android:layout_marginTop="14dp"
         app:cardCornerRadius="14dp"
         app:cardElevation="1.5dp"
-        app:cardBackgroundColor="#EDF8F0"
+        app:cardBackgroundColor="@color/color_success_container"
         app:strokeWidth="0dp"
         app:layout_constraintTop_toBottomOf="@id/title_extract_out_Img"
         app:layout_constraintStart_toStartOf="parent"
@@ -44,7 +44,7 @@
             <View
                 android:layout_width="4dp"
                 android:layout_height="match_parent"
-                android:background="#43A047" />
+                android:background="@color/color_success" />
 
             <ImageView
                 android:id="@+id/imageView16"
@@ -69,7 +69,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Conversion Completed"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -81,7 +81,7 @@
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:text="24 images extracted from sample.pdf"
-                    android:textColor="#5F6B66"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="12.5sp" />
 
             </LinearLayout>
@@ -98,7 +98,7 @@
         android:layout_marginTop="12dp"
         app:cardCornerRadius="14dp"
         app:cardElevation="2dp"
-        app:cardBackgroundColor="@color/white"
+        app:cardBackgroundColor="@color/color_surface"
         app:strokeWidth="0dp"
         app:layout_constraintTop_toBottomOf="@id/conversion_mess_card"
         app:layout_constraintStart_toStartOf="parent"
@@ -132,7 +132,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Format"
-                    android:textColor="#6B7680"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="11.5sp" />
 
                 <TextView
@@ -140,7 +140,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="PNG"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -152,7 +152,7 @@
                 android:layout_height="30dp"
                 android:layout_marginStart="12dp"
                 android:layout_marginEnd="10dp"
-                android:background="#E1E5E9" />
+                android:background="@color/color_divider" />
 
             <!-- Share All -->
             <LinearLayout
@@ -162,7 +162,7 @@
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
                 android:background="@drawable/share_del_ei_out_bg"
-                android:backgroundTint="#E4EFFD"
+                android:backgroundTint="@color/color_primary_container"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
@@ -173,7 +173,7 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:contentDescription="@null"
-                    android:tint="@color/color_primary"
+                    app:tint="@color/color_primary"
                     android:src="@drawable/share_icon_updated" />
 
                 <TextView
@@ -181,7 +181,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="Share All"
-                    android:textColor="@color/colorPrimary"
+                    android:textColor="@color/color_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -193,7 +193,7 @@
                 android:layout_height="44dp"
                 android:layout_weight="1"
                 android:background="@drawable/share_del_ei_out_bg"
-                android:backgroundTint="#FCE8E6"
+                android:backgroundTint="@color/delete_btn_bg"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
@@ -211,7 +211,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="Delete All"
-                    android:textColor="#D93025"
+                    android:textColor="@color/color_error"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -230,7 +230,7 @@
         android:layout_marginBottom="12dp"
         app:cardCornerRadius="14dp"
         app:cardElevation="1dp"
-        app:cardBackgroundColor="@color/white"
+        app:cardBackgroundColor="@color/color_surface"
         app:strokeWidth="0dp"
         app:layout_constraintBottom_toTopOf="@id/back_to_inp_fragment"
         app:layout_constraintEnd_toEndOf="parent"
@@ -249,7 +249,7 @@
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="4dp"
                 android:text="Extracted Images"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/color_text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -303,7 +303,7 @@
             android:layout_marginTop="2dp"
             android:gravity="center"
             android:text="No Images Remaining"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/color_text_primary"
             android:textSize="23sp"
             android:textStyle="bold"
             app:layout_constraintTop_toBottomOf="@id/empty_state_illustration"
@@ -321,7 +321,7 @@
             android:gravity="center"
             android:lineSpacingExtra="2dp"
             android:text="All extracted images have been&#10;removed from this list."
-            android:textColor="#68727C"
+            android:textColor="@color/color_text_secondary"
             android:textSize="14sp"
             app:layout_constraintTop_toBottomOf="@id/empty_state_title"
             app:layout_constraintStart_toStartOf="parent"
@@ -335,10 +335,10 @@
             android:layout_marginStart="0dp"
             android:layout_marginTop="18dp"
             android:layout_marginEnd="0dp"
-            app:cardBackgroundColor="#F5F8FD"
+            app:cardBackgroundColor="@color/color_surface_variant"
             app:cardCornerRadius="15dp"
             app:cardElevation="1dp"
-            app:strokeColor="#DCE8F8"
+            app:strokeColor="@color/color_border"
             app:strokeWidth="1dp"
             app:layout_constraintTop_toBottomOf="@id/empty_state_description"
             app:layout_constraintStart_toStartOf="parent"
@@ -386,7 +386,7 @@
                         android:layout_marginTop="5dp"
                         android:gravity="center"
                         android:text="Images removed"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -395,7 +395,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:text="from this list"
-                        android:textColor="#68727C"
+                        android:textColor="@color/color_text_secondary"
                         android:textSize="10sp" />
 
                 </LinearLayout>
@@ -408,7 +408,7 @@
                 <View
                     android:layout_width="1dp"
                     android:layout_height="52dp"
-                    android:background="#DCE5EF" />
+                    android:background="@color/color_divider" />
 
 
                 <LinearLayout
@@ -439,7 +439,7 @@
                         android:layout_marginTop="5dp"
                         android:gravity="center"
                         android:text="Your storage"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -448,7 +448,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:text="is safe"
-                        android:textColor="#68727C"
+                        android:textColor="@color/color_text_secondary"
                         android:textSize="10sp" />
 
                 </LinearLayout>
@@ -457,7 +457,7 @@
                 <View
                     android:layout_width="1dp"
                     android:layout_height="52dp"
-                    android:background="#DCE5EF" />
+                    android:background="@color/color_divider" />
 
 
                 <LinearLayout
@@ -478,7 +478,7 @@
                             android:layout_height="wrap_content"
                             android:text="✦"
                             android:layout_gravity="center"
-                            android:textColor="#8067D9"
+                            android:textColor="@color/color_primary"
                             android:textSize="27sp"
                             android:textStyle="bold" />
 
@@ -490,7 +490,7 @@
                         android:layout_marginTop="5dp"
                         android:gravity="center"
                         android:text="Extract anytime"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -499,7 +499,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:text="from another PDF"
-                        android:textColor="#68727C"
+                        android:textColor="@color/color_text_secondary"
                         android:textSize="10sp" />
 
                 </LinearLayout>
@@ -543,7 +543,7 @@
             android:layout_weight="1"
             android:layout_marginStart="10dp"
             android:text="Extract Images from Another PDF"
-            android:textColor="@color/colorPrimary"
+            android:textColor="@color/color_nav_selected"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -551,7 +551,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="›"
-            android:textColor="@color/colorPrimary"
+            android:textColor="@color/color_nav_selected"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -594,7 +594,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:text="Download All (24.35 MB)"
-                android:textColor="@color/white"
+                android:textColor="@color/color_on_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 

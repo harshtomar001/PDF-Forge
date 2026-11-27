@@ -70,7 +70,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/pdf_compressed_successfully"
-            android:textColor="#159947"
+            android:textColor="@color/color_success"
             android:textStyle="bold"
             android:textSize="16dp"
             android:maxLines="2"
@@ -82,7 +82,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:text="You saved 19.3 MB (75%)"
-            android:textColor="#5F6368"
+            android:textColor="@color/color_text_secondary"
             android:textSize="12dp"
             android:maxLines="4"
             android:maxWidth="110dp"
@@ -121,7 +121,7 @@
                 android:layout_height="wrap_content"
                 android:text="75%"
                 android:textSize="18dp"
-                android:textColor="#4CAF50"
+                android:textColor="@color/color_success"
                 android:textStyle="bold" />
 
             <TextView
@@ -130,7 +130,7 @@
                 android:layout_height="wrap_content"
                 android:text="Saved"
                 android:textSize="11sp"
-                android:textColor="#888888" />
+                android:textColor="@color/color_text_secondary" />
 
         </LinearLayout>
 

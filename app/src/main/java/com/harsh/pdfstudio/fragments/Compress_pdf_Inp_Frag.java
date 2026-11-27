@@ -4,6 +4,7 @@ import static android.app.Activity.RESULT_OK;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -132,9 +133,7 @@ public class Compress_pdf_Inp_Frag extends Fragment {
         //***//
         pdf_preview.setVisibility(View.GONE); // hiding the pdf preview  initially
 
-        lowCardBg.setBackgroundResource(R.drawable.radio_btn_bg_cmp_p);
-        lowRadio.setChecked(true);
-        lowCard.setElevation(40);
+        selectCard(0);
 
         requireActivity().getOnBackPressedDispatcher().addCallback(
                 getViewLifecycleOwner(), new OnBackPressedCallback(true) {
@@ -209,38 +208,51 @@ public class Compress_pdf_Inp_Frag extends Fragment {
     }
 
     private void selectCard(int selected) {
-
-        // Reset all cards
-        lowCardBg.setBackgroundResource(R.drawable.radio_btn_un_cmp_p);
-        mediumCardBg.setBackgroundResource(R.drawable.radio_btn_un_cmp_p);
-        highCardBg.setBackgroundResource(R.drawable.radio_btn_un_cmp_p);
-        lowCard.setElevation(0);
-        mediumCard.setElevation(0);
-        highCard.setElevation(0);
+        setCardSelection((MaterialCardView) lowCard, lowCardBg, false);
+        setCardSelection((MaterialCardView) mediumCard, mediumCardBg, false);
+        setCardSelection((MaterialCardView) highCard, highCardBg, false);
 
         lowRadio.setChecked(false);
         mediumRadio.setChecked(false);
         highRadio.setChecked(false);
 
-
         switch (selected) {
             case 0:
-                lowCardBg.setBackgroundResource(R.drawable.radio_btn_bg_cmp_p);
+                setCardSelection((MaterialCardView) lowCard, lowCardBg, true);
                 lowRadio.setChecked(true);
-                lowCard.setElevation(40);
                 break;
 
             case 1:
-                mediumCardBg.setBackgroundResource(R.drawable.radio_btn_bg_cmp_p);
+                setCardSelection((MaterialCardView) mediumCard, mediumCardBg, true);
                 mediumRadio.setChecked(true);
-                mediumCard.setElevation(40);
                 break;
 
             case 2:
-                highCardBg.setBackgroundResource(R.drawable.radio_btn_bg_cmp_p);
+                setCardSelection((MaterialCardView) highCard, highCardBg, true);
                 highRadio.setChecked(true);
-                highCard.setElevation(40);
                 break;
+        }
+    }
+
+    private void setCardSelection(MaterialCardView card, ConstraintLayout cardBg, boolean isSelected) {
+        if (getContext() == null || card == null) return;
+        if (cardBg != null) {
+            cardBg.setBackground(null);
+        }
+        int strokeWidth = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP,
+                isSelected ? 2 : 1,
+                getResources().getDisplayMetrics()
+        );
+        card.setStrokeWidth(strokeWidth);
+        if (isSelected) {
+            card.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.color_pdf_accent));
+            card.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.color_pdf_accent_container));
+            card.setCardElevation(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 2, getResources().getDisplayMetrics()));
+        } else {
+            card.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.color_border));
+            card.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.color_surface_variant));
+            card.setCardElevation(0);
         }
     }
     private  void pdfPicker(){

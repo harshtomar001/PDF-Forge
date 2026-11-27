@@ -7,10 +7,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        app:cardBackgroundColor="#F0FDF4"
+        app:cardBackgroundColor="@color/color_success_container"
         app:cardCornerRadius="16dp"
-
-        app:strokeWidth="0dp">
+        app:strokeColor="@color/color_border"
+        app:strokeWidth="1dp">
 
 <androidx.constraintlayout.widget.ConstraintLayout
 
@@ -23,6 +23,7 @@
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:src="@drawable/ic_lightbulb"
+                    app:tint="@color/color_success"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintBottom_toBottomOf="parent"/>
@@ -32,6 +33,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
+                    android:textColor="@color/color_text_primary"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toEndOf="@id/ivTipIcon"
                     app:layout_constraintEnd_toEndOf="parent">

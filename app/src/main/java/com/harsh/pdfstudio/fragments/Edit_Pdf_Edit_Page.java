@@ -3486,31 +3486,36 @@ public class Edit_Pdf_Edit_Page extends Fragment {
             card.setCardBackgroundColor(
                     ContextCompat.getColor(
                             requireContext(),
-                            R.color.blue_color
+                            R.color.color_primary
                     )
             );
 
             card.setStrokeColor(
                     ContextCompat.getColor(
                             requireContext(),
-                            R.color.blue_color
+                            R.color.color_primary
                     )
             );
 
-            tv.setTextColor(Color.WHITE);
+            tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.color_on_primary));
 
         } else {
 
-            card.setCardBackgroundColor(Color.WHITE);
+            card.setCardBackgroundColor(
+                    ContextCompat.getColor(
+                            requireContext(),
+                            R.color.color_surface
+                    )
+            );
 
             card.setStrokeColor(
                     ContextCompat.getColor(
                             requireContext(),
-                            R.color.grey
+                            R.color.color_border
                     )
             );
 
-            tv.setTextColor(Color.BLACK);
+            tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.color_text_primary));
         }
     }
 

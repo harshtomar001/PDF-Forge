@@ -75,6 +75,7 @@
 
     <!-- PDF Brand Accent -->
     <color name="color_pdf_accent">#E53935</color>
+    <color name="cmp_text_red">@color/color_pdf_accent</color>
     <color name="color_on_pdf_accent">#FFFFFF</color>
     <color name="color_pdf_accent_container">#3B1A1A</color>
     <color name="color_on_pdf_accent_container">#FFCDD2</color>
@@ -147,6 +148,7 @@
     <color name="settings_text_secondary">@color/color_text_secondary</color>
     <color name="settings_divider">@color/color_divider</color>
     <color name="settings_section_title">@color/color_nav_selected</color>
+    <color name="blue_color">@color/color_primary</color>
 
     <!-- Legacy Compatibility Aliases -->
     <color name="history_background">@color/color_background</color>
