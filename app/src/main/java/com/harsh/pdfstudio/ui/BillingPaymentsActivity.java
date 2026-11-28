@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 
-public class BillingPaymentsActivity extends AppCompatActivity {
+public class BillingPaymentsActivity extends FontBaseActivity {
 
     /** Swap this with your real billing-repository call. */
     private static final boolean DEBUG_FORCE_NO_SUBSCRIPTION = false;

@@ -20,7 +20,7 @@ import java.text.SimpleDateFormat;
 import java.util.Locale;
 
 
-public class SubscriptionActivity extends AppCompatActivity {
+public class SubscriptionActivity extends FontBaseActivity {
 
     private SubscriptionActivityBinding binding;
     private final SubscriptionRepository subscriptionRepository = new SubscriptionRepository();

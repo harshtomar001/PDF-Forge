@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 
-public class AppStorageActivity extends AppCompatActivity {
+public class AppStorageActivity extends FontBaseActivity {
 
     private FragmentAppStorageBinding binding;
     private AppStorageManager storageManager;

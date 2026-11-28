@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide;
 import com.harsh.pdfstudio.R;
 
-public class ImageViewActivity extends AppCompatActivity {
+public class ImageViewActivity extends FontBaseActivity {
 
             @Override
     protected void  onCreate(Bundle savedInstanceState){

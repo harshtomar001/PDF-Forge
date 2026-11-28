@@ -19,12 +19,13 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.harsh.pdfstudio.R;
+import com.harsh.pdfstudio.ui.FontBaseActivity;
 
 import java.util.ArrayList;
 import java.util.List;
 
 
-public class NotificationActivity extends AppCompatActivity {
+public class NotificationActivity extends FontBaseActivity {
 
     private ChipGroup chipGroup;
     private Chip chipAll;
