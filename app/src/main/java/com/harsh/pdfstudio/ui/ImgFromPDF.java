@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class ImgFromPDF extends AppCompatActivity {
+public class ImgFromPDF extends FontBaseActivity {
 
     TextView  countImgExtracted;
     InpFrag_ImgFromPDF inpFragImgFromPDF=new InpFrag_ImgFromPDF();

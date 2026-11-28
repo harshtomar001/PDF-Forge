@@ -17,7 +17,7 @@ import com.harsh.pdfstudio.model.RecentFileItem;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 
-public class History extends AppCompatActivity {
+public class History extends FontBaseActivity {
 
     View noRecentFilesImg;
     LinearLayout recentLayout;

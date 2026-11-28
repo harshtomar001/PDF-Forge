@@ -15,7 +15,7 @@ import com.harsh.pdfstudio.fragments.Edit_pdf_Inp_frag;
 import com.harsh.pdfstudio.model.FileItem;
 import java.util.ArrayList;
 
-public class EditPDF extends AppCompatActivity {
+public class EditPDF extends FontBaseActivity {
 
     private ActivityResultLauncher<Intent> pdfLauncher;
     private ActivityResultLauncher<Intent> pickImagesLauncher;

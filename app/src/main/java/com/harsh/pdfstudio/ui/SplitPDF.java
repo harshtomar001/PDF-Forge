@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class SplitPDF extends AppCompatActivity {
+public class SplitPDF extends FontBaseActivity {
 
 
     ExecutorService executorService= Executors.newSingleThreadExecutor();

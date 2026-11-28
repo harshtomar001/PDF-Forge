@@ -68,7 +68,7 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 import okio.BufferedSink;
 
-public class CompressPDF extends AppCompatActivity {
+public class CompressPDF extends FontBaseActivity {
 
     private static final String TAG = "CompressPDF";
 

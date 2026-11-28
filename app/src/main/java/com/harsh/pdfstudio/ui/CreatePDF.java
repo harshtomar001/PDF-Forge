@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 
-public class CreatePDF extends AppCompatActivity implements PdfNavigationListener {
+public class CreatePDF extends FontBaseActivity implements PdfNavigationListener {
 
     private CreatePdfViewModel viewModel;
     private CreatePDF_Inp_Frag createPDF_inp_frag;

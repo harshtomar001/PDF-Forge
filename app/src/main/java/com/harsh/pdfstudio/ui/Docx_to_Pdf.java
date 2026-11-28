@@ -31,7 +31,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 import okio.BufferedSink;
 
-public class Docx_to_Pdf extends AppCompatActivity {
+public class Docx_to_Pdf extends FontBaseActivity {
 
     FrameLayout progressbar;
 

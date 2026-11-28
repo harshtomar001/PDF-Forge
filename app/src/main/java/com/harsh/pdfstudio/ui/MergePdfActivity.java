@@ -30,7 +30,7 @@ import com.harsh.pdfstudio.utils.GetFileName;
 import java.util.ArrayList;
 
 
-public class MergePdfActivity extends AppCompatActivity
+public class MergePdfActivity extends FontBaseActivity
         implements MergePdfInputFragment.UserClicks {
 
     MergePdfViewModel viewModel ;

@@ -35,7 +35,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 import okio.BufferedSink;
 
-public class Pptx_To_Pdf extends AppCompatActivity {
+public class Pptx_To_Pdf extends FontBaseActivity {
     FrameLayout progressbar;
 
     @Override

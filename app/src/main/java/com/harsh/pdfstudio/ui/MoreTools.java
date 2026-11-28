@@ -20,7 +20,7 @@ import com.harsh.pdfstudio.utils.PDF_Picker;
 import java.util.ArrayList;
 
 
-public class MoreTools extends AppCompatActivity {
+public class MoreTools extends FontBaseActivity {
 
     private ActivityResultLauncher<Intent> filePickerLauncher;
 
