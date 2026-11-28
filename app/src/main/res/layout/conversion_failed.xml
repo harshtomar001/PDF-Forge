@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layout_gravity="center"
-    android:background="@color/white"
+    android:background="@color/color_background"
     android:padding="24dp">
 
     <ImageView
@@ -28,7 +28,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/conversion_failed"
-        android:textColor="#111827"
+        android:textColor="@color/color_text_primary"
         android:textSize="28sp"
         android:textStyle="bold"
         android:layout_marginTop="20dp"
@@ -41,7 +41,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:text="@string/we_couldn_t_complete_the_conversion_nplease_check_your_file_and_try_once_more"
-        android:textColor="#6B7280"
+        android:textColor="@color/color_text_secondary"
         android:textSize="17sp"
         android:gravity="center"
         android:lineSpacingExtra="4dp"
