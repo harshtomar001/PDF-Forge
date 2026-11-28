@@ -6,7 +6,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/color_background">
 
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -37,7 +37,7 @@
         android:layout_marginTop="12dp"
         android:clickable="true"
         android:focusable="true"
-        app:cardBackgroundColor="@color/white"
+        app:cardBackgroundColor="@color/color_surface"
         android:foreground="?attr/selectableItemBackground"
         app:cardCornerRadius="12dp"
         app:cardElevation="0dp"
@@ -70,7 +70,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:text="Add images to convert"
-                android:textColor="@color/black"
+                android:textColor="@color/color_text_primary"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:gravity="center"/>
@@ -80,7 +80,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
                 android:text="JPG, PNG and WEBP supported"
-                android:textColor="#777777"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="12sp"
                 android:gravity="center"/>
             <!-- SELECT BUTTON -->
@@ -138,7 +138,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="0 images selected"
-            android:textColor="@color/black"
+            android:textColor="@color/color_text_primary"
             android:textSize="15sp"
             android:textStyle="bold"
             app:layout_constraintStart_toStartOf="parent"
@@ -150,7 +150,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="+ Add more"
-            android:textColor="@color/darkBlue"
+            android:textColor="@color/color_text_secondary"
             android:textSize="13sp"
             android:textStyle="bold"
             android:padding="8dp"
@@ -236,14 +236,14 @@
             app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
-            app:strokeColor="#E1E6EF"
+            app:strokeColor="@color/color_border"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@id/quality_card"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent">
 
             <LinearLayout
-                android:background="@color/white"
+                android:background="@color/color_surface"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:gravity="center_vertical"
@@ -261,7 +261,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Output format"
-                        android:textColor="#777777"
+                        android:textColor="@color/color_text_secondary"
                         android:textSize="11sp"/>
 
                     <TextView
@@ -270,7 +270,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:text="JPG"
-                        android:textColor="@color/black"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold"/>
 
@@ -279,7 +279,7 @@
                 <ImageView
                     android:layout_width="18dp"
                     android:layout_height="18dp"
-                    android:tint="@color/gray_500"
+                    android:tint="@color/color_icon_secondary"
                     android:src="@drawable/ic_arrow_forward"
                     android:contentDescription="@null"/>
 
@@ -301,14 +301,14 @@
             app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
-            app:strokeColor="#E1E6EF"
+            app:strokeColor="@color/color_border"
             app:layout_constraintStart_toEndOf="@id/format_card"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent">
 
             <LinearLayout
-                android:background="@color/white"
+                android:background="@color/color_surface"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:gravity="center_vertical"
@@ -326,7 +326,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Quality"
-                        android:textColor="#777777"
+                        android:textColor="@color/color_text_secondary"
                         android:textSize="11sp"/>
 
                     <TextView
@@ -335,7 +335,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:text="High • 90%"
-                        android:textColor="@color/black"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold"/>
 
@@ -344,7 +344,7 @@
                 <ImageView
                     android:layout_width="18dp"
                     android:layout_height="18dp"
-                    android:tint="@color/gray_500"
+                    android:tint="@color/color_icon_secondary"
                     android:src="@drawable/ic_arrow_forward"
                     android:contentDescription="@null"/>
 
@@ -395,6 +395,7 @@
             android:layout_width="300dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            app:cardBackgroundColor="@color/color_surface"
             app:cardCornerRadius="22dp"
             app:cardElevation="8dp">
 
@@ -409,7 +410,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Converting images"
-                    android:textColor="@color/black"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:gravity="center"/>
@@ -426,7 +427,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="0 / 0"
-                    android:textColor="@color/darkBlue"
+                    android:textColor="@color/color_text_secondary"
                     android:textSize="14sp"
                     android:gravity="center"/>
 

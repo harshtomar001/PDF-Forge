@@ -20,7 +20,7 @@ import com.harsh.pdfstudio.utils.SaveFile;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class PdfViewerActivity extends AppCompatActivity {
+public class PdfViewerActivity extends FontBaseActivity {
 
     ExecutorService executorService= Executors.newSingleThreadExecutor();
     Handler handler=new Handler(Looper.getMainLooper());
@@ -56,7 +56,7 @@ public class PdfViewerActivity extends AppCompatActivity {
 
         String mode=getIntent().getStringExtra("mode");
 
-        if (!mode.equals("preview")){
+        if (!"preview".equals(mode)){
             downloadBtn.setVisibility(View.GONE);
         }
 

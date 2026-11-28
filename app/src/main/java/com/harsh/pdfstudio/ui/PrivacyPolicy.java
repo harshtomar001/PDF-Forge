@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.harsh.pdfstudio.R;
 
-public class PrivacyPolicy extends AppCompatActivity {
+public class PrivacyPolicy extends FontBaseActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
