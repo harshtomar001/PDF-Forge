@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fp_brand_blue">#0B4FB8</color>
+    <color name="fp_brand_blue_dark">#0A43A0</color>
+    <color name="fp_brand_blue_light">#DCE8FB</color>
+    <color name="fp_brand_yellow">#FFD43B</color>
+    <color name="fp_white">#FFFFFF</color>
+    <color name="fp_circle_overlay">#26FFFFFF</color>
+    <color name="fp_text_description">#6B7280</color>
+    <color name="fp_text_hint">#9CA3AF</color>
+    <color name="fp_text_helper">#6B7280</color>
+    <color name="fp_field_stroke">#111111</color>
+    <color name="fp_link_blue">#0B3FE0</color>
+    <color name="fp_screen_bg">#FFFFFF</color>
+    <color name="fp_ripple">#33FFFFFF</color>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fp_forgot_title_line1">Forgot</string>
+    <string name="fp_forgot_title_line2">password?</string>
+    <string name="fp_forgot_subtitle">No worries, we’ll help you reset it.</string>
+    <string name="fp_forgot_description">Enter the email address linked to your account and we’ll send you a password reset link.</string>
+    <string name="fp_email_label">Email</string>
+    <string name="fp_email_hint">Enter your email</string>
+    <string name="fp_send_reset_link">Send Reset Link</string>
+    <string name="fp_reset_link_helper">You’ll receive a link to reset your password.</string>
+    <string name="fp_remember_password">Remember your password?</string>
+    <string name="fp_log_in">Log in</string>
+    <string name="fp_cd_back">Back</string>
+    <string name="fp_cd_illustration">Email illustration</string>
+    <string name="fp_error_invalid_email">Please enter a valid email address</string>
+</resources>

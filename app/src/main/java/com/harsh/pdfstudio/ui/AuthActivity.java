@@ -8,13 +8,14 @@ import androidx.fragment.app.FragmentManager;
 
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.databinding.ParentPageBinding;
+import com.harsh.pdfstudio.fragments.ForgotPasswordFragment;
 import com.harsh.pdfstudio.fragments.LoginFragment;
 import com.harsh.pdfstudio.fragments.SignupFragment;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
 public class AuthActivity extends AppCompatActivity
-        implements LoginFragment.loginActionListener, SignupFragment.SignupActionListener {
+        implements LoginFragment.loginActionListener, SignupFragment.SignupActionListener, ForgotPasswordFragment.forgotPasswordActionListener {
 
     private ParentPageBinding binding;
     private FirebaseAuth mAuth;
@@ -40,6 +41,12 @@ public class AuthActivity extends AppCompatActivity
         }
     }
 
+    // --- ForgotPasswordFragment.forgotPasswordActionListener ---
+    @Override
+    public void logInClicked() {
+        showLogin();
+    }
+
     // --- LoginFragment.loginActionListener ---
     @Override
     public void onGoogleClicked() {
@@ -52,6 +59,22 @@ public class AuthActivity extends AppCompatActivity
 
     @Override
     public void onForgotPasswordClicked() {
+        FragmentManager fm = getSupportFragmentManager();
+
+        Fragment current = fm.findFragmentById(R.id.Fragment_container);
+
+        if (current instanceof ForgotPasswordFragment) {
+            return;
+        }
+
+        fm.beginTransaction()
+                .replace(
+                        R.id.Fragment_container,
+                        new ForgotPasswordFragment(),
+                        "FORGOT_PASSWORD"
+                )
+                .addToBackStack("FORGOT_PASSWORD")
+                .commit();
     }
 
     // --- SignupFragment.SignupActionListener ---
@@ -105,10 +128,26 @@ public class AuthActivity extends AppCompatActivity
 
         FragmentManager fm = getSupportFragmentManager();
 
+        Fragment current = fm.findFragmentById(R.id.Fragment_container);
+
+        if (current instanceof LoginFragment) {
+            return;
+        }
+
         if (fm.getBackStackEntryCount() > 0) {
+            fm.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        }
 
-            fm.popBackStack();
+        current = fm.findFragmentById(R.id.Fragment_container);
 
+        if (!(current instanceof LoginFragment)) {
+            fm.beginTransaction()
+                    .replace(
+                            R.id.Fragment_container,
+                            new LoginFragment(),
+                            "LOGIN"
+                    )
+                    .commit();
         }
     }
 

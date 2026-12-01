@@ -801,6 +801,17 @@
     <string name="docx_to_pdf_converted_successfully">DOCX to PDF Converted Successfully</string>
     <string name="your_docx_file_is_converted">Your DOCX file is converted and Ready to Download</string>
     <string name="convert_another_docx_to_pdf">Convert Another DOCX to PDF</string>
-
+    <string name="convert_pptx_to_pdf_title">Convert PPTX to PDF</string>
+    <string name="convert_pptx_to_pdf_subtitle">Turn your PowerPoint presentations into high-quality PDF files</string>
+    <string name="tap_to_upload_pptx_file">Tap to Upload PPTX File</string>
+    <string name="or_drag_and_drop">or drag and drop</string>
+    <string name="choose_file">Choose File</string>
+    <string name="supported_format_pptx">Supported Format: .pptx</string>
+    <string name="or_divider">OR</string>
+    <string name="open_from_drive">Open from Drive</string>
+    <string name="fast_and_secure">Fast &amp; Secure</string>
+    <string name="high_quality_output">High Quality Output</string>
+    <string name="works_offline">Works Offline</string>
+    <string name="convert_to_pdf">Convert to PDF</string>
 
 </resources>

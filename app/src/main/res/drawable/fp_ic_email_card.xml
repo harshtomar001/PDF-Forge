@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp" android:height="130dp"
+    android:viewportWidth="160" android:viewportHeight="130">
+    <group android:pivotX="80" android:pivotY="60" android:rotation="8">
+        <!-- card shadow -->
+        <path
+            android:fillColor="#22000000"
+            android:pathData="M25,19 H135 A10,10 0 0 1 145,29 V99 A10,10 0 0 1 135,109 H25 A10,10 0 0 1 15,99 V29 A10,10 0 0 1 25,19 Z" />
+        <!-- card -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M25,15 H135 A10,10 0 0 1 145,25 V95 A10,10 0 0 1 135,105 H25 A10,10 0 0 1 15,95 V25 A10,10 0 0 1 25,15 Z" />
+        <!-- envelope body -->
+        <path
+            android:fillColor="#0B4FB8"
+            android:pathData="M58,32 H102 A6,6 0 0 1 108,38 V66 A6,6 0 0 1 102,72 H58 A6,6 0 0 1 52,66 V38 A6,6 0 0 1 58,32 Z" />
+        <!-- envelope flap -->
+        <path
+            android:pathData="M56,38 L80,56 L104,38"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- text lines -->
+        <path
+            android:pathData="M35,86 H125"
+            android:strokeColor="#DCE8FB"
+            android:strokeWidth="4"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M35,95 H105"
+            android:strokeColor="#DCE8FB"
+            android:strokeWidth="4"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
