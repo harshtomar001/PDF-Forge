@@ -174,18 +174,19 @@
             android:id="@+id/imageView9"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
             app:srcCompat="@drawable/info_icon_purple_nobg" />
 
         <TextView
             android:id="@+id/info_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/margin_60dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginEnd="@dimen/margin_12dp"
             android:layout_marginStart="@dimen/margin_8dp"
-            android:textColor="@color/color_text_secondary"
-            android:alpha="0.7"
+            android:textColor="@color/rot_rev_tip_text"
             android:maxLines="4"
-            android:textSize="@dimen/margin_10dp"
+            android:textSize="12sp"
             android:ellipsize="end"
             android:text="The PDF Pages will be rotated by 90°. Rotating a PDF does not change the page sequence—only the page direction." />
 

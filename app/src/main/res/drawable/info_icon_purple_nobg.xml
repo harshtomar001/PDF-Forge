@@ -8,20 +8,20 @@
       android:strokeLineJoin="miter"
       android:strokeWidth="2.5"
       android:fillColor="#00000000"
-      android:strokeColor="#6B4ECC"
+      android:strokeColor="@color/rot_rev_tip_icon"
       android:strokeLineCap="butt"/>
   <path
       android:pathData="M24,22L24,34"
       android:strokeLineJoin="miter"
       android:strokeWidth="2.5"
-      android:fillColor="#000000"
-      android:strokeColor="#6B4ECC"
+      android:fillColor="#00000000"
+      android:strokeColor="@color/rot_rev_tip_icon"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M24,16m-1.5,0a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0"
       android:strokeLineJoin="miter"
       android:strokeWidth="1"
-      android:fillColor="#6B4ECC"
+      android:fillColor="@color/rot_rev_tip_icon"
       android:strokeColor="#00000000"
       android:strokeLineCap="butt"/>
 </vector>

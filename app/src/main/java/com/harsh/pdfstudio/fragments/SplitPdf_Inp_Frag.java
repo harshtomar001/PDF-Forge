@@ -82,7 +82,7 @@ public class SplitPdf_Inp_Frag extends Fragment {
     EditText floatingEditText;
     EditText fromPageEditBox;
     EditText toPageEditBox;
-    ImageView no_pdf_selected;
+    View no_pdf_selected;
     RangeSlider rangeSlider;
     TextView rangeText;
     TextView pageCountTxt;
@@ -396,7 +396,7 @@ public class SplitPdf_Inp_Frag extends Fragment {
                         requireContext(),
                         selected
                                 ? R.color.pink_split_pdf
-                                : R.color.black
+                                : R.color.color_text_primary
                 )
         );
 

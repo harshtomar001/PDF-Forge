@@ -188,8 +188,7 @@
                 android:layout_marginTop="@dimen/margin_5dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:alpha="0.6">
+                android:orientation="horizontal">
 
 
                 <TextView
@@ -197,7 +196,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="2.35 MB"
-                    android:textColor="@color/color_text_secondary"/>
+                    android:textColor="@color/rot_rev_meta_text"/>
 
                 <ImageView
                     android:id="@+id/imageView10"
@@ -206,6 +205,7 @@
                     android:layout_marginLeft="@dimen/margin_8dp"
                     android:layout_marginRight="@dimen/margin_8dp"
                     android:layout_gravity="center"
+                    app:tint="@color/rot_rev_meta_text"
                     app:srcCompat="@drawable/dot_inactive" />
 
                 <TextView
@@ -215,7 +215,7 @@
                     android:text="8 Pages"
                     android:maxLines="1"
                     android:ellipsize="none"
-                    android:textColor="@color/color_text_secondary" />
+                    android:textColor="@color/rot_rev_meta_text" />
 
 
 

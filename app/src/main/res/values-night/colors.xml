@@ -221,11 +221,16 @@
     <color name="merge_light_red">#2A181A</color>
 
     <!-- Split PDF Semantic Aliases and Night Overrides -->
+    <color name="pink_split_pdf">#F06292</color>
     <color name="split_pdf_gray">@color/color_icon_secondary</color>
     <color name="split_pdf_popup_text">@color/color_text_primary</color>
 
     <!-- Rotate & Reverse PDF Scoped Semantic Tokens -->
     <color name="rot_rev_tip_bg">@color/card_cat_purple</color>
+    <color name="rot_rev_tip_border">#4A396E</color>
+    <color name="rot_rev_tip_icon">#C4B5FD</color>
+    <color name="rot_rev_tip_text">#E1D5FA</color>
+    <color name="rot_rev_meta_text">#B8C0CC</color>
     <color name="rot_rev_shield_bg">@color/color_surface_variant</color>
     <color name="rot_rev_success_bg">@color/color_success_container</color>
     <color name="rot_rev_btn_inactive_bg">@color/color_surface_variant</color>

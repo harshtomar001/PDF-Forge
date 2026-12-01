@@ -3,5 +3,8 @@
 
     <corners android:radius="@dimen/margin_12dp" />
     <solid  android:color="@color/rot_rev_tip_bg" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/rot_rev_tip_border" />
 
 </shape>

@@ -38,6 +38,10 @@
     <color name="rot_rev_btn_active_bg">#5B2D9E</color>
     <color name="rot_rev_btn_active_text">#FFFFFF</color>
     <color name="rot_rev_purple_text">#5B2D9E</color>
+    <color name="rot_rev_meta_text">@color/color_text_secondary</color>
+    <color name="rot_rev_tip_border">#00000000</color>
+    <color name="rot_rev_tip_icon">#6B4ECC</color>
+    <color name="rot_rev_tip_text">@color/color_text_secondary</color>
 
     <!-- Create PDF Scoped Semantic Tokens (Batch 2F) -->
     <color name="create_pdf_upload_bg">#fcf5f5</color>

@@ -813,5 +813,7 @@
     <string name="high_quality_output">High Quality Output</string>
     <string name="works_offline">Works Offline</string>
     <string name="convert_to_pdf">Convert to PDF</string>
+    <string name="split_empty_title">No PDF selected</string>
+    <string name="split_empty_subtitle">Please choose a PDF file to split pages.</string>
 
 </resources>
