@@ -26,6 +26,7 @@
     <color name="_40_quality">#fa9f55</color>
 
     <color name="pink_split_pdf">#D84072</color>
+    <color name="split_slider_halo">#22D84072</color>
     <color name="split_pdf_gray">#555555</color>
     <color name="split_pdf_popup_text">#212121</color>
 
@@ -39,9 +40,25 @@
     <color name="rot_rev_btn_active_text">#FFFFFF</color>
     <color name="rot_rev_purple_text">#5B2D9E</color>
     <color name="rot_rev_meta_text">@color/color_text_secondary</color>
-    <color name="rot_rev_tip_border">#00000000</color>
+    <color name="rot_rev_tip_border">#DDD1F8</color>
     <color name="rot_rev_tip_icon">#6B4ECC</color>
     <color name="rot_rev_tip_text">@color/color_text_secondary</color>
+    <color name="rot_rev_card_surface">#FFFFFF</color>
+    <color name="rot_rev_card_border">#DDD3F7</color>
+    <color name="rot_rev_cta_muted_bg">#EDE6FA</color>
+    <color name="rot_rev_cta_muted_text">#6D44B8</color>
+
+    <!-- Create / Split / PPTX-DOCX Scoped UI Tokens -->
+    <color name="create_step_badge_bg">#FEE2E2</color>
+    <color name="create_step_icon_tint">#D32F2F</color>
+    <color name="create_cta_disabled_bg">#FDE8E6</color>
+    <color name="create_cta_disabled_text">#D47E78</color>
+    <color name="split_step_card_border">#F4C8D8</color>
+    <color name="pptx_dropzone_bg">#F8FAFC</color>
+    <color name="pptx_dropzone_stroke">#CBD5E1</color>
+    <color name="pptx_cloud_blue">#2563EB</color>
+    <color name="pptx_trust_green">#16A34A</color>
+    <color name="pptx_hero_stage">#E8EDF5</color>
 
     <!-- Create PDF Scoped Semantic Tokens (Batch 2F) -->
     <color name="create_pdf_upload_bg">#fcf5f5</color>
@@ -544,4 +561,17 @@
     <color name="home_empty_recent_text">@color/color_text_secondary</color>
     <color name="hero_banner_cta_bg">#FFFFFF</color>
     <color name="hero_banner_cta_text">@color/toolbar_blue</color>
+
+    <!-- Loaded-State Redesign Tokens (Batch 2N.3) -->
+    <color name="create_count_chip_bg">#FEECEB</color>
+    <color name="create_count_chip_text">#D93829</color>
+    <color name="create_plus_tile_bg">#E5493A</color>
+    <color name="create_upload_card_fill">#FFF7F6</color>
+    <color name="create_thumb_badge_bg">#CC1F242D</color>
+    <color name="office_ready_pill_bg">#E6F7ED</color>
+    <color name="office_ready_pill_text">#15803D</color>
+    <color name="office_preview_stage_start">#16213A</color>
+    <color name="office_preview_stage_end">#1E2E52</color>
+    <color name="office_preview_thumb_bg">#F1F5F9</color>
+    <color name="office_preview_thumb_border">#E2E8F0</color>
 </resources>

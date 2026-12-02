@@ -808,12 +808,83 @@
     <string name="choose_file">Choose File</string>
     <string name="supported_format_pptx">Supported Format: .pptx</string>
     <string name="or_divider">OR</string>
-    <string name="open_from_drive">Open from Drive</string>
-    <string name="fast_and_secure">Fast &amp; Secure</string>
+    <string name="browse_files">Browse Files</string>
+    <string name="fast_conversion">Fast Conversion</string>
     <string name="high_quality_output">High Quality Output</string>
-    <string name="works_offline">Works Offline</string>
+    <string name="requires_internet_connection">Requires Internet Connection</string>
     <string name="convert_to_pdf">Convert to PDF</string>
+    <string name="convert_docx_to_pdf_title">Convert DOCX to PDF</string>
+    <string name="convert_docx_to_pdf_subtitle">Turn your Word documents into high-quality PDF files</string>
+    <string name="tap_to_upload_docx_file">Tap to Upload DOCX File</string>
+    <string name="supported_format_docx">Supported Format: .docx</string>
+
     <string name="split_empty_title">No PDF selected</string>
     <string name="split_empty_subtitle">Please choose a PDF file to split pages.</string>
+    <string name="split_hero_title">Split your PDF in seconds</string>
+    <string name="split_hero_subtitle">Pick a file, choose what to keep, and get clean new PDFs.</string>
+    <string name="split_chip_range">Page range</string>
+    <string name="split_chip_single">Single pages</string>
+    <string name="split_chip_offline">Works offline</string>
+    <string name="split_step_1_title">Upload a PDF</string>
+    <string name="split_step_1_desc">Tap the box above to choose a file</string>
+    <string name="split_step_2_title">Choose a split method</string>
+    <string name="split_step_2_desc">Extract a range or split every page</string>
+    <string name="split_step_3_title">Split and save</string>
+    <string name="split_step_3_desc">Your new files are ready to share</string>
+    <string name="split_choose_pdf">Choose PDF</string>
+    <string name="back">Back</string>
+
+    <string name="create_no_images_title">No images selected</string>
+    <string name="create_no_images_subtitle">Add photos from your gallery and turn them into one PDF.</string>
+    <string name="create_add_images">Add images</string>
+    <string name="create_add_more_images">Add more images</string>
+    <string name="create_how_it_works">HOW IT WORKS</string>
+    <string name="create_step_1_title">Pick your images</string>
+    <string name="create_step_1_desc">Choose one or many from the gallery</string>
+    <string name="create_step_2_title">Arrange the pages</string>
+    <string name="create_step_2_desc">Put them in the order you want</string>
+    <string name="create_step_3_title">Create your PDF</string>
+    <string name="create_step_3_desc">One tap and it is ready to share</string>
+
+    <string name="rot_rev_empty_title">No PDF selected</string>
+    <string name="rotate_empty_subtitle">Choose a PDF to turn every page 90° in one tap.</string>
+    <string name="reverse_empty_subtitle">Choose a PDF to reverse its page order in one tap.</string>
+    <string name="rot_rev_step_upload">Upload</string>
+    <string name="rotate_step_action">Rotate 90°</string>
+    <string name="reverse_step_action">Reverse</string>
+    <string name="rot_rev_step_save">Save</string>
+    <string name="rotate_tip_copy">Pages are rotated by 90°. The page order stays the same, only the direction changes.</string>
+
+    <!-- Loaded-State Redesign Strings (Batch 2N.3) -->
+    <string name="create_your_images">YOUR IMAGES</string>
+    <string name="create_drag_to_reorder">Drag to reorder</string>
+    <string name="create_pick_from_gallery">Pick from your gallery</string>
+    <string name="create_page_size">Page size</string>
+    <string name="create_margin">Margin</string>
+    <string name="create_page_size_original">Original</string>
+    <string name="create_page_size_a4">A4</string>
+    <string name="create_page_size_letter">Letter</string>
+    <string name="create_margin_none">None</string>
+    <string name="create_margin_small">Small</string>
+    <string name="create_margin_large">Large</string>
+    <string name="ready_to_convert_badge">Ready to convert</string>
+    <string name="preview_label">PREVIEW</string>
+    <string name="preview_first_slide">First slide</string>
+    <string name="preview_first_page">First page</string>
+    <string name="office_format_label">Format</string>
+    <string name="office_change_file">Change file</string>
+    <string name="change_pptx_file">Change PPTX File</string>
+    <string name="change_docx_file">Change DOCX File</string>
+    <string name="change_pptx_subtitle">Pick a different PowerPoint file</string>
+    <string name="change_docx_subtitle">Pick a different Word document</string>
+    <string name="office_slides_label">Slides</string>
+    <string name="office_pages_label">Pages</string>
+    <string name="office_format_pptx_pdf">PowerPoint (.pptx) → PDF</string>
+    <string name="office_format_docx_pdf">Word (.docx) → PDF</string>
+    <string name="office_trust_footer">Fast conversion · High quality · Requires internet</string>
+    <string name="cd_remove_image">Remove image</string>
+    <string name="cd_remove_selected_file">Remove selected file</string>
+    <string name="preparing_previews">Preparing previews…</string>
+    <string name="clear_all">Clear All</string>
 
 </resources>

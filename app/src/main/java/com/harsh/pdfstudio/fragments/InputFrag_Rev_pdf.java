@@ -38,6 +38,24 @@ public class InputFrag_Rev_pdf extends BaseInpFragment_rev_rot_pdf {
         generate_pdf_icon.setImageResource(R.drawable.transfer_icon_square);
         generate_pdf_text.setText(R.string.reverse_pdf);
         info_text.setText(R.string.info_text_reverse_pdf);
+        syncGenerateButtonState(!list.isEmpty());
+
+        android.widget.ImageView heroIcon = view.findViewById(R.id.rot_rev_hero_icon);
+        if (heroIcon != null) {
+            heroIcon.setImageResource(R.drawable.ic_reverse_empty_hero);
+        }
+        android.widget.TextView emptySubtitle = view.findViewById(R.id.rot_rev_empty_subtitle);
+        if (emptySubtitle != null) {
+            emptySubtitle.setText(R.string.reverse_empty_subtitle);
+        }
+        android.widget.ImageView stepActionIcon = view.findViewById(R.id.rot_rev_step_action_icon);
+        if (stepActionIcon != null) {
+            stepActionIcon.setImageResource(R.drawable.transfer_icon_square);
+        }
+        android.widget.TextView stepActionText = view.findViewById(R.id.rot_rev_step_action_text);
+        if (stepActionText != null) {
+            stepActionText.setText(R.string.reverse_step_action);
+        }
         previewText.setText("Preview (Default PDF)");
         totalPages.setText("Preview (Before Reversing PDF)");
         _0_degree.setText("Default PDF");

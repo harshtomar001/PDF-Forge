@@ -1,264 +1,649 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:background="@color/color_background"
-    android:focusable="false"
     android:clickable="false"
-    android:layout_height="match_parent">
+    android:focusable="false">
 
     <include
-        android:id="@+id/titleLayout"
-        layout="@layout/create_pdf_title"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/upload_Layout"
-        app:layout_constraintEnd_toEndOf="parent"/>
-
-    <include
-        layout="@layout/pptx_pdf_buttons"
-        android:id="@+id/upload_Layout"
-        android:layout_width="wrap_content"
+        android:id="@+id/toolbar_wrapper"
+        layout="@layout/pptx_docx_toolbar"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:elevation="@dimen/margin_60dp"
-        android:background="@drawable/dashed_border_1"
-        android:layout_marginTop="@dimen/margin_12dp"
-        android:layout_marginBottom="@dimen/margin_12dp"
-        app:layout_constraintTop_toBottomOf="@id/titleLayout"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintTop_toTopOf="parent" />
 
-    <ImageView
-        android:id="@+id/no_ppt_selected"
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:src="@drawable/no_ppt_selected"
-        app:layout_constraintTop_toBottomOf="@id/upload_Layout"
-        app:layout_constraintBottom_toTopOf="@id/bottom_section"
-        app:layout_constraintStart_toStartOf="parent"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/convert_to_pdf"
         app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="@dimen/margin_15dp"
-        android:layout_marginBottom="@dimen/margin_15dp"/>
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar_wrapper">
 
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/card_layout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="38dp"
-        app:strokeWidth="0dp"
-        app:cardBackgroundColor="@color/color_surface"
-        android:layout_margin="@dimen/margin_18dp"
-        app:layout_constraintTop_toBottomOf="@id/upload_Layout">
-
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_marginTop="@dimen/margin_12dp"
-            android:layout_marginBottom="@dimen/margin_12dp"
-            android:layout_marginEnd="@dimen/margin_12dp"
-            android:layout_marginStart="@dimen/margin_12dp"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
 
-        <ImageView
-            android:id="@+id/pptPreview"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
-            android:src="@drawable/ppt_icon_200dp"
-            android:scaleType="centerCrop"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/pptName"
-            />
+            <!-- Empty state hero -->
+            <LinearLayout
+                android:id="@+id/empty_hero_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:visibility="visible">
+
+                <ImageView
+                    android:id="@+id/no_ppt_selected"
+                    android:layout_width="240dp"
+                    android:layout_height="120dp"
+                    android:contentDescription="@null"
+                    app:srcCompat="@drawable/ic_pptx_to_pdf_hero" />
+
+                <TextView
+                    android:id="@+id/hero_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/convert_pptx_to_pdf_title"
+                    android:textColor="@color/color_text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/hero_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="16dp"
+                    android:gravity="center"
+                    android:text="@string/convert_pptx_to_pdf_subtitle"
+                    android:textColor="@color/color_text_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- Dropzone box -->
+            <include
+                android:id="@+id/upload_Layout"
+                layout="@layout/pptx_pdf_buttons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
 
             <TextView
-                android:id="@+id/pptName"
+                android:id="@+id/supported_format_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="presentation.pptx"
-                android:textColor="@color/color_text_primary"
-                android:textSize="@dimen/margin_15dp"
-                android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:layout_marginStart="@dimen/margin_8dp"
-                android:layout_marginEnd="@dimen/margin_20dp"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintStart_toEndOf="@id/pptPreview" />
-
-            <TextView
-                android:id="@+id/pptSize"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="5.56 MB"
+                android:layout_marginTop="10dp"
+                android:text="@string/supported_format_pptx"
                 android:textColor="@color/color_text_secondary"
-                android:layout_marginStart="@dimen/margin_8dp"
-                android:textSize="@dimen/margin_12dp"
-                android:layout_marginTop="@dimen/margin_5dp"
-                app:layout_constraintTop_toBottomOf="@id/pptName"
-                app:layout_constraintStart_toEndOf="@id/pptPreview"
-                />
+                android:textSize="12.5sp" />
+
+            <!-- OR + Open from Drive -->
+            <LinearLayout
+                android:id="@+id/drive_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="@color/color_divider" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="14dp"
+                        android:text="@string/or_divider"
+                        android:textColor="@color/color_text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="@color/color_divider" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/open_from_drive_btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="18dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_drive_outlined_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        app:srcCompat="@drawable/ic_folder_open"
+                        app:tint="@color/color_text_primary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/browse_files"
+                        android:textColor="@color/color_text_primary"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <!-- Selected file card (shown when a PPTX/DOCX is picked, matching Image 5) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/color_surface"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/color_border"
+                app:strokeWidth="1dp">
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:id="@+id/pptPreview"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:scaleType="fitCenter"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:srcCompat="@drawable/ic_pptx_badge" />
+
+                    <TextView
+                        android:id="@+id/pptName"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="10dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="presentation.pptx"
+                        android:textColor="@color/color_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        app:layout_constraintEnd_toStartOf="@id/remove_ppt"
+                        app:layout_constraintStart_toEndOf="@id/pptPreview"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <LinearLayout
+                        android:id="@+id/ppt_meta_row"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginTop="3dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        app:layout_constraintEnd_toStartOf="@id/remove_ppt"
+                        app:layout_constraintStart_toEndOf="@id/pptPreview"
+                        app:layout_constraintTop_toBottomOf="@id/pptName">
+
+                        <TextView
+                            android:id="@+id/pptSize"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="5.56 MB"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/dot_break"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="6dp"
+                            android:text="•"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/pptSlides"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="14 Slides"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/ready_badge_pill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_ready_green_pill"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="3dp"
+                        app:layout_constraintStart_toEndOf="@id/pptPreview"
+                        app:layout_constraintTop_toBottomOf="@id/ppt_meta_row">
+
+                        <ImageView
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:contentDescription="@null"
+                            app:srcCompat="@drawable/ic_check"
+                            app:tint="@color/office_ready_pill_text" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="@string/ready_to_convert_badge"
+                            android:textColor="@color/office_ready_pill_text"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:id="@+id/remove_ppt"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/cd_remove_selected_file"
+                        android:focusable="true"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent">
+
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_close_circle"
+                            android:importantForAccessibility="no"
+                            android:padding="8dp"
+                            app:srcCompat="@drawable/ic_close"
+                            app:tint="@color/color_text_secondary" />
+
+                    </FrameLayout>
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Preview Card (matching Image 5 PREVIEW section with real extracted content) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/loaded_preview_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/color_surface"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/color_border"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:letterSpacing="0.06"
+                            android:text="@string/preview_label"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/preview_counter_text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Slide 1 of 1"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <!-- Slide / Document stage (first page/slide preview only) -->
+                    <LinearLayout
+                        android:id="@+id/preview_stage"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_preview_stage_pptx"
+                        android:gravity="center_vertical"
+                        android:minHeight="184dp"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="20dp"
+                        android:paddingVertical="22dp">
+
+                        <View
+                            android:id="@+id/preview_stage_accent"
+                            android:layout_width="36dp"
+                            android:layout_height="4dp"
+                            android:background="#F26422" />
+
+                        <TextView
+                            android:id="@+id/preview_doc_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:ellipsize="end"
+                            android:maxLines="2"
+                            android:text="Document"
+                            android:textColor="@color/white"
+                            android:textSize="18.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/preview_doc_snippet"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:ellipsize="end"
+                            android:lineSpacingExtra="2dp"
+                            android:maxLines="4"
+                            android:textColor="#CBD5E1"
+                            android:textSize="13sp" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Document summary & change card (matching Image 5 bottom card structure honestly) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/loaded_details_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/color_surface"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/color_border"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="4dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/office_format_label"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/office_format_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/office_format_pptx_pdf"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/color_divider" />
+
+                    <LinearLayout
+                        android:id="@+id/row_office_change_file"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/office_count_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/office_slides_label"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/office_count_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="All slides"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Dedicated full-width Change PPTX/DOCX button -->
+            <LinearLayout
+                android:id="@+id/loaded_change_file_btn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_pptx_dropzone"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="76dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="18dp"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_drive_outlined_pill">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        app:srcCompat="@drawable/ic_folder_open"
+                        app:tint="@color/color_text_primary" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/change_file_btn_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/change_pptx_file"
+                        android:textColor="@color/color_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/change_file_btn_subtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/change_pptx_subtitle"
+                        android:textColor="@color/color_text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    app:srcCompat="@drawable/ic_chevron_right"
+                    app:tint="@color/color_text_secondary" />
+
+            </LinearLayout>
 
             <ImageView
-                android:id="@+id/dot_break"
+                android:id="@+id/ready_to_convrt"
+                android:layout_width="1dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:minHeight="12dp" />
+
+            <!-- Empty state full trust card -->
+            <include
+                android:id="@+id/bottom_section"
+                layout="@layout/create_pdf_shield_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
+            <!-- Loaded state compact 1-line trust strip matching Image 5 -->
+            <LinearLayout
+                android:id="@+id/loaded_trust_strip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:srcCompat="@drawable/dot_selector"
-                app:layout_constraintTop_toTopOf="@id/pptSlides"
-                app:layout_constraintBottom_toBottomOf="@+id/pptSlides"
-                app:layout_constraintStart_toEndOf="@id/pptSize"
-                android:layout_marginStart="@dimen/margin_5dp"
-                android:layout_marginEnd="@dimen/margin_5dp"
-                />
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/pptSlides"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="14 Slides"
-                android:textColor="@color/color_text_secondary"
-                android:layout_marginTop="@dimen/margin_5dp"
-                android:layout_marginStart="@dimen/margin_5dp"
-                android:textSize="@dimen/margin_12dp"
-                app:layout_constraintTop_toBottomOf="@id/pptName"
-                app:layout_constraintStart_toEndOf="@id/dot_break"
-                 />
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:contentDescription="@null"
+                    app:srcCompat="@drawable/ic_shield_check"
+                    app:tint="@color/pptx_trust_green" />
 
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/office_trust_footer"
+                    android:textColor="@color/color_text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
-            <ImageView
-                android:id="@+id/remove_ppt"
-                android:layout_width="@dimen/margin_30dp"
-                android:layout_height="@dimen/margin_30dp"
-                app:srcCompat="@drawable/cross_icon_orange"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                android:layout_marginStart="@dimen/margin_5dp"
-                android:layout_marginEnd="@dimen/margin_5dp"
+        </LinearLayout>
+    </ScrollView>
 
-                />
-
-
-
-
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <ImageView
-        android:id="@+id/ready_to_convrt"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:visibility="gone"
-        android:adjustViewBounds="true"
-        android:scaleType="fitXY"
-        android:src="@drawable/ready_to_convert"
-        app:layout_constraintTop_toBottomOf="@id/card_layout"
-        app:layout_constraintBottom_toTopOf="@id/bottom_section"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintVertical_bias="0"
-        android:layout_marginTop="@dimen/margin_15dp"
-        android:layout_marginBottom="@dimen/margin_15dp" />
-
-    <include
-        android:layout_height="wrap_content"
-        android:layout_width="match_parent"
-        android:id="@+id/bottom_section"
-        layout="@layout/create_pdf_shield_layout"
-        android:layout_marginLeft="@dimen/margin_18dp"
-        android:layout_marginRight="@dimen/margin_18dp"
-        android:layout_marginBottom="@dimen/margin_10dp"
-        android:layout_marginTop="@dimen/margin_5dp"
-        app:layout_constraintBottom_toTopOf="@+id/convert_to_pdf"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        />
-
+    <!-- Bottom pill Convert to PDF CTA -->
     <LinearLayout
+        android:id="@+id/convert_to_pdf"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="52dp"
+        android:layout_marginHorizontal="18dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_pptx_cta_pill"
+        android:clickable="true"
+        android:focusable="true"
         android:gravity="center"
         android:orientation="horizontal"
-        android:id="@+id/convert_to_pdf"
-        android:padding="@dimen/margin_8dp"
-        android:background="@drawable/convert_to_pdf_bg"
-        android:layout_marginLeft="@dimen/margin_18dp"
-        android:layout_marginRight="@dimen/margin_18dp"
-        android:layout_marginBottom="@dimen/margin_18dp"
-        android:layout_marginTop="@dimen/margin_5dp"
-        app:layout_constraintBottom_toBottomOf="parent">
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/convert_to_pdf"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/pdf_icon_doc_ppt_pdf"
-            android:layout_width="@dimen/margin_50dp"
-            android:layout_height="@dimen/margin_50dp"
-            android:src="@drawable/pdf_icon_android"
-            android:layout_marginLeft="@dimen/margin_12dp" />
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="8dp"
+            android:contentDescription="@null"
+            app:srcCompat="@drawable/ic_arrow_forward"
+            app:tint="@color/white" />
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/convrt_to_pdf_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:orientation="vertical"
-            >
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Convert to PDF"
-                android:textColor="@color/white"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                />
-
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="Convert PPT files to PDF"
-                android:textColor="@color/white"
-                android:id="@+id/convrt_to_pdf_text"
-                android:alpha="0.9"
-                android:textSize="12sp"
-                android:textStyle="normal"
-                />
-
-
-
-
-
-        </LinearLayout>
-
-
+            android:visibility="gone" />
 
     </LinearLayout>
 
-
     <include
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
         android:id="@+id/noInternetLayout"
         layout="@layout/no_internet"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:visibility="gone"
-        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"/>
+        app:layout_constraintTop_toTopOf="parent" />
 
     <include
         android:id="@+id/loading_bar"
         layout="@layout/loading_bar"
-        android:layout_height="match_parent"
         android:layout_width="match_parent"
-        app:layout_constraintTop_toTopOf="parent"
+        android:layout_height="match_parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        />
+        app:layout_constraintTop_toTopOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

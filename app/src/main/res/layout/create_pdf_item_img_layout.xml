@@ -1,59 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="150dp"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_marginEnd="@dimen/margin_18dp"
-    android:layout_marginBottom="@dimen/margin_12dp"
-    android:elevation="@dimen/margin_5dp"
+    android:layout_width="match_parent"
+    android:layout_height="142dp"
+    android:layout_margin="5dp"
+    app:cardBackgroundColor="@color/color_surface"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="1dp"
     app:strokeColor="@color/color_border"
-    app:strokeWidth="2dp"
-    app:cardCornerRadius="@dimen/margin_12dp"
-    app:cardBackgroundColor="@color/color_surface">
+    app:strokeWidth="1dp">
 
     <FrameLayout
-        android:layout_height="match_parent"
-        android:layout_width="match_parent">
-
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
         <ImageView
             android:id="@+id/imageContainer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-
-            />
-
-        <ImageView
-            android:id="@+id/remove_image"
-            android:layout_width="25dp"
-            android:layout_height="25dp"
-            android:background="@drawable/circle_bg"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="2dp"
-            android:layout_marginEnd="2dp"
-            android:src="@drawable/cross"
-            />
+            android:scaleType="centerCrop" />
 
         <TextView
             android:id="@+id/image_number"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="6dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_create_thumb_number"
+            android:gravity="center"
             android:text="1"
             android:textColor="@color/white"
-            android:background="@drawable/img_num_bg"
-            android:textSize="@dimen/margin_10dp"
-            android:layout_gravity="bottom|left"
-            android:paddingVertical="@dimen/margin_5dp"
-            android:paddingHorizontal="@dimen/margin_8dp"
-            android:layout_marginStart="@dimen/margin_10dp"
-            android:layout_marginBottom="@dimen/margin_10dp"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
-            />
+        <FrameLayout
+            android:id="@+id/remove_image"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:clickable="true"
+            android:contentDescription="@string/cd_remove_image"
+            android:focusable="true">
 
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_create_thumb_number"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_close"
+                app:tint="@color/white" />
+
+        </FrameLayout>
 
     </FrameLayout>
-
-
 
 </com.google.android.material.card.MaterialCardView>

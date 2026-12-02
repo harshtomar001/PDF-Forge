@@ -1,38 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:orientation="vertical"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
-
-
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
 
     <FrameLayout
         android:id="@+id/rotatePDF_toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="@dimen/margin_18dp"
         android:background="@drawable/toolbar_bg_rotp"
-        android:orientation="horizontal"
-        app:layout_constraintTop_toTopOf="parent"
-        >
+        android:paddingTop="0dp"
+        android:paddingBottom="4dp">
 
         <ImageView
-
             android:id="@+id/back_arrow_rotate_pdf"
-            android:layout_width="@dimen/margin_40dp"
-            android:layout_height="@dimen/margin_40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="center_vertical"
-            android:layout_marginTop="-5dp"
-            app:srcCompat="@drawable/ic_back_arrow" />
+            android:layout_marginStart="6dp"
+            android:clickable="true"
+            android:contentDescription="@string/back"
+            android:focusable="true"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:srcCompat="@drawable/ic_back_arrow"
+            app:tint="@color/white" />
 
         <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
+            android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
-            android:layout_marginStart="@dimen/margin_50dp"
-            >
+            android:layout_marginStart="58dp"
+            android:layout_marginEnd="64dp"
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/page_title"
@@ -41,97 +42,96 @@
                 android:text="@string/rotatePDF"
                 android:textColor="@color/white"
                 android:textSize="20sp"
-                android:textStyle="bold"
-                />
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/title_page_text_toolbar"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:alpha="0.82"
                 android:text="@string/rotate_pdf_title_text"
-                android:textSize="@dimen/margin_10dp"
-                android:alpha="0.7"
-                android:textColor="@color/white"/>
-
+                android:textColor="@color/white"
+                android:textSize="12sp" />
         </LinearLayout>
+
         <ImageView
             android:id="@+id/imageView5"
-            android:layout_width="@dimen/margin_60dp"
-            android:layout_height="@dimen/margin_60dp"
-            android:alpha="0.4"
-            android:layout_gravity="right"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="14dp"
+            android:alpha="0.32"
+            android:contentDescription="@null"
             app:srcCompat="@drawable/reverse_pdf_icon_fixed" />
-        <ImageView
-
-            android:layout_width="@dimen/margin_60dp"
-            android:layout_height="@dimen/margin_60dp"
-            android:alpha="0.2"
-            android:layout_gravity="center|bottom"
-            app:srcCompat="@drawable/reverse_pdf_icon_fixed" />
-
     </FrameLayout>
 
+    <!-- Top outlined Upload PDF card matching Image 3 -->
     <LinearLayout
         android:id="@+id/layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:layout_marginTop="@dimen/margin_18dp"
-        android:padding="@dimen/margin_5dp"
-        app:layout_constraintTop_toBottomOf="@id/rotatePDF_toolbar">
+        android:layout_marginHorizontal="18dp"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal">
 
         <LinearLayout
             android:id="@+id/rotate_pdf_upload_layout"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
             android:background="@drawable/btn_bg_rotp"
-            android:padding="@dimen/margin_8dp">
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp">
 
-            <ImageView
-                android:layout_gravity="center"
+            <FrameLayout
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_rot_rev_icon_tile">
 
-                android:layout_width="@dimen/margin_50dp"
-                android:layout_height="@dimen/margin_50dp"
-                android:layout_marginBottom="-5dp"
-                app:srcCompat="@drawable/upload_pdf_icon_purple_1" />
-
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    app:srcCompat="@drawable/ic_upload_arrow" />
+            </FrameLayout>
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginRight="@dimen/margin_15dp">
-
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/upload_pdf"
-                    android:textColor="@color/rot_rev_purple_text"
-                    android:textStyle="bold"
-                    android:textSize="@dimen/margin_15dp"
-                    android:layout_marginBottom="3dp"/>
+                    android:textColor="@color/color_text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/text_below_upl_pdf"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
                     android:text="@string/rotatePagesPDF"
-                    android:textSize="@dimen/margin_12dp"
-                    android:alpha="0.6"
                     android:textColor="@color/color_text_secondary"
-                    />
-
-
+                    android:textSize="13sp" />
             </LinearLayout>
 
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@null"
+                app:srcCompat="@drawable/ic_chevron_right" />
 
         </LinearLayout>
 
     </LinearLayout>
-
-
 
 </LinearLayout>

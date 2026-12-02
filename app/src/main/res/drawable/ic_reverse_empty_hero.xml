@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="156dp"
+    android:height="156dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+
+    <!-- Dashed outer frame -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M42,38 L48,38 M55,38 L61,38 M68,38 L74,38 M81,38 L87,38 M94,38 L100,38 M107,38 L113,38 M118,43 L118,49 M118,56 L118,62 M118,69 L118,75 M118,82 L118,88 M118,95 L118,101 M113,108 L107,108 M100,108 L94,108 M87,108 L81,108 M74,108 L68,108 M61,108 L55,108 M48,108 L42,108 M36,101 L36,95 M36,88 L36,82 M36,75 L36,69 M36,62 L36,56 M36,49 L36,43"
+        android:strokeAlpha="0.55"
+        android:strokeColor="#8E70D9"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8" />
+
+    <!-- Sparkles & dots -->
+    <path
+        android:pathData="M24,33 L24,45 M18,39 L30,39"
+        android:strokeColor="#A485F5"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.8" />
+    <path
+        android:fillColor="#C4B5FD"
+        android:pathData="M132,39m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+    <path
+        android:fillColor="#8E70D9"
+        android:pathData="M22,94m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+
+    <!-- Tilted PDF document sheet -->
+    <group
+        android:pivotX="80"
+        android:pivotY="74"
+        android:rotation="-6">
+        <path
+            android:fillColor="#F4EFFE"
+            android:pathData="M56,36 L90,36 L104,50 L104,104 Q104,110 98,110 L56,110 Q50,110 50,104 L50,42 Q50,36 56,36 Z"
+            android:strokeColor="#D5C5FB"
+            android:strokeWidth="1.5" />
+        <path
+            android:fillColor="#C5B0F8"
+            android:pathData="M90,36 L90,48 Q90,50 92,50 L104,50 Z" />
+        <path
+            android:fillColor="#6D28D9"
+            android:pathData="M50,46 L79,46 Q83,46 83,50 L83,61 Q83,65 79,65 L50,65 Z" />
+        <path
+            android:pathData="M55,59 L55,51 L58,51 A2,2 0 0,1 58,55 L55,55 M64,59 L64,51 L66.5,51 A4,4 0 0,1 66.5,59 Z M73,59 L73,51 L77.5,51 M73,55 L76.5,55"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.7" />
+        <path
+            android:pathData="M58,76 L94,76 M58,85 L94,85 M58,94 L82,94"
+            android:strokeColor="#B8A3F0"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.2" />
+    </group>
+
+    <!-- Reverse double horizontal arrows badge bottom right -->
+    <path
+        android:fillColor="#6D28D9"
+        android:pathData="M112,110m-18,0a18,18 0,1 1,36 0a18,18 0,1 1,-36 0" />
+    <path
+        android:pathData="M103,105 L120,105 M116,101 L120,105 L116,109 M121,115 L104,115 M108,111 L104,115 L108,119"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.4" />
+
+</vector>

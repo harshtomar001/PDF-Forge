@@ -46,7 +46,7 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
     protected TextView fileName;
     protected TextView pagesCount;
     protected TextView pdfSize;
-    protected ImageView defaultImage;
+    protected View defaultImage;
     protected MaterialCardView pdf_preview;
     protected View recyclerViewLayout;
     protected  LinearLayout uploadImage;
@@ -84,6 +84,13 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
 
         backArrow=view.findViewById(R.id.back_arrow_rotate_pdf);
         uploadImage=view.findViewById(R.id.rotate_pdf_upload_layout);
+        rotatePDF=view.findViewById(R.id.rotate_pdf_layout);
+        com.harsh.pdfstudio.utils.WindowInsetsHelper.applyEdgeToEdge(
+                view,
+                view.findViewById(R.id.rotatePDF_toolbar),
+                1.5f,
+                rotatePDF
+        );
         fileName=view.findViewById(R.id.PDFName);
         pagesCount=view.findViewById(R.id.PDFPages);
         pdfSize=view.findViewById(R.id.PDFSize);
@@ -124,6 +131,13 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
                 uploadPdf();
 
             });
+
+            View stepUpload = view.findViewById(R.id.rot_rev_step_upload);
+            if (stepUpload != null) {
+                stepUpload.setOnClickListener(v -> uploadPdf());
+            }
+
+            syncGenerateButtonState(false);
 
             changePDf.setOnClickListener(v -> {
 
@@ -226,6 +240,7 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
             pdf_preview.setVisibility(View.GONE);
             recyclerViewLayout.setVisibility(View.GONE);
             btn_layout.setVisibility(View.VISIBLE);
+            syncGenerateButtonState(false);
 
             if(adapter != null){
                 adapter.updateList(new ArrayList<>());
@@ -238,6 +253,7 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
         pdf_preview.setVisibility(View.VISIBLE);
         recyclerViewLayout.setVisibility(View.VISIBLE);
         btn_layout.setVisibility(View.GONE);
+        syncGenerateButtonState(true);
 
         changePDFPreviewData();
 
@@ -331,6 +347,21 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
         inactive.setBackgroundTintList(ColorStateList.valueOf(inactiveBg));
         inactive.setTextColor(inactiveText);
         inactive.setIconTint(ColorStateList.valueOf(inactiveText));
+    }
+
+    protected void syncGenerateButtonState(boolean hasPdf) {
+        if (rotatePDF == null) return;
+        rotatePDF.setSelected(hasPdf);
+        int tint = ContextCompat.getColor(
+                requireContext(),
+                hasPdf ? R.color.white : R.color.rot_rev_cta_muted_text
+        );
+        if (generate_pdf_text != null) {
+            generate_pdf_text.setTextColor(tint);
+        }
+        if (generate_pdf_icon != null) {
+            generate_pdf_icon.setColorFilter(tint);
+        }
     }
 
 

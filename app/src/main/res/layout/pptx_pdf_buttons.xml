@@ -1,60 +1,78 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/upload_Layout"
-    android:layout_width="wrap_content"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:background="@drawable/dashed_border_1"
-    android:paddingTop="@dimen/margin_10dp"
-    android:paddingStart="@dimen/margin_8dp"
-    android:paddingEnd="@dimen/margin_8dp"
-    android:paddingBottom="@dimen/margin_10dp"
+    android:background="@drawable/bg_pptx_dropzone"
     android:clickable="true"
+    android:contentDescription="@string/choose_file"
     android:focusable="true"
-    android:visibility="visible"
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="20dp">
+
+    <ImageView
+        android:id="@+id/ppt_image"
+        android:layout_width="44dp"
+        android:layout_height="36dp"
+        android:contentDescription="@null"
+        app:srcCompat="@drawable/ic_cloud_upload_blue" />
+
+    <TextView
+        android:id="@+id/upl_ppt_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="2"
+        android:text="@string/tap_to_upload_pptx_file"
+        android:textColor="@color/color_text_primary"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/upl_ppt_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="2"
+        android:text="@string/or_drag_and_drop"
+        android:textColor="@color/color_text_secondary"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:id="@+id/choose_file_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_choose_file_blue_pill"
+        android:clickable="false"
+        android:focusable="false"
+        android:gravity="center"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="horizontal"
+        android:paddingHorizontal="24dp">
 
         <ImageView
-            android:id="@+id/ppt_image"
-            android:layout_width="@dimen/margin_40dp"
-            android:layout_height="@dimen/margin_40dp"
-            android:src="@drawable/ppt_icon"
-            android:layout_gravity="center"
-            android:clickable="false"
-            android:focusable="false"
-            android:duplicateParentState="true"/>
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@null"
+            app:srcCompat="@drawable/ic_folder_open"
+            app:tint="@color/white" />
 
-        <LinearLayout
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:clickable="false"
-            android:focusable="false"
-            android:layout_marginLeft="@dimen/margin_5dp"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/upl_ppt_title"
-                android:layout_height="wrap_content"
-                android:layout_width="wrap_content"
-                android:text="Upload PPT"
-                android:textSize="15dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:textColor="#E8531A"
-                android:textStyle="bold"/>
-
-            <TextView
-                android:id="@+id/upl_ppt_text"
-                android:layout_height="wrap_content"
-                android:layout_width="wrap_content"
-                android:text="Upload pptx to convert to PDF"
-                android:textSize="8dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:textColor="@color/color_text_secondary"/>
-
-        </LinearLayout>
-
+            android:layout_marginStart="8dp"
+            android:text="@string/choose_file"
+            android:textColor="@color/white"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
+
+</LinearLayout>

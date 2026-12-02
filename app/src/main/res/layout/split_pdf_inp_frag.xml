@@ -19,14 +19,17 @@
         />
 
     <ScrollView
+        android:id="@+id/split_scroll_view"
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:fillViewport="true"
         app:layout_constraintTop_toBottomOf="@id/split_toolbar"
         app:layout_constraintBottom_toBottomOf="parent">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="wrap_content">
 
             <LinearLayout
                 android:id="@+id/all_content"
@@ -41,11 +44,10 @@
                 android:id="@+id/uploadPdfLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_margin="@dimen/margin_20dp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="18dp"
-                android:layout_margin="@dimen/margin_20dp"
                 android:background="@drawable/bg_upload_pdf_card"
                 android:clickable="true"
                 android:focusable="true">
@@ -53,6 +55,7 @@
                 <ImageView
                     android:layout_width="64dp"
                     android:layout_height="64dp"
+                    android:contentDescription="@null"
                     android:src="@drawable/ic_upload_pdf"
                      />
 
@@ -62,7 +65,7 @@
                     android:layout_marginTop="12dp"
                     android:text="Upload PDF"
                     android:textColor="@color/color_text_primary"
-                    android:textSize="18dp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -71,7 +74,7 @@
                     android:layout_marginTop="6dp"
                     android:text="Choose a PDF file to split"
                     android:textColor="@color/color_text_secondary"
-                    android:textSize="14dp" />
+                    android:textSize="14sp" />
 
             </LinearLayout>
 
@@ -121,7 +124,7 @@
                             android:layout_height="wrap_content"
                             android:text="Project_Proposal.pdf"
                             android:textColor="@color/color_text_primary"
-                            android:textSize="15dp"
+                            android:textSize="15sp"
                             android:maxLines="1"
                             android:ellipsize="end"
                             android:textStyle="bold"/>
@@ -159,7 +162,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Tap to preview"
-                        android:textSize="@dimen/margin_12dp"
+                        android:textSize="12sp"
                         android:textColor="@color/color_success" />
 
                         <ImageView
@@ -168,27 +171,34 @@
                             android:layout_height="15dp"
                             android:layout_marginStart="2dp"
                             android:layout_gravity="center"
+                            android:contentDescription="@null"
                             android:tint="@color/color_success"
                             android:layout_marginTop="1dp"
-                            android:src="@drawable/right_arrow"
-                            app:layout_constraintBottom_toBottomOf="@id/txtPreview"
-                            app:layout_constraintStart_toEndOf="@id/txtPreview"
-                            app:layout_constraintTop_toTopOf="@id/txtPreview"/>
+                            android:src="@drawable/right_arrow" />
 
                     </LinearLayout>
 
-                    <ImageView
+                    <FrameLayout
                         android:id="@+id/remove_pdf_split_pdf"
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        android:background="@drawable/bg_circle_light"
-                        android:padding="9dp"
-                        android:src="@drawable/cross_sign"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/cd_remove_selected_file"
+                        android:focusable="true"
                         app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent">
 
-                        android:layout_marginEnd="2dp"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:tint="@color/color_text_secondary"/>
+                        <ImageView
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_circle_light"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
+                            android:src="@drawable/cross_sign"
+                            app:tint="@color/color_text_secondary"/>
+
+                    </FrameLayout>
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -199,7 +209,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/choose_split_method"
                 android:textColor="@color/color_text_primary"
-                android:textSize="15dp"
+                android:textSize="15sp"
                 android:textStyle="bold"
                 android:layout_margin="@dimen/margin_18dp"/>
 
@@ -207,7 +217,8 @@
             <LinearLayout
                 android:id="@+id/split_card"
                 android:layout_width="match_parent"
-                android:layout_height="125dp"
+                android:layout_height="wrap_content"
+                android:minHeight="125dp"
                 android:gravity="center"
                 android:paddingTop="@dimen/margin_8dp"
                 android:orientation="horizontal">
@@ -220,8 +231,8 @@
                     android:gravity="center"
                     android:orientation="vertical"
                     android:layout_marginStart="@dimen/margin_18dp"
-                    android:paddingStart="@dimen/margin_8dp"
-                    android:paddingEnd="@dimen/margin_8dp"
+                    android:paddingHorizontal="@dimen/margin_8dp"
+                    android:paddingVertical="14dp"
                     android:background="@drawable/bg_selected_split_card">
 
                     <ImageView
@@ -237,7 +248,7 @@
                         android:layout_height="wrap_content"
                         android:text="Extract page range"
                         android:textColor="@color/pink_split_pdf"
-                        android:textSize="15dp"
+                        android:textSize="15sp"
                         android:textStyle="bold"
                         android:textAlignment="center"
                         android:maxLines="2"
@@ -253,6 +264,8 @@
                     android:layout_marginStart="14dp"
                     android:gravity="center"
                     android:layout_marginEnd="@dimen/margin_18dp"
+                    android:paddingHorizontal="@dimen/margin_8dp"
+                    android:paddingVertical="14dp"
                     android:orientation="vertical"
                     android:background="@drawable/bg_unselected_split_card">
 
@@ -269,7 +282,7 @@
                         android:layout_height="wrap_content"
                         android:text="Split into individual pages"
                         android:textColor="@color/color_text_primary"
-                        android:textSize="15dp"
+                        android:textSize="15sp"
                         android:textAlignment="center"
                         android:maxLines="2"
                         android:ellipsize="end"
@@ -284,7 +297,7 @@
                 android:layout_height="wrap_content"
                 android:text="Select page range"
                 android:textColor="@color/color_text_primary"
-                android:textSize="15dp"
+                android:textSize="15sp"
                 android:layout_marginStart="@dimen/margin_18dp"
                 android:textStyle="bold"
                 android:layout_marginTop="24dp"/>
@@ -315,7 +328,7 @@
                         android:layout_weight="1"
                         android:text="From"
                         android:alpha="0.6"
-                        android:textSize="@dimen/margin_12dp"
+                        android:textSize="12sp"
                         android:textColor="@color/color_text_secondary"
                         android:layout_marginEnd="@dimen/margin_20dp"
                         android:paddingStart="@dimen/margin_8dp"
@@ -328,7 +341,7 @@
                         android:text="To"
                         android:paddingStart="@dimen/margin_8dp"
                         android:alpha="0.6"
-                        android:textSize="@dimen/margin_12dp"
+                        android:textSize="12sp"
                         android:textColor="@color/color_text_secondary"
                         android:layout_marginStart="@dimen/margin_20dp"
                         />
@@ -393,7 +406,7 @@
                 android:layout_height="wrap_content"
                 android:text="Page preview"
                 android:textColor="@color/color_text_primary"
-                android:textSize="15dp"
+                android:textSize="15sp"
                 android:layout_marginStart="@dimen/margin_18dp"
                 android:textStyle="bold"
                 android:layout_marginTop="28dp"/>
@@ -405,7 +418,6 @@
                 android:layout_marginTop="14dp"
                 android:paddingStart="@dimen/margin_10dp"
                 android:paddingEnd="@dimen/margin_10dp"
-                android:orientation="horizontal"
                 android:layout_marginBottom="@dimen/margin_12dp"/>
 
 
@@ -413,7 +425,8 @@
             <LinearLayout
                 android:id="@+id/quickLayout"
                 android:layout_width="match_parent"
-                android:layout_height="105dp"
+                android:layout_height="wrap_content"
+                android:minHeight="105dp"
                 android:layout_marginTop="16dp"
                 android:padding="18dp"
                 android:layout_marginStart="@dimen/margin_18dp"
@@ -451,10 +464,10 @@
                     android:stepSize="1"
                     app:tickVisible="false"
                     app:values="@array/default_range"
-                    app:trackColorActive="#D84072"
+                    app:trackColorActive="@color/pink_split_pdf"
                     app:trackColorInactive="@color/color_surface_variant"
                     app:thumbColor="@color/color_surface"
-                    app:haloColor="#22D84072"/>
+                    app:haloColor="@color/split_slider_halo"/>
 
 
             </LinearLayout>
@@ -467,7 +480,7 @@
                 android:layout_marginBottom="20dp"
                 android:text="Split PDF"
                 android:textColor="@android:color/white"
-                android:textSize="18dp"
+                android:textSize="18sp"
                 android:layout_marginStart="@dimen/margin_18dp"
                 android:layout_marginEnd="@dimen/margin_18dp"
                 android:textStyle="bold"
@@ -484,29 +497,30 @@
                 android:id="@+id/no_pdf_selected_split_pdf"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="320dp"
-                android:visibility="gone"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:padding="24dp"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="18dp"
+                android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/all_content">
 
                 <ImageView
-                    android:layout_width="156dp"
-                    android:layout_height="156dp"
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
                     android:contentDescription="@null"
                     app:srcCompat="@drawable/ic_split_empty_pdf" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/split_empty_title"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/split_hero_title"
                     android:textColor="@color/color_text_primary"
-                    android:textSize="20sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -514,9 +528,221 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:gravity="center"
-                    android:text="@string/split_empty_subtitle"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/split_hero_subtitle"
                     android:textColor="@color/color_text_secondary"
                     android:textSize="14sp" />
+
+                <!-- 3 pink-tinted chips -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_split_chip_pill"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
+                        android:text="@string/split_chip_range"
+                        android:textColor="@color/pink_split_pdf"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="8dp"
+                        android:background="@drawable/bg_split_chip_pill"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
+                        android:text="@string/split_chip_single"
+                        android:textColor="@color/pink_split_pdf"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_split_chip_pill"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
+                        android:text="@string/split_chip_offline"
+                        android:textColor="@color/pink_split_pdf"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Numbered 3-step guide card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_split_steps_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:background="@drawable/bg_split_step_badge"
+                            android:gravity="center"
+                            android:text="1"
+                            android:textColor="@color/white"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/split_step_1_title"
+                                android:textColor="@color/color_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/split_step_1_desc"
+                                android:textColor="@color/color_text_secondary"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:background="@drawable/bg_split_step_badge"
+                            android:gravity="center"
+                            android:text="2"
+                            android:textColor="@color/white"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/split_step_2_title"
+                                android:textColor="@color/color_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/split_step_2_desc"
+                                android:textColor="@color/color_text_secondary"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:background="@drawable/bg_split_step_badge"
+                            android:gravity="center"
+                            android:text="3"
+                            android:textColor="@color/white"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/split_step_3_title"
+                                android:textColor="@color/color_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/split_step_3_desc"
+                                android:textColor="@color/color_text_secondary"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="20dp" />
+
+                <LinearLayout
+                    android:id="@+id/split_choose_pdf_btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_split_choose_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        app:srcCompat="@drawable/ic_upload_arrow" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/split_choose_pdf"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
 
             </LinearLayout>
 

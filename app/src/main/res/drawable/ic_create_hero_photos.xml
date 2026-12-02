@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="124dp"
+    android:height="98dp"
+    android:viewportWidth="160"
+    android:viewportHeight="126">
+
+    <!-- Left tilted card -->
+    <group
+        android:pivotX="56"
+        android:pivotY="66"
+        android:rotation="-14">
+        <path
+            android:fillAlpha="0.72"
+            android:fillColor="#FFFFFF"
+            android:pathData="M34,26 L70,26 Q76,26 76,32 L76,78 Q76,84 70,84 L34,84 Q28,84 28,78 L28,32 Q28,26 34,26 Z" />
+        <path
+            android:fillColor="#DF433A"
+            android:pathData="M35,76 L49,56 L61,76 Z" />
+        <path
+            android:fillColor="#DF433A"
+            android:pathData="M62,40m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    </group>
+
+    <!-- Right tilted card -->
+    <group
+        android:pivotX="104"
+        android:pivotY="66"
+        android:rotation="14">
+        <path
+            android:fillAlpha="0.72"
+            android:fillColor="#FFFFFF"
+            android:pathData="M90,26 L126,26 Q132,26 132,32 L132,78 Q132,84 126,84 L90,84 Q84,84 84,78 L84,32 Q84,26 90,26 Z" />
+        <path
+            android:fillColor="#DF433A"
+            android:pathData="M91,76 L105,56 L117,76 Z" />
+        <path
+            android:fillColor="#DF433A"
+            android:pathData="M118,40m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    </group>
+
+    <!-- Center front photo card outline/fill -->
+    <path
+        android:fillColor="#DF433A"
+        android:pathData="M56,12 L104,12 Q112,12 112,20 L112,80 Q112,88 104,88 L56,88 Q48,88 48,80 L48,20 Q48,12 56,12 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M58,15 L102,15 Q109,15 109,22 L109,78 Q109,85 102,85 L58,85 Q51,85 51,78 L51,22 Q51,15 58,15 Z" />
+
+    <!-- Front card mountain & sun cutouts -->
+    <path
+        android:fillColor="#DF433A"
+        android:pathData="M57,78 L77,50 L93,71 L98,64 L105,78 Z" />
+    <path
+        android:fillColor="#DF433A"
+        android:pathData="M92,34m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+
+    <!-- Upload circle badge overlapping bottom center -->
+    <path
+        android:fillColor="#DF433A"
+        android:pathData="M80,99m-19,0a19,19 0,1 1,38 0a19,19 0,1 1,-38 0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M80,99m-16,0a16,16 0,1 1,32 0a16,16 0,1 1,-32 0" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M80,107 L80,91 M74,97 L80,91 L86,97"
+        android:strokeColor="#C8322B"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.2" />
+
+</vector>

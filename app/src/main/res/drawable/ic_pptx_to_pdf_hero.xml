@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="124dp"
+    android:viewportWidth="260"
+    android:viewportHeight="130">
+
+    <!-- Soft oval floor platform -->
+    <path
+        android:fillColor="@color/pptx_hero_stage"
+        android:pathData="M130,96 m-112,0 a112,26 0,1 1,224 0 a112,26 0,1 1,-224 0" />
+
+    <!-- Sparkle dots -->
+    <path
+        android:fillColor="#EA580C"
+        android:pathData="M34,30m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <path
+        android:fillColor="#FB923C"
+        android:pathData="M24,48m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
+    <path
+        android:fillColor="#475569"
+        android:pathData="M214,32m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path
+        android:fillColor="#64748B"
+        android:pathData="M234,54m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+
+    <!-- Back layer of orange P card -->
+    <group
+        android:pivotX="80"
+        android:pivotY="66"
+        android:rotation="4">
+        <path
+            android:fillColor="#C2410C"
+            android:pathData="M62,22 L96,22 L108,34 L108,92 Q108,98 102,98 L62,98 Q56,98 56,92 L56,28 Q56,22 62,22 Z" />
+    </group>
+
+    <!-- Front 3D tilted orange P card -->
+    <group
+        android:pivotX="74"
+        android:pivotY="62"
+        android:rotation="-9">
+        <path
+            android:fillColor="#F97316"
+            android:pathData="M48,24 L82,24 L98,40 L98,94 Q98,100 92,100 L48,100 Q42,100 42,94 L42,30 Q42,24 48,24 Z" />
+        <path
+            android:fillColor="#FDBA74"
+            android:pathData="M82,24 L82,36 Q82,40 86,40 L98,40 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M59,78 L59,48 L70,48 A8.5,8.5 0,0 1 70,64 L59,64"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="6.2" />
+    </group>
+
+    <!-- Curved orange transfer arrow + sparkles -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M114,26 Q134,15 150,27"
+        android:strokeColor="#FB923C"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M148,19 L152,28 L142,30"
+        android:strokeColor="#FB923C"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.2" />
+    <path
+        android:pathData="M150,12 L152,6 M158,15 L162,10"
+        android:strokeColor="#FB923C"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+
+    <!-- Right PDF card with subtle back layer + red PDF ribbon -->
+    <group
+        android:pivotX="186"
+        android:pivotY="66"
+        android:rotation="8">
+        <path
+            android:fillColor="#D8DEE9"
+            android:pathData="M164,28 L198,28 L210,40 L210,98 Q210,104 204,104 L164,104 Q158,104 158,98 L158,34 Q158,28 164,28 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M160,24 L194,24 L208,38 L208,94 Q208,100 202,100 L160,100 Q154,100 154,94 L154,30 Q154,24 160,24 Z" />
+        <path
+            android:fillColor="#CBD5E1"
+            android:pathData="M194,24 L194,35 Q194,38 197,38 L208,38 Z" />
+        <!-- Red PDF ribbon bar -->
+        <path
+            android:fillColor="#E11D48"
+            android:pathData="M153,55 L199,55 Q203,55 203,59 L203,71 Q203,75 199,75 L153,75 Q149,75 149,71 L149,59 Q149,55 153,55 Z" />
+        <!-- Crisp white PDF letters -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M160,70 L160,60 L164,60 A2.5,2.5 0,0 1 164,65 L160,65 M172,70 L172,60 L175.5,60 A5,5 0,0 1 175.5,70 Z M185,70 L185,60 L191,60 M185,65 L189.5,65"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2.1" />
+    </group>
+
+</vector>

@@ -16,9 +16,13 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.harsh.pdfstudio.controllers.PdfLoaderController;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.ImgAdapter;
+import com.harsh.pdfstudio.creation.GeneratePDF;
 import com.harsh.pdfstudio.databinding.CreatePdfPageBinding;
 import com.harsh.pdfstudio.model.CreatePdfViewModel;
 import java.util.ArrayList;
@@ -54,25 +58,11 @@ public class CreatePDF_Inp_Frag extends Fragment {
                 .get(CreatePdfViewModel.class);
 
 
-        View toolbar = binding.createPdfToolbar.getRoot();
-
-        ViewCompat.setOnApplyWindowInsetsListener(
-                toolbar,
-                (v, insets) -> {
-
-                    Insets statusBars = insets.getInsets(
-                            WindowInsetsCompat.Type.statusBars()
-                    );
-
-                    v.setPadding(
-                            v.getPaddingLeft(),
-                            (int) (statusBars.top / 1.5f),
-                            v.getPaddingRight(),
-                            v.getPaddingBottom()
-                    );
-
-                    return insets;
-                }
+        com.harsh.pdfstudio.utils.WindowInsetsHelper.applyEdgeToEdge(
+                binding.getRoot(),
+                binding.createPdfToolbar.getRoot(),
+                1.0f,
+                binding.generatePdf
         );
 
 
@@ -114,16 +104,70 @@ public class CreatePDF_Inp_Frag extends Fragment {
 
 
         binding.recyclerviewForPdf.setAdapter(imageAdapter);
+
+        ItemTouchHelper.SimpleCallback dragCallback = new ItemTouchHelper.SimpleCallback(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN | ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT,
+                0
+        ) {
+            @Override
+            public boolean onMove(
+                    @NonNull RecyclerView recyclerView,
+                    @NonNull RecyclerView.ViewHolder viewHolder,
+                    @NonNull RecyclerView.ViewHolder target
+            ) {
+                int from = viewHolder.getBindingAdapterPosition();
+                int to = target.getBindingAdapterPosition();
+                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) {
+                    return false;
+                }
+                viewModel.moveImage(from, to);
+                return true;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+            }
+
+            @Override
+            public void onSelectedChanged(RecyclerView.ViewHolder viewHolder, int actionState) {
+                super.onSelectedChanged(viewHolder, actionState);
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                    viewHolder.itemView.setScaleX(1.04f);
+                    viewHolder.itemView.setScaleY(1.04f);
+                    viewHolder.itemView.setRotation(-2f);
+                }
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+                super.clearView(recyclerView, viewHolder);
+                viewHolder.itemView.setScaleX(1f);
+                viewHolder.itemView.setScaleY(1f);
+                viewHolder.itemView.setRotation(0f);
+                imageAdapter.notifyDataSetChanged();
+            }
+        };
+        new ItemTouchHelper(dragCallback).attachToRecyclerView(binding.recyclerviewForPdf);
     }
 
     private void observeViewModel() {
 
         viewModel.getImageList().observe(getViewLifecycleOwner(), list -> {
 
-            imageAdapter.submitList(new ArrayList<>(list));
+            imageAdapter.submitList(new ArrayList<>(list), () -> imageAdapter.notifyDataSetChanged());
 
             updateUi(list);
 
+        });
+
+        viewModel.getPageSize().observe(getViewLifecycleOwner(), size -> {
+            if (binding == null) return;
+            binding.tvPageSizeValue.setText(labelForPageSize(size));
+        });
+
+        viewModel.getPageMargin().observe(getViewLifecycleOwner(), margin -> {
+            if (binding == null) return;
+            binding.tvPageMarginValue.setText(labelForMargin(margin));
         });
 
         viewModel.getIsLoading().observe(getViewLifecycleOwner(), loading -> {
@@ -157,6 +201,8 @@ public class CreatePDF_Inp_Frag extends Fragment {
 
         binding.uploadBtn.uploadLayout.setOnClickListener(v -> clicksListener.onUploadClick());
 
+        binding.emptyAddImagesBtn.setOnClickListener(v -> clicksListener.onUploadClick());
+
         binding.createPdfToolbar.backArrow.setOnClickListener(v -> clicksListener.onBackClick());
 
         binding.generatePdf.setOnClickListener(v -> {
@@ -171,19 +217,88 @@ public class CreatePDF_Inp_Frag extends Fragment {
         });
 
         binding.clearAll.setOnClickListener(v -> viewModel.clearAll());
+
+        binding.rowPageSize.setOnClickListener(v -> showPageSizeDialog());
+
+        binding.rowPageMargin.setOnClickListener(v -> showMarginDialog());
+    }
+
+    private void showPageSizeDialog() {
+        final GeneratePDF.PageSizeOption[] options = GeneratePDF.PageSizeOption.values();
+        final String[] labels = new String[]{
+                getString(R.string.create_page_size_original),
+                getString(R.string.create_page_size_a4),
+                getString(R.string.create_page_size_letter)
+        };
+        GeneratePDF.PageSizeOption current = viewModel.getPageSize().getValue();
+        int checked = current != null ? current.ordinal() : 0;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.create_page_size)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    viewModel.setPageSize(options[which]);
+                    dialog.dismiss();
+                })
+                .show();
+    }
+
+    private void showMarginDialog() {
+        final GeneratePDF.PageMarginOption[] options = GeneratePDF.PageMarginOption.values();
+        final String[] labels = new String[]{
+                getString(R.string.create_margin_none),
+                getString(R.string.create_margin_small),
+                getString(R.string.create_margin_large)
+        };
+        GeneratePDF.PageMarginOption current = viewModel.getPageMargin().getValue();
+        int checked = current != null ? current.ordinal() : 0;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.create_margin)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    viewModel.setPageMargin(options[which]);
+                    dialog.dismiss();
+                })
+                .show();
+    }
+
+    private String labelForPageSize(GeneratePDF.PageSizeOption size) {
+        if (size == GeneratePDF.PageSizeOption.A4) return getString(R.string.create_page_size_a4);
+        if (size == GeneratePDF.PageSizeOption.LETTER) return getString(R.string.create_page_size_letter);
+        return getString(R.string.create_page_size_original);
+    }
+
+    private String labelForMargin(GeneratePDF.PageMarginOption margin) {
+        if (margin == GeneratePDF.PageMarginOption.SMALL) return getString(R.string.create_margin_small);
+        if (margin == GeneratePDF.PageMarginOption.LARGE) return getString(R.string.create_margin_large);
+        return getString(R.string.create_margin_none);
     }
 
     private void updateUi(List<Uri> imageList) {
 
-        boolean hasImages = imageList != null && !imageList.isEmpty();
+        int count = imageList != null ? imageList.size() : 0;
+        boolean hasImages = count > 0;
 
         binding.recyclerviewForPdf.setVisibility(hasImages ? View.VISIBLE : View.GONE);
+        binding.uploadBtn.getRoot().setVisibility(hasImages ? View.VISIBLE : View.GONE);
         binding.emptyImage.setVisibility(hasImages ? View.GONE : View.VISIBLE);
         binding.generatePdf.setEnabled(hasImages);
-        binding.generatePdf.setVisibility(hasImages ? View.VISIBLE : View.GONE);
+        binding.generatePdf.setVisibility(View.VISIBLE);
+        binding.generatePdfCtaIcon.setVisibility(hasImages ? View.VISIBLE : View.GONE);
+        binding.generatePdfCtaLabel.setTextColor(
+                androidx.core.content.ContextCompat.getColor(
+                        requireContext(),
+                        hasImages ? R.color.white : R.color.create_cta_disabled_text
+                )
+        );
+        binding.generatePdfCtaLabel.setText(
+                hasImages
+                        ? getString(R.string.create_pdf) + " · " + count + (count == 1 ? " page" : " pages")
+                        : getString(R.string.create_pdf)
+        );
         binding.selectedMeta.setVisibility(hasImages ? View.VISIBLE : View.GONE);
-        binding.bottomSection.getRoot().setVisibility(hasImages ? View.VISIBLE : View.GONE);
-        binding.selectedImgCount.setText("Selected Images (" + (imageList != null ? imageList.size() : 0) + ")");
+        binding.createOptionsCard.setVisibility(hasImages ? View.VISIBLE : View.GONE);
+        binding.createPdfToolbar.toolbarImageCountBadge.setVisibility(hasImages ? View.VISIBLE : View.GONE);
+        binding.createPdfToolbar.toolbarImageCountBadge.setText(
+                count == 1 ? "1 image" : count + " images"
+        );
     }
 
     private void initializeLoader() {
@@ -193,7 +308,8 @@ public class CreatePDF_Inp_Frag extends Fragment {
         binding.pdfLoader.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
-                binding.pdfLoader.evaluateJavascript("setOperation('convert');", null);
+                if (binding == null || !isAdded()) return;
+                view.evaluateJavascript("setOperation('convert');", null);
             }
         });
         binding.pdfLoader.loadUrl("file:///android_asset/pdf_loader.html");
@@ -202,6 +318,11 @@ public class CreatePDF_Inp_Frag extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (binding != null) {
+            binding.pdfLoader.setWebViewClient(null);
+            binding.pdfLoader.stopLoading();
+            binding.pdfLoader.destroy();
+        }
         super.onDestroyView();
         binding = null;
     }

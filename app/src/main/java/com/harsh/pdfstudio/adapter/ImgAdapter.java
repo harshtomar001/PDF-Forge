@@ -78,7 +78,7 @@ public class ImgAdapter extends ListAdapter<Uri, ImgAdapter.ViewHolder> {
 
     static class ViewHolder extends RecyclerView.ViewHolder {
         ImageView image;
-        ImageView removeImage;
+        View removeImage;
         TextView pageNum;
 
         ViewHolder(View view) {

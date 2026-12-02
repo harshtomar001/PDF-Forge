@@ -34,6 +34,10 @@ public class CreatePdfViewModel extends ViewModel {
     private final MutableLiveData<Event<String>> errorEvent = new MutableLiveData<>();
     private final MutableLiveData<FileItem> lastOutput = new MutableLiveData<>(); // persistent, for open/share/download
     private final MutableLiveData<Bitmap> pdfThumbnail = new MutableLiveData<>();
+    private final MutableLiveData<GeneratePDF.PageSizeOption> pageSize =
+            new MutableLiveData<>(GeneratePDF.PageSizeOption.ORIGINAL);
+    private final MutableLiveData<GeneratePDF.PageMarginOption> pageMargin =
+            new MutableLiveData<>(GeneratePDF.PageMarginOption.NONE);
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -43,6 +47,28 @@ public class CreatePdfViewModel extends ViewModel {
     public LiveData<Event<String>> getErrorEvent() { return errorEvent; }
     public LiveData<FileItem> getLastOutput() { return lastOutput; }
     public LiveData<Bitmap> getPdfThumbnail() { return pdfThumbnail; }
+    public LiveData<GeneratePDF.PageSizeOption> getPageSize() { return pageSize; }
+    public LiveData<GeneratePDF.PageMarginOption> getPageMargin() { return pageMargin; }
+
+    public void setPageSize(GeneratePDF.PageSizeOption option) {
+        pageSize.setValue(option != null ? option : GeneratePDF.PageSizeOption.ORIGINAL);
+    }
+
+    public void setPageMargin(GeneratePDF.PageMarginOption option) {
+        pageMargin.setValue(option != null ? option : GeneratePDF.PageMarginOption.NONE);
+    }
+
+    public void moveImage(int fromPos, int toPos) {
+        List<Uri> current = new ArrayList<>(
+                imageList.getValue() != null ? imageList.getValue() : new ArrayList<>()
+        );
+        if (fromPos < 0 || toPos < 0 || fromPos >= current.size() || toPos >= current.size() || fromPos == toPos) {
+            return;
+        }
+        Uri item = current.remove(fromPos);
+        current.add(toPos, item);
+        imageList.setValue(current);
+    }
 
     public void addImages(List<Uri> uris) {
 
@@ -85,11 +111,19 @@ public class CreatePdfViewModel extends ViewModel {
         String fileName = GenerateName.generateUniqueName("PDF_");
 
         isLoading.setValue(true);
+        GeneratePDF.PageSizeOption selectedSize = pageSize.getValue();
+        GeneratePDF.PageMarginOption selectedMargin = pageMargin.getValue();
 
         executor.execute(() -> {
 
             try {
-                File pdf = GeneratePDF.createPdf(appContext, new ArrayList<>(images), fileName);
+                File pdf = GeneratePDF.createPdf(
+                        appContext,
+                        new ArrayList<>(images),
+                        fileName,
+                        selectedSize,
+                        selectedMargin
+                );
 
                 Uri pdfUri = FileProvider.getUriForFile(
                         appContext,

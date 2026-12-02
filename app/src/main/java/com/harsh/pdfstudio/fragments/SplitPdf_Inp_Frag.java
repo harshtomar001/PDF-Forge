@@ -64,7 +64,7 @@ public class SplitPdf_Inp_Frag extends Fragment {
     MaterialCardView pdf_preview;
     TextView pdfName;
     TextView pdfMetaData;
-    ImageView remove_pdf;
+    View remove_pdf;
     LinearLayout uploadPdf;
     ///
 
@@ -119,6 +119,12 @@ public class SplitPdf_Inp_Frag extends Fragment {
 
 
         backArrow=view.findViewById(R.id.back_arrow_split_pdf);
+        com.harsh.pdfstudio.utils.WindowInsetsHelper.applyEdgeToEdgeWithBottomPadding(
+                view,
+                view.findViewById(R.id.split_toolbar),
+                1.5f,
+                view.findViewById(R.id.split_scroll_view)
+        );
         ///
         extractPagesRanges=view.findViewById(R.id.extractRangeCard);
         individualPagesCard=view.findViewById(R.id.individualPagesCard);
@@ -177,6 +183,14 @@ public class SplitPdf_Inp_Frag extends Fragment {
             pdfLauncher.launch(intent);
 
         });
+
+        View splitChoosePdfBtn = view.findViewById(R.id.split_choose_pdf_btn);
+        if (splitChoosePdfBtn != null) {
+            splitChoosePdfBtn.setOnClickListener(v -> {
+                Intent intent = PDF_Picker.pick_pdf();
+                pdfLauncher.launch(intent);
+            });
+        }
 
         extractPagesRanges.setOnClickListener(v -> {
 
@@ -251,9 +265,13 @@ public class SplitPdf_Inp_Frag extends Fragment {
         rangeSlider.setLabelFormatter(value -> String.valueOf(Math.round(value)));
 
         rangeSlider.addOnChangeListener((slider,value,fromUser) -> {
+            List<Float> values = slider.getValues();
+            if (values.size() < 2 || list.isEmpty()) {
+                return;
+            }
 
-            int startPage = Math.round(slider.getValues().get(0));
-            int endPage = Math.round(slider.getValues().get(1));
+            int startPage = Math.round(values.get(0));
+            int endPage = Math.round(values.get(1));
 
             rangeText.setText(startPage + " – "+endPage+ " of "+list.get(0).getPageCount());
 

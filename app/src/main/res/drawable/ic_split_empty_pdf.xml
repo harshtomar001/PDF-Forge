@@ -1,74 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="156dp"
-    android:height="156dp"
-    android:viewportWidth="160"
-    android:viewportHeight="160">
+    android:width="104dp"
+    android:height="104dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
 
-    <!-- Decorative dots and sparkles -->
-    <path
-        android:fillAlpha="0.55"
-        android:fillColor="@color/pink_split_pdf"
-        android:pathData="M28,36m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
-    <path
-        android:fillAlpha="0.55"
-        android:fillColor="@color/pink_split_pdf"
-        android:pathData="M136,116m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
-    <path
-        android:pathData="M132,37L132,47M127,42L137,42"
-        android:strokeAlpha="0.85"
-        android:strokeColor="@color/pink_split_pdf"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.5" />
-    <path
-        android:pathData="M25,110L25,120M20,115L30,115"
-        android:strokeAlpha="0.85"
-        android:strokeColor="@color/pink_split_pdf"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.5" />
-
-    <!-- Document sheet -->
-    <path
-        android:fillColor="@color/color_surface"
-        android:pathData="M52,26 L96,26 L116,46 L116,126 Q116,134 108,134 L52,134 Q44,134 44,126 L44,34 Q44,26 52,26 Z"
-        android:strokeColor="@color/pink_split_pdf"
-        android:strokeLineJoin="round"
-        android:strokeWidth="2.5" />
-
-    <!-- Folded corner -->
+    <!-- Soft pink circular background -->
     <path
         android:fillColor="@color/card_cat_pink"
-        android:pathData="M96,26 L96,42 Q96,46 100,46 L116,46 Z"
+        android:pathData="M60,60m-56,0a56,56 0,1 1,112 0a56,56 0,1 1,-112 0" />
+
+    <!-- Left split half -->
+    <path
+        android:fillColor="@color/color_surface"
+        android:pathData="M28,28 L52,28 L52,92 L28,92 Q24,92 24,88 L24,32 Q24,28 28,28 Z"
+        android:strokeColor="@color/pink_split_pdf"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.4" />
+    <path
+        android:fillAlpha="0.55"
+        android:pathData="M31,45 L44,45 M31,55 L46,55 M31,65 L44,65 M31,75 L42,75"
+        android:strokeAlpha="0.55"
+        android:strokeColor="@color/pink_split_pdf"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+
+    <!-- Right split half with dog-ear fold -->
+    <path
+        android:fillColor="@color/color_surface"
+        android:pathData="M68,28 L82,28 L96,42 L96,88 Q96,92 92,92 L68,92 Z"
+        android:strokeColor="@color/pink_split_pdf"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.4" />
+    <path
+        android:fillColor="@color/card_cat_pink"
+        android:pathData="M82,28 L82,42 L96,42 Z"
         android:strokeColor="@color/pink_split_pdf"
         android:strokeLineJoin="round"
         android:strokeWidth="2" />
+    <path
+        android:pathData="M74,55 L88,55 M74,65 L89,65 M74,75 L84,75"
+        android:strokeAlpha="0.55"
+        android:strokeColor="@color/pink_split_pdf"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
 
-    <!-- PDF badge pill -->
+    <!-- Vertical dashed cut line -->
+    <path
+        android:pathData="M60,18 L60,24 M60,29 L60,35 M60,40 L60,46 M60,74 L60,80 M60,85 L60,91 M60,96 L60,102"
+        android:strokeColor="@color/pink_split_pdf"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+
+    <!-- Center pink cut circle badge with X -->
     <path
         android:fillColor="@color/pink_split_pdf"
-        android:pathData="M58,74 L102,74 Q108,74 108,80 L108,94 Q108,100 102,100 L58,100 Q52,100 52,94 L52,80 Q52,74 58,74 Z" />
-
-    <!-- Crisp PDF letters -->
+        android:pathData="M60,60m-11.5,0a11.5,11.5 0,1 1,23 0a11.5,11.5 0,1 1,-23 0" />
     <path
-        android:fillColor="#00000000"
-        android:pathData="M63,93 L63,81 L68,81 A3.5,3.5 0 0,1 68,88 L63,88"
+        android:pathData="M56,56 L64,64 M64,56 L56,64"
         android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="2.4" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M76,93 L76,81 L80,81 A6,6 0 0,1 80,93 Z"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="2.4" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M91,93 L91,81 L98,81 M91,87 L96,87"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
         android:strokeWidth="2.4" />
 
 </vector>
