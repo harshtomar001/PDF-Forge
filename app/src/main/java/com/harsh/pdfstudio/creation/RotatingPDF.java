@@ -14,6 +14,7 @@ import androidx.loader.content.Loader;
 //import com.itextpdf.kernel.pdf.PdfWriter;
 //import com.itextpdf.kernel.utils.XmlProcessorCreator;
 
+import com.tom_roush.pdfbox.io.MemoryUsageSetting;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
 import com.tom_roush.pdfbox.pdmodel.PDPage;
 
@@ -21,7 +22,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 
 public class RotatingPDF {
 
@@ -29,7 +29,20 @@ public class RotatingPDF {
             Context context,
             Uri uri
     ) throws IOException {
+        return rotatePDF(context, uri, 90);
+    }
 
+    /**
+     * Rotates every page of the given PDF by {@code rotationDegrees} (normalized to a valid
+     * PDF 90-degree multiple) and writes the result to a cache file exposed via FileProvider.
+     */
+    public static Uri rotatePDF(
+            Context context,
+            Uri uri,
+            int rotationDegrees
+    ) throws IOException {
+
+        int normalizedDelta = normalizeRotationDelta(rotationDegrees);
         File inputFile = copyUriToCache(context, uri);
 
         File outputFile = new File(
@@ -37,25 +50,33 @@ public class RotatingPDF {
                 "rotated_" + System.currentTimeMillis() + ".pdf"
         );
 
-        try (PDDocument document = PDDocument.load(inputFile)) {
+        try (PDDocument document = PDDocument.load(inputFile, MemoryUsageSetting.setupTempFileOnly())) {
 
             for (PDPage page : document.getPages()) {
 
                 int rotation = page.getRotation();
 
-                page.setRotation((rotation + 90) % 360);
+                page.setRotation((rotation + normalizedDelta) % 360);
             }
 
             document.save(outputFile);
+        } finally {
+            if (inputFile.exists()) {
+                inputFile.delete();
+            }
         }
-
-        inputFile.delete();
 
         return FileProvider.getUriForFile(
                 context,
                 context.getPackageName() + ".provider",
                 outputFile
         );
+    }
+
+    /** Maps arbitrary integer degrees (including 0 and 360) to valid PDF page rotation steps. */
+    public static int normalizeRotationDelta(int degrees) {
+        int mod = ((degrees % 360) + 360) % 360;
+        return ((mod + 45) / 90 * 90) % 360;
     }
 
     public static File copyUriToCache(Context context, Uri uri) throws IOException {

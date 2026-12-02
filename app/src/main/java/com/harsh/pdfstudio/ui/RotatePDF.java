@@ -33,8 +33,7 @@ public class RotatePDF extends FontBaseActivity {
     private final Handler handler =
             new Handler(Looper.getMainLooper());
 
-    private final InputFrag_Rotate_pdf inputFragment =
-            new InputFrag_Rotate_pdf();
+    private InputFrag_Rotate_pdf inputFragment;
 
 
     @Override
@@ -50,7 +49,7 @@ public class RotatePDF extends FontBaseActivity {
 
 
         if (savedInstanceState == null) {
-
+            inputFragment = new InputFrag_Rotate_pdf();
             getSupportFragmentManager()
                     .beginTransaction()
                     .replace(
@@ -58,10 +57,19 @@ public class RotatePDF extends FontBaseActivity {
                             inputFragment
                     )
                     .commit();
+        } else {
+            androidx.fragment.app.Fragment existing =
+                    getSupportFragmentManager().findFragmentById(R.id.Fragment_container);
+            if (existing instanceof InputFrag_Rotate_pdf) {
+                inputFragment = (InputFrag_Rotate_pdf) existing;
+            }
         }
 
+        if (inputFragment == null) {
+            return;
+        }
 
-        inputFragment.setOnRotatePDF(list -> {
+        inputFragment.setOnRotatePDF((list, rotationDegrees) -> {
 
             if (list == null || list.isEmpty()) {
                 return;
@@ -78,7 +86,8 @@ public class RotatePDF extends FontBaseActivity {
                     Uri outputUri =
                             RotatingPDF.rotatePDF(
                                     RotatePDF.this,
-                                    inputItem.getUri()
+                                    inputItem.getUri(),
+                                    rotationDegrees
                             );
 
 

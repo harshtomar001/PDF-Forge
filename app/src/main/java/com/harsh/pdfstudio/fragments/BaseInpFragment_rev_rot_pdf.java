@@ -58,6 +58,8 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
     protected  Handler handler=new Handler(Looper.getMainLooper());
     protected  MaterialButton _0_degree;
     protected  MaterialButton _90_degree;
+    protected  MaterialButton btnRotateAngle;
+    protected  int selectedRotationDegrees = 0;
     protected TextView totalPages;
     protected TextView changePDf;
     protected  TextView previewText;
@@ -102,6 +104,7 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
         progressBar=view.findViewById(R.id.progress_indicator_rotate_pdf);
         _0_degree=view.findViewById(R.id.btn_0_degree);
         _90_degree=view.findViewById(R.id.btn_90_degree);
+        btnRotateAngle=view.findViewById(R.id.btn_rotate_angle);
         previewText=view.findViewById(R.id.preview_text);
         totalPages=view.findViewById(R.id.total_pages_preview);
         changePDf=view.findViewById(R.id.change_pdf);
@@ -317,13 +320,13 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
             }
 
             handler.post(() -> {
-
+                if (!isAdded()) return;
 
                 progressBar.setVisibility(View.GONE);
 
                 adapter = new RotatedAdapter(prev_imagesUri);
 
-                adapter.rotation(0f);
+                adapter.rotation((float) selectedRotationDegrees);
                 recyclerView.setAdapter(adapter);
             });
         });

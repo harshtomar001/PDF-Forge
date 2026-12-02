@@ -16,10 +16,12 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.Toolbar;
 
 import androidx.annotation.NonNull;
 import androidx.constraintlayout.widget.ConstraintLayout;
@@ -83,6 +85,9 @@ public class SplitPdf_Out_Frag extends Fragment {
     ExecutorService executorService= Executors.newSingleThreadExecutor();
     Handler handler=new Handler(Looper.getMainLooper());
 
+    Toolbar toolbar;
+    ImageView backArrow;
+
 
 
     @Override
@@ -92,7 +97,10 @@ public class SplitPdf_Out_Frag extends Fragment {
 
             totalGeneratedFiles = view.findViewById(R.id.generatedChip);
 
-        // for single split pdfs
+            toolbar  = view.findViewById(R.id.splitToolbar);
+            backArrow = view.findViewById(R.id.back_arrow_split_pdf);
+
+            // for single split pdfs
 
             downloadPDF = view.findViewById(R.id.downloadPdfBtn);
             sharePDF = view.findViewById(R.id.sharePdfBtn);
@@ -104,13 +112,7 @@ public class SplitPdf_Out_Frag extends Fragment {
             singleton_pdfSize = view.findViewById(R.id.fileSizeValue);
 
 
-
-
-
-
-
-
-        // for multiple split pdfs
+            // for multiple split pdfs
             mul_pdf_card = view.findViewById(R.id.multiplesSplitPdfCard);
             recyclerView = view.findViewById(R.id.recyclerViewSplitPDF);
             generatedFiles = view.findViewById(R.id.totalGeneratedFiles);
@@ -119,7 +121,6 @@ public class SplitPdf_Out_Frag extends Fragment {
             mul_pdfs_btns_layout = view.findViewById(R.id.layout_btns_mul_split_pdfs);
             download_all_mul_pdfs = view.findViewById(R.id.downloadPdfBtn_mul_split);
             share_all_mul_pdfs = view.findViewById(R.id.sharePdfBtn_mul_split);
-
 
 
         Bundle bundle=getArguments();
@@ -172,6 +173,19 @@ public class SplitPdf_Out_Frag extends Fragment {
 
         }
 
+        backArrow=view.findViewById(R.id.back_arrow_split_pdf);
+        com.harsh.pdfstudio.utils.WindowInsetsHelper.applyEdgeToEdgeWithBottomPadding(
+                view,
+                view.findViewById(R.id.split_pdf_out_toolbar),
+                1.5f,
+                view.findViewById(R.id.split_out_scroll_view)
+        );
+
+        backArrow.setOnClickListener(v -> {
+
+            requireActivity().finish();
+
+        });
 
         // download and share btn for singleton pdf
 

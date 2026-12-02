@@ -15,8 +15,10 @@
         />
 
     <ScrollView
+        android:id="@+id/split_out_scroll_view"
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:clipToPadding="false"
         android:fillViewport="true"
         app:layout_constraintTop_toBottomOf="@id/split_pdf_out_toolbar"
         app:layout_constraintBottom_toBottomOf="parent">

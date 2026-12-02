@@ -886,5 +886,13 @@
     <string name="cd_remove_selected_file">Remove selected file</string>
     <string name="preparing_previews">Preparing previews…</string>
     <string name="clear_all">Clear All</string>
+    <string name="rotate_angle_btn_default">Rotate · 0°</string>
+    <string name="rotate_angle_btn_value">Rotate · %1$d°</string>
+    <string name="rotate_popup_title">Rotation angle</string>
+    <string name="rotate_tip_copy_dynamic">Pages will be rotated by %1$d°. The page order stays the same, only the direction changes.</string>
+    <string name="preview_default_pdf">Preview (Default PDF)</string>
+    <string name="preview_before_reversing_pdf">Preview (Before Reversing PDF)</string>
+    <string name="default_pdf">Default PDF</string>
+    <string name="reverse_pdf_rp">Reverse PDF</string>
 
 </resources>

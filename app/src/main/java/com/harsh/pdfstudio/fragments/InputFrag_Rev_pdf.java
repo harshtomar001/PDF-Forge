@@ -93,26 +93,30 @@ public class InputFrag_Rev_pdf extends BaseInpFragment_rev_rot_pdf {
 
         if (reverseBtn){
 
-
-
             ArrayList<Integer> reverseIndex=new ArrayList<>();
-            if (indexes.get(indexes.size()-1)>6) {
+
+            if (indexes.get(indexes.size()-1) > 6) {
+
                 threeDotAdded=true;
+
                 reverseIndex.add(indexes.get(indexes.size() - 1));
                 reverseIndex.add(reverseIndex.get(0) - 1);
                 reverseIndex.add(reverseIndex.get(0) - 2);
                 reverseIndex.add(indexes.get(3) ); // get the middle one // because it remain same on reverse
                 reverseIndex.add(indexes.get(3));
                 reverseIndex.add(indexes.get(0));
-                index=reverseIndex;
+                index = reverseIndex;
 
-            }else{
+            }
+            else{
 
                 Collections.reverse(index);
+
             }
 
 
         }
+        if( indexes.get(indexes.size()-1) > 6) threeDotAdded = true;
 
 
         ArrayList<Integer> finalIndex = index;
@@ -124,12 +128,12 @@ public class InputFrag_Rev_pdf extends BaseInpFragment_rev_rot_pdf {
 
 
             try {
+
                 prev_imagesUri = PdfToFilterImgUri.filteredImages(requireContext(), list.get(0).getUri(), finalIndex);
+                if (finalIndex.size() >= 6 && finaladded )   addedThreeDot=true;
 
-                if (finalIndex.size()>=6 && finaladded )   addedThreeDot=true;
-
-
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 throw new RuntimeException(e);
             }
 
@@ -143,22 +147,19 @@ public class InputFrag_Rev_pdf extends BaseInpFragment_rev_rot_pdf {
                 adapter = new RotatedAdapter(prev_imagesUri,"REVERSE", finalAddedThreeDot,finalIndex);
                 adapter.rotation(0f);
                 recyclerView.setAdapter(adapter);
+
             });
         });
-
-
-
-
 
 
     }
 
 
     @Override
-
     protected void _0_degree_Click(){
+
         setActive(_0_degree, _90_degree);
-        reverseBtn=false;
+        reverseBtn = false;
         changePDFPreviewData();
 
         previewText.setText("Preview (Default PDF)");
@@ -166,25 +167,18 @@ public class InputFrag_Rev_pdf extends BaseInpFragment_rev_rot_pdf {
     }
 
     @Override
-
     protected void _90_degree_Click(){
+
         setActive(_90_degree, _0_degree);
-        reverseBtn=true;
+        reverseBtn = true;
         changePDFPreviewData();
 
         previewText.setText("Preview (Reverse PDF)");
 
     }
 
-
-
     public interface onReverse{
         public void reversePDF(Uri uri);
     }
-
-
-
-
-
 
 }
