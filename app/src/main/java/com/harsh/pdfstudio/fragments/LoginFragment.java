@@ -9,8 +9,10 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthInvalidUserException;
@@ -74,9 +76,28 @@ public class LoginFragment extends Fragment {
 
         auth = FirebaseAuth.getInstance();
 
+        final int baseHeroTop = binding.heroSection.getPaddingTop();
+        final int baseBottomPad = binding.loginScrollView.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            binding.heroSection.setPadding(
+                    binding.heroSection.getPaddingLeft(),
+                    baseHeroTop + bars.top,
+                    binding.heroSection.getPaddingRight(),
+                    binding.heroSection.getPaddingBottom()
+            );
+            binding.loginScrollView.setPadding(
+                    binding.loginScrollView.getPaddingLeft(),
+                    binding.loginScrollView.getPaddingTop(),
+                    binding.loginScrollView.getPaddingRight(),
+                    baseBottomPad + bars.bottom
+            );
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(view);
 
         binding.backButton.setOnClickListener(v ->
-                Navigation.findNavController(v).navigateUp());
+                requireActivity().getOnBackPressedDispatcher().onBackPressed());
 
         loaderController = new PdfLoaderController(R.animator.loader_dot_pulse ,
                 binding.loaderLayout.dot1 ,

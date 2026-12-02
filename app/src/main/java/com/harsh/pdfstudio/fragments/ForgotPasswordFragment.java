@@ -10,8 +10,10 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
@@ -62,6 +64,26 @@ public class ForgotPasswordFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         auth = FirebaseAuth.getInstance();
+
+        final int baseHeaderTop = binding.headerContainer.getPaddingTop();
+        final int baseScrollBottom = binding.getRoot().getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            binding.headerContainer.setPadding(
+                    binding.headerContainer.getPaddingLeft(),
+                    baseHeaderTop + bars.top,
+                    binding.headerContainer.getPaddingRight(),
+                    binding.headerContainer.getPaddingBottom()
+            );
+            binding.getRoot().setPadding(
+                    binding.getRoot().getPaddingLeft(),
+                    binding.getRoot().getPaddingTop(),
+                    binding.getRoot().getPaddingRight(),
+                    baseScrollBottom + bars.bottom
+            );
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(view);
 
         // Back button navigation
         binding.btnBack.setOnClickListener(this::navigateBack);
@@ -130,14 +152,10 @@ public class ForgotPasswordFragment extends Fragment {
     }
 
     private void navigateBack(View view) {
-        try {
-            Navigation.findNavController(view).navigateUp();
-        } catch (Exception e) {
-            if (getParentFragmentManager().getBackStackEntryCount() > 0) {
-                getParentFragmentManager().popBackStack();
-            } else if (getActivity() != null) {
-                getActivity().onBackPressed();
-            }
+        if (getParentFragmentManager().getBackStackEntryCount() > 0) {
+            getParentFragmentManager().popBackStack();
+        } else {
+            requireActivity().getOnBackPressedDispatcher().onBackPressed();
         }
     }
 

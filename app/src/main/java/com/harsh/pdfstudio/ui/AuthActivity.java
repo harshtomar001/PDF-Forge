@@ -2,7 +2,8 @@ package com.harsh.pdfstudio.ui;
 
 import android.os.Bundle;
 
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
@@ -14,7 +15,7 @@ import com.harsh.pdfstudio.fragments.SignupFragment;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
-public class AuthActivity extends AppCompatActivity
+public class AuthActivity extends FontBaseActivity
         implements LoginFragment.loginActionListener, SignupFragment.SignupActionListener, ForgotPasswordFragment.forgotPasswordActionListener {
 
     private ParentPageBinding binding;
@@ -26,6 +27,10 @@ public class AuthActivity extends AppCompatActivity
 
         binding = ParentPageBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(false);
 
         mAuth = FirebaseAuth.getInstance();
 

@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/colorSurface">
+    android:background="@color/auth_sheet_bg">
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/signupScrollView"
@@ -55,7 +55,7 @@
                     android:contentDescription="@string/cd_back_button"
                     android:padding="8dp"
                     android:src="@drawable/ic_back_arrow"
-                    app:tint="@color/card_white"
+                    app:tint="@color/white"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toStartOf="parent" />
 
@@ -170,17 +170,18 @@
                     android:hint="@string/full_name_label"
                     app:boxBackgroundMode="outline"
                     app:expandedHintEnabled="false"
-                    app:placeholderTextColor="#a6a6a6"
+                    app:placeholderTextColor="@color/auth_input_hint"
                     app:placeholderText="@string/full_name_placeholder"
                     app:startIconContentDescription="@string/full_name_label"
-                    app:startIconDrawable="@drawable/ic_person">
+                    app:startIconDrawable="@drawable/ic_person"
+                    app:startIconTint="@color/auth_input_icon_tint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/fullNameEditText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:autofillHints="name"
-                        android:textColor="@color/black"
+                        android:textColor="@color/auth_input_text"
                         android:inputType="textPersonName|textCapWords"
                         android:maxLines="1"
                         android:textSize="15sp" />
@@ -198,10 +199,11 @@
                     android:hint="@string/email_label"
                     app:boxBackgroundMode="outline"
                     app:expandedHintEnabled="false"
-                    app:placeholderTextColor="#a6a6a6"
+                    app:placeholderTextColor="@color/auth_input_hint"
                     app:placeholderText="@string/email_placeholder"
                     app:startIconContentDescription="@string/email_address"
-                    app:startIconDrawable="@drawable/ic_email">
+                    app:startIconDrawable="@drawable/ic_email"
+                    app:startIconTint="@color/auth_input_icon_tint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/emailEditText"
@@ -209,7 +211,7 @@
                         android:layout_height="wrap_content"
                         android:autofillHints="emailAddress"
                         android:inputType="textEmailAddress"
-                        android:textColor="@color/black"
+                        android:textColor="@color/auth_input_text"
                         android:maxLines="1"
                         android:textSize="15sp" />
 
@@ -227,10 +229,11 @@
                     app:boxBackgroundMode="outline"
                     app:endIconMode="password_toggle"
                     app:expandedHintEnabled="false"
-                    app:placeholderTextColor="#a6a6a6"
+                    app:placeholderTextColor="@color/auth_input_hint"
                     app:placeholderText="@string/password_create_placeholder"
                     app:startIconContentDescription="@string/password"
-                    app:startIconDrawable="@drawable/ic_lock">
+                    app:startIconDrawable="@drawable/ic_lock"
+                    app:startIconTint="@color/auth_input_icon_tint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/passwordEditText"
@@ -238,7 +241,7 @@
                         android:layout_height="wrap_content"
                         android:autofillHints="newPassword"
                         android:inputType="textPassword"
-                        android:textColor="@color/black"
+                        android:textColor="@color/auth_input_text"
                         android:maxLines="1"
                         android:textSize="15sp" />
 
@@ -323,10 +326,11 @@
                     app:boxBackgroundMode="outline"
                     app:endIconMode="password_toggle"
                     app:expandedHintEnabled="false"
-                    app:placeholderTextColor="#a6a6a6"
+                    app:placeholderTextColor="@color/auth_input_hint"
                     app:placeholderText="@string/confirm_password_placeholder"
                     app:startIconContentDescription="@string/confirm_password_label"
-                    app:startIconDrawable="@drawable/ic_lock">
+                    app:startIconDrawable="@drawable/ic_lock"
+                    app:startIconTint="@color/auth_input_icon_tint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/confirmPasswordEditText"
@@ -334,7 +338,7 @@
                         android:layout_height="wrap_content"
                         android:autofillHints="newPassword"
                         android:inputType="textPassword"
-                        android:textColor="@color/black"
+                        android:textColor="@color/auth_input_text"
                         android:maxLines="1"
                         android:textSize="15sp" />
 
@@ -355,7 +359,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="@dimen/auth_checkbox_text_spacing"
-                        android:buttonTint="@color/colorPrimary"
+                        android:buttonTint="@color/auth_link_accent"
                         android:minWidth="0dp"
                         android:minHeight="0dp"
                         android:paddingStart="0dp"
@@ -383,6 +387,7 @@
                     android:layout_marginTop="@dimen/auth_button_spacing"
                     android:text="@string/action_sign_up"
                     android:textAllCaps="false"
+                    android:textColor="@color/auth_primary_btn_text"
                     android:textSize="16sp"
                     app:iconTint="@color/white"
                     app:icon="@drawable/ic_arrow_forward"
@@ -439,6 +444,7 @@
                         android:layout_height="@dimen/auth_button_height"
                         android:layout_marginEnd="@dimen/auth_social_button_spacing"
                         android:layout_weight="1"
+                        android:background="@drawable/bg_auth_social_button"
                         android:text="@string/google"
                         android:textAllCaps="false"
                         android:textColor="@color/colorTextPrimary"
@@ -446,7 +452,8 @@
                         app:icon="@drawable/ic_google"
                         app:iconGravity="textStart"
                         app:iconPadding="10dp"
-                        app:iconTint="@null" />
+                        app:iconTint="@null"
+                        app:strokeColor="@color/auth_social_btn_border" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/appleButton"
@@ -454,6 +461,7 @@
                         android:layout_width="0dp"
                         android:layout_height="@dimen/auth_button_height"
                         android:layout_weight="1"
+                        android:background="@drawable/bg_auth_social_button"
                         android:text="@string/apple"
                         android:textAllCaps="false"
                         android:textColor="@color/colorTextPrimary"
@@ -461,7 +469,8 @@
                         app:icon="@drawable/ic_apple"
                         app:iconGravity="textStart"
                         app:iconPadding="10dp"
-                        app:iconTint="@null" />
+                        app:iconTint="@null"
+                        app:strokeColor="@color/auth_social_btn_border" />
 
                 </LinearLayout>
 
@@ -493,7 +502,7 @@
                         android:focusable="true"
                         android:padding="@dimen/auth_click_padding"
                         android:text="@string/link_log_in"
-                        android:textColor="@color/colorPrimary"
+                        android:textColor="@color/auth_link_accent"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 

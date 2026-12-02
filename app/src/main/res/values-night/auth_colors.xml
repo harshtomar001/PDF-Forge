@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="auth_sheet_bg">@color/color_surface</color>
+    <color name="auth_social_btn_bg">@color/color_surface_variant</color>
+    <color name="auth_social_btn_border">@color/color_border</color>
+    <color name="auth_input_text">@color/color_text_primary</color>
+    <color name="auth_input_hint">@color/color_text_secondary</color>
+    <color name="auth_link_accent">#82B1FF</color>
+    <color name="auth_input_icon_tint">#82B1FF</color>
+    <color name="auth_primary_btn_text">#FFFFFF</color>
+</resources>

@@ -12,5 +12,7 @@
     <color name="fp_field_stroke">#111111</color>
     <color name="fp_link_blue">#0B3FE0</color>
     <color name="fp_screen_bg">#FFFFFF</color>
+    <color name="fp_text_primary">#0F172A</color>
+    <color name="fp_icon_tint">#0B4FB8</color>
     <color name="fp_ripple">#33FFFFFF</color>
 </resources>

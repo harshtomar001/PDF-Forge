@@ -79,6 +79,20 @@ public class HomeFragment extends Fragment {
 
     private  homeActionListener listener;
 
+    @Override
+    public void onAttach(@NonNull android.content.Context context) {
+        super.onAttach(context);
+        if (context instanceof homeActionListener) {
+            listener = (homeActionListener) context;
+        }
+    }
+
+    @Override
+    public void onDetach() {
+        super.onDetach();
+        listener = null;
+    }
+
     public void setOnHomeActionListener(homeActionListener listener){
 
         this.listener =  listener;

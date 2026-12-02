@@ -15,8 +15,10 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
@@ -95,8 +97,33 @@ public class SignupFragment extends Fragment {
 
         auth = FirebaseAuth.getInstance();
 
-        binding.backButton.setOnClickListener(v ->
-                Navigation.findNavController(v).navigateUp());
+        final int baseHeroTop = binding.heroSection.getPaddingTop();
+        final int baseBottomPad = binding.signupScrollView.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            binding.heroSection.setPadding(
+                    binding.heroSection.getPaddingLeft(),
+                    baseHeroTop + bars.top,
+                    binding.heroSection.getPaddingRight(),
+                    binding.heroSection.getPaddingBottom()
+            );
+            binding.signupScrollView.setPadding(
+                    binding.signupScrollView.getPaddingLeft(),
+                    binding.signupScrollView.getPaddingTop(),
+                    binding.signupScrollView.getPaddingRight(),
+                    baseBottomPad + bars.bottom
+            );
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(view);
+
+        binding.backButton.setOnClickListener(v -> {
+            if (getParentFragmentManager().getBackStackEntryCount() > 0) {
+                getParentFragmentManager().popBackStack();
+            } else {
+                requireActivity().getOnBackPressedDispatcher().onBackPressed();
+            }
+        });
 
 
         InputFilter.LengthFilter passwordLengthFilter =
@@ -311,7 +338,7 @@ public class SignupFragment extends Fragment {
         String privacyPolicy = getString(R.string.privacy_policy);
 
         SpannableString spannable = new SpannableString(fullText);
-        int linkColor = ContextCompat.getColor(requireContext(), R.color.colorPrimary);
+        int linkColor = ContextCompat.getColor(requireContext(), R.color.auth_link_accent);
 
         applyClickableSpan(spannable, fullText, termsOfService, linkColor, () -> {
             // TODO: open Terms of Service screen / URL
