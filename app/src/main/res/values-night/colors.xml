@@ -143,11 +143,12 @@
     <color name="rate_star_unselected">#5F6368</color>
     <color name="settings_screen_background">@color/color_background</color>
     <color name="settings_card_surface">@color/color_surface</color>
-    <color name="settings_icon_bg">@color/color_surface_variant</color>
+    <color name="settings_icon_bg">@color/color_blue_surface</color>
     <color name="settings_text_primary">@color/color_text_primary</color>
     <color name="settings_text_secondary">@color/color_text_secondary</color>
     <color name="settings_divider">@color/color_divider</color>
     <color name="settings_section_title">@color/color_nav_selected</color>
+    <color name="settings_error">@color/color_error</color>
     <color name="blue_color">@color/color_primary</color>
 
     <!-- Legacy Compatibility Aliases -->
@@ -176,6 +177,17 @@
     <color name="on_surface">@color/color_text_primary</color>
     <color name="rate_text_primary">@color/color_text_primary</color>
     <color name="storage_text_primary">@color/color_text_primary</color>
+
+    <color name="colorBackground">@color/color_background</color>
+    <color name="colorSurface">@color/color_surface</color>
+    <color name="colorSurfaceAlt">@color/color_surface_variant</color>
+    <color name="colorDivider">@color/color_divider</color>
+    <color name="colorSuccess">@color/color_success</color>
+    <color name="colorSuccessBg">@color/color_success_container</color>
+    <color name="colorError">@color/color_error</color>
+    <color name="colorErrorBg">@color/color_error_container</color>
+    <color name="colorPrimaryLight">@color/color_primary_container</color>
+    <color name="colorPrimaryVariant">@color/color_primary_container</color>
 
     <color name="text_secondary">@color/color_text_secondary</color>
     <color name="text_secondary_1">@color/color_text_secondary</color>
@@ -206,7 +218,7 @@
     <color name="darkBlue">@color/color_primary</color>
     <color name="rate_disabled_button">#243B6B</color>
     <color name="rate_primary">@color/color_primary</color>
-    <color name="settings_blue">@color/color_primary</color>
+    <color name="settings_blue">@color/color_secondary</color>
     <color name="settings_switch_off_thumb">@color/color_switch_thumb_off</color>
     <color name="settings_switch_off_track">@color/color_switch_track_off</color>
     <color name="settings_blue_light">@color/color_primary_container</color>
@@ -300,4 +312,61 @@
     <color name="office_preview_stage_end">#1E2F54</color>
     <color name="office_preview_thumb_bg">#1F2737</color>
     <color name="office_preview_thumb_border">#2E3A4E</color>
+
+    <!-- Extract Images & Convert Images Theme Tokens (Black Charcoal + Subtle Blue) -->
+    <color name="media_tool_bg">#0B0F17</color>
+    <color name="media_tool_surface">#121824</color>
+    <color name="media_tool_surface_elevated">#182030</color>
+    <color name="media_tool_surface_alt">#1F2A3F</color>
+    <color name="media_tool_border">#232E42</color>
+    <color name="media_tool_border_subtle">#1D2638</color>
+    <color name="media_tool_text_primary">#F5F7FA</color>
+    <color name="media_tool_text_secondary">#8A96AC</color>
+    <color name="media_tool_text_muted">#5E6B85</color>
+    <color name="media_tool_blue">#2F6BFF</color>
+    <color name="media_tool_blue_soft">#5B8DFF</color>
+    <color name="media_tool_blue_pill_bg">#18243E</color>
+    <color name="media_tool_blue_pill_border">#293D66</color>
+    <color name="media_tool_blue_icon_bg">#1F4CE0</color>
+    <color name="media_tool_hero_start">#15223D</color>
+    <color name="media_tool_hero_end">#0F1522</color>
+    <color name="media_tool_hero_border">#243352</color>
+    <color name="media_tool_success_start">#102422</color>
+    <color name="media_tool_success_end">#101724</color>
+    <color name="media_tool_success_border">#1E3A36</color>
+    <color name="media_tool_success_badge_bg">#193D33</color>
+    <color name="media_tool_success_icon">#2DD483</color>
+    <color name="media_tool_cta_disabled_bg">#161E2E</color>
+    <color name="media_tool_cta_disabled_text">#5E6B85</color>
+    <color name="media_tool_danger_bg">#25161E</color>
+    <color name="media_tool_danger_border">#4A2230</color>
+    <color name="media_tool_danger_icon">#F87171</color>
+    <color name="media_tool_step_badge_bg">#1B2A4A</color>
+    <color name="media_tool_step_badge_text">#6B9BFF</color>
+    <color name="media_tool_slider_inactive">#222B3C</color>
+
+    <!-- AppStorageActivity Dark Charcoal Overrides -->
+    <color name="storage_background">#0E1218</color>
+    <color name="storage_surface">#161C26</color>
+    <color name="storage_purple_900">#4A2FA8</color>
+    <color name="storage_purple_700">#C4B5FD</color>
+    <color name="storage_purple_600">#7C5CE0</color>
+    <color name="storage_purple_500">#8B6FE8</color>
+    <color name="storage_purple_400">#9E85EE</color>
+    <color name="storage_purple_100">#28203D</color>
+    <color name="storage_purple_50">#1B1F2E</color>
+    <color name="storage_blue_700">#93C5FD</color>
+    <color name="storage_blue_500">#60A5FA</color>
+    <color name="storage_blue_100">#1D2C44</color>
+    <color name="storage_blue_50">#151E2E</color>
+    <color name="storage_green_700">#4ADE80</color>
+    <color name="storage_green_500">#34D399</color>
+    <color name="storage_green_100">#162E24</color>
+    <color name="storage_orange_700">#FBBF24</color>
+    <color name="storage_orange_500">#F59E0B</color>
+    <color name="storage_orange_100">#2E2314</color>
+    <color name="storage_red_700">#FCA5A5</color>
+    <color name="storage_red_500">#F87171</color>
+    <color name="storage_red_100">#341B20</color>
+    <color name="notification_unread_bg">#1B293D</color>
 </resources>

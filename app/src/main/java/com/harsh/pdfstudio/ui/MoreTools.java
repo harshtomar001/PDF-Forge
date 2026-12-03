@@ -40,7 +40,7 @@ public class MoreTools extends FontBaseActivity {
         list.add( new CardItem(R.drawable.compress_pdf,"Compress PDF","Reduce PDF file size", CompressPDF.class));
         list.add( new CardItem(R.drawable.edit_pdf,"Edit PDF","Edit PDF Pages", EditPDF.class));
         list.add( new CardItem(R.drawable.rotate_pdf,"Rotate PDF" ,"Rotate PDF Pages",RotatePDF.class));
-        list.add( new CardItem(R.drawable.pdf_to_image,"PDF to Images","Convert PDF  to Images",EditPDF.class));
+        list.add( new CardItem(R.drawable.pdf_to_image,"PDF to Images","Convert PDF  to Images", ImgFromPDF.class));
         list.add(new CardItem(R.drawable.split_pdf,"Split PDF","Split PDF into multiples files", SplitPDF.class));
         list.add(new CardItem(R.drawable.reverse_pdf_icon,"Reverse PDF","Reverse the order of pages of the PDF",ReversePDF.class));
         list.add(new CardItem(R.drawable.ppt_to_pdf_icon,"PPT to PDF","Convert the  PPTX to  PDF",Pptx_To_Pdf.class));
@@ -113,18 +113,24 @@ public class MoreTools extends FontBaseActivity {
                                 Uri uri = result.getData().getData();
                                 if (uri == null) return;
 
+                                try {
+                                    getContentResolver().takePersistableUriPermission(
+                                            uri,
+                                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                    );
+                                } catch (SecurityException ignored) {
+                                }
 
-                                getContentResolver().takePersistableUriPermission(
-                                        uri,
-                                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                );
+                                String mime = getContentResolver().getType(uri);
+                                boolean isPdf = "application/pdf".equals(mime)
+                                        || (mime == null && uri.toString().toLowerCase().contains(".pdf"));
 
-                                String mime=getContentResolver().getType(uri);
-
-                                if ("application/pdf".equals(mime)){
+                                if (isPdf){
 
                                     Intent intent = new Intent(this, PdfViewerActivity.class);
                                     intent.putExtra("pdf_uri", uri);
+                                    intent.putExtra("mode", "view");
+                                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                                     startActivity(intent);
 
 
@@ -132,6 +138,7 @@ public class MoreTools extends FontBaseActivity {
                                 else{
                                     Intent intent = new Intent(this, DocxViewerActivity.class);
                                     intent.putExtra("file_uri", uri);
+                                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                                     startActivity(intent);
 
                                 }

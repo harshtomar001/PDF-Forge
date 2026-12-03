@@ -31,12 +31,11 @@ public class History extends FontBaseActivity {
 
 
         MaterialToolbar toolbar1=findViewById(R.id.toolbar_home_page);
-
-//        LinearLayout clearAll=findViewById(R.id.clearAll);
-
-        toolbar1.setNavigationOnClickListener(v -> {
-            finish();
-        });
+        toolbar1.setNavigationIcon(R.drawable.ic_arrow_back);
+        toolbar1.setNavigationIconTint(
+                androidx.core.content.ContextCompat.getColor(this, R.color.history_toolbar_icon)
+        );
+        toolbar1.setNavigationOnClickListener(v -> finish());
 
         noRecentFilesImg=findViewById(R.id.no_recentFileImg);
 
@@ -44,9 +43,9 @@ public class History extends FontBaseActivity {
 
         RecyclerView recyclerView=findViewById(R.id.recycler_view_recent_files);
 
-        ArrayList<RecentFileItem> list=getRecentFiles(this);
+        this.list = getRecentFiles(this);
 
-        HistoryAdapter adapter=new HistoryAdapter(list,this);
+        HistoryAdapter adapter=new HistoryAdapter(this.list,this);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
@@ -55,6 +54,25 @@ public class History extends FontBaseActivity {
         adapter.setOnRemoveFile(() -> {
             isListEmpty();
         });
+
+        View historyMenu = findViewById(R.id.historyMenu);
+        if (historyMenu != null) {
+            historyMenu.setOnClickListener(v -> {
+                android.widget.PopupMenu popupMenu = new android.widget.PopupMenu(this, v);
+                popupMenu.getMenu().add(0, 1, 0, "Clear all history");
+                popupMenu.setOnMenuItemClickListener(item -> {
+                    if (item.getItemId() == 1) {
+                        getSharedPreferences("files", MODE_PRIVATE).edit().remove("recent_files").apply();
+                        if (this.list != null) this.list.clear();
+                        adapter.notifyDataSetChanged();
+                        isListEmpty();
+                        return true;
+                    }
+                    return false;
+                });
+                popupMenu.show();
+            });
+        }
 
 //        clearAll.setOnClickListener(v ->{
 //            SharedPreferences prefs=getSharedPreferences("files",MODE_PRIVATE);
@@ -80,10 +98,13 @@ public class History extends FontBaseActivity {
 
         if(json!=null) {
 
-             list=gson.fromJson(json,type);
+             this.list=gson.fromJson(json,type);
+             if (this.list == null) {
+                 this.list = new ArrayList<>();
+             }
 
            isListEmpty();
-            return list;
+            return this.list;
         }
 
         noRecentFilesImg.setVisibility(View.VISIBLE);
@@ -95,7 +116,7 @@ public class History extends FontBaseActivity {
 
     public void isListEmpty(){
 
-        if ( list.size()==0){
+        if (list == null || list.isEmpty()){
             noRecentFilesImg.setVisibility(View.VISIBLE);
             recentLayout.setVisibility(View.GONE);
         }

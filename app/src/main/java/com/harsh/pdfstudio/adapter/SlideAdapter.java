@@ -41,8 +41,12 @@ public class SlideAdapter extends RecyclerView.Adapter<SlideAdapter.SlideViewHol
 
         int item=images.get(position);
 
-        listener.onItemClick(item);
         holder.imageView.setImageResource(item);
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onItemClick(item);
+            }
+        });
 
     }
 

@@ -80,17 +80,18 @@ public class GenerateBitmapFromPDF {
             return  pair.first.floatValue() / pair.second.floatValue() ;
 
         }
-        else if(item.getSource() == PageItem.Source.PDF){
-
-            PdfRenderer.Page page = pdfRenderer.openPage(item.getPdfPageIndex());
-
-            float width = page.getWidth();
-            float height = page.getHeight();
-
-            if(width == 0 || height == 0 ) return  -1f;
-
-            return width / height ;
-
+        else if (item.getSource() == PageItem.Source.PDF) {
+            if (pdfRenderer == null) {
+                return -1f;
+            }
+            synchronized (pdfLock) {
+                try (PdfRenderer.Page page = pdfRenderer.openPage(item.getPdfPageIndex())) {
+                    float width = page.getWidth();
+                    float height = page.getHeight();
+                    if (width == 0 || height == 0) return -1f;
+                    return width / height;
+                }
+            }
         }
 
 

@@ -29,8 +29,13 @@
 
         <ImageView
             android:id="@+id/back_arrow_eraser"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="9dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/back"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_back_arrow"
             app:tint="@color/color_text_primary" />
 
@@ -95,22 +100,28 @@
         app:layout_constraintTop_toBottomOf="@id/topDivider">
 
         <ImageButton
-            android:layout_height="@dimen/margin_30dp"
-            android:layout_width="@dimen/margin_30dp"
+            android:id="@+id/btnEraserUndo"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="9dp"
+            android:scaleType="centerInside"
+            android:contentDescription="Undo erase stroke"
             android:src="@drawable/undo_icon"
-            android:tint="@color/color_text_primary"
-            android:background="@drawable/radius_12_dp"
-
+            app:tint="@color/color_text_primary"
+            android:background="?attr/selectableItemBackgroundBorderless"
             />
 
         <ImageButton
-            android:layout_height="@dimen/margin_30dp"
-            android:layout_width="@dimen/margin_30dp"
+            android:id="@+id/btnEraserRedo"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="9dp"
+            android:scaleType="centerInside"
+            android:contentDescription="Redo erase stroke"
             android:src="@drawable/redo_icon"
-            android:tint="@color/color_text_primary"
-            android:background="@drawable/radius_12_dp"
+            app:tint="@color/color_text_primary"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:layout_marginStart="@dimen/margin_12dp"
-
             />
 
 
@@ -185,8 +196,8 @@
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/eraserColorSelector"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginTop="6dp"
         app:cardCornerRadius="8dp"
         app:strokeWidth="1dp"
@@ -203,6 +214,7 @@
             android:layout_gravity="center"
             android:clickable="true"
             android:focusable="true"
+            android:contentDescription="Select eraser color"
             android:background="@color/white" />
 
     </com.google.android.material.card.MaterialCardView>

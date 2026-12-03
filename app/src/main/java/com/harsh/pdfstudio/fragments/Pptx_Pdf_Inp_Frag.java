@@ -197,9 +197,7 @@ public class Pptx_Pdf_Inp_Frag extends Fragment {
 
         if (homeBtn != null) {
             homeBtn.setOnClickListener(v -> {
-                Intent homeIntent = new Intent(requireContext(), com.harsh.pdfstudio.ui.MainActivity.class);
-                homeIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(homeIntent);
+                startActivity(com.harsh.pdfstudio.ui.MainActivity.createOpenHomeIntent(requireContext()));
                 requireActivity().finish();
             });
         }
@@ -237,36 +235,37 @@ public class Pptx_Pdf_Inp_Frag extends Fragment {
 
 
         remove_noInternet.setOnClickListener(v -> {
+            mainHandler.removeCallbacksAndMessages(null);
+            retryButton.setVisibility(View.VISIBLE);
+            progressBar.setVisibility(View.GONE);
+            progressBarText.setVisibility(View.GONE);
             no_internetLayout.setVisibility(View.GONE);
         });
 
         retryButton.setOnClickListener(v -> {
 
-                progressBar.setVisibility(View.VISIBLE);
-                progressBarText.setVisibility(View.VISIBLE);
-                retryButton.setVisibility(View.GONE);
+            progressBar.setVisibility(View.VISIBLE);
+            progressBarText.setVisibility(View.VISIBLE);
+            retryButton.setVisibility(View.GONE);
 
+            mainHandler.removeCallbacksAndMessages(null);
             mainHandler.postDelayed(() -> {
                 if (!isAdded() || isRemoving() || getView() == null) return;
-                boolean result =internetAvailable.hasActiveInternet(requireContext());
+                boolean result = internetAvailable.hasActiveInternet(requireContext());
 
-                if(result){
+                retryButton.setVisibility(View.VISIBLE);
+                progressBar.setVisibility(View.GONE);
+                progressBarText.setVisibility(View.GONE);
+
+                if (result) {
                     no_internetLayout.setVisibility(View.GONE);
                     if (!list.isEmpty() && listener != null) {
                         FileItem item = list.get(0);
                         list.clear();
                         listener.convertToPdf(item.getUri(), item.getName());
                     }
-
                 }
-                else{
-                    retryButton.setVisibility(View.VISIBLE);
-                    progressBar.setVisibility(View.GONE);
-                    progressBarText.setVisibility(View.GONE);
-
-                }
-
-            },1500);
+            }, 1500);
 
         });
 
@@ -309,6 +308,9 @@ public class Pptx_Pdf_Inp_Frag extends Fragment {
 
     protected void updateUI(String type){
         boolean isDoc = "doc".equals(type);
+        if (convertToPDF != null) {
+            convertToPDF.setAlpha(list.isEmpty() ? 0.5f : 1f);
+        }
         if (list.size()==0){
 
             ppt_preview_card.setVisibility(View.GONE);

@@ -21,38 +21,43 @@ public class ConversionFailed extends Fragment {
     TextView errorTitle;
     TextView errorMessage;
 
-    public ConversionFailed(){
+    public ConversionFailed() {
         super(R.layout.conversion_failed);
     }
 
-    public ConversionFailed(String document_name){
+    public ConversionFailed(String document_name) {
         super(R.layout.conversion_failed);
-        this.for_=document_name;
-
+        Bundle args = new Bundle();
+        args.putString("for_mode", document_name);
+        setArguments(args);
     }
+
     @Override
-    public  void onViewCreated(View view, Bundle savedInstanceBundle){
+    public void onViewCreated(View view, Bundle savedInstanceBundle) {
 
-        super.onViewCreated(view,savedInstanceBundle);
+        super.onViewCreated(view, savedInstanceBundle);
 
-        returnHome=view.findViewById(R.id.returnHomeBtn);
-        back_to_prev_Frag=view.findViewById(R.id.chooseAnotherFileBtn);
-        errorImage=view.findViewById(R.id.errorImage);
-        errorTitle=view.findViewById(R.id.errorTitle);
-        errorMessage=view.findViewById(R.id.errorMessage);
+        returnHome = view.findViewById(R.id.returnHomeBtn);
+        back_to_prev_Frag = view.findViewById(R.id.chooseAnotherFileBtn);
+        errorImage = view.findViewById(R.id.errorImage);
+        errorTitle = view.findViewById(R.id.errorTitle);
+        errorMessage = view.findViewById(R.id.errorMessage);
 
-        if (for_.equals("for_pdf_operation")){
+        Bundle args = getArguments();
+        if (args != null && args.containsKey("for_mode")) {
+            String mode = args.getString("for_mode");
+            if (mode != null) for_ = mode;
+        }
+
+        if ("for_pdf_operation".equals(for_)) {
             errorTitle.setVisibility(View.GONE);
             errorMessage.setVisibility(View.GONE);
             errorImage.setImageResource(R.drawable.invalid_operation_pdf);
         }
 
-
         returnHome.setOnClickListener(v -> {
-
-            Intent intent=new Intent(requireActivity(), MainActivity.class);
-            requireActivity().startActivity(intent);
-
+            requireActivity().startActivity(MainActivity.createOpenHomeIntent(requireActivity()));
+            requireActivity().finish();
         });
 
 

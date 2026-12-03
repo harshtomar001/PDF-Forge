@@ -59,20 +59,27 @@
         <!-- More Menu -->
         <ImageView
             android:id="@+id/moreBtn"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_more_options"
             android:src="@drawable/three_dot_vertical"
             app:tint="@color/color_icon_secondary"
             app:layout_constraintEnd_toStartOf="@id/checkBtn"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
-            android:layout_marginEnd="6dp"/>
+            android:layout_marginEnd="4dp"/>
 
         <!-- Selected Checkbox -->
         <CheckBox
             android:id="@+id/checkBtn"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
             android:buttonTint="@color/pink_split_pdf"
 
             app:layout_constraintEnd_toEndOf="parent"

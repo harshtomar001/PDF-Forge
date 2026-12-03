@@ -55,6 +55,7 @@ public class AuthActivity extends FontBaseActivity
     // --- LoginFragment.loginActionListener ---
     @Override
     public void onGoogleClicked() {
+        android.widget.Toast.makeText(this, "Google Sign-In is not configured yet", android.widget.Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -90,6 +91,7 @@ public class AuthActivity extends FontBaseActivity
 
     @Override
     public void onAppleClicked() {
+        android.widget.Toast.makeText(this, "Apple Sign-In is not configured yet", android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void showSignup() {

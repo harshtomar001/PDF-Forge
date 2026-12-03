@@ -117,13 +117,22 @@ public class Compress_pdf_Out_Frag extends Fragment {
         if (bun != null) {
 
             pdfUri = bun.getParcelable("uri");
-            originalSize = Integer.valueOf(bun.getString("original_size"));
-            quality=Integer.parseInt(bun.getString("compressionLevel"));
-            updateUi();
+            originalSize = parseLongOrDefault(bun.getString("original_size"), -1L);
+            quality = parseIntOrDefault(bun.getString("compressionLevel"), 1);
+            if (pdfUri != null) {
+                updateUi();
+            }
 
         }
+        View backArrow = view.findViewById(R.id.back_arrow_cmp_pdf);
+        if (backArrow != null) {
+            backArrow.setOnClickListener(v -> requireActivity().getSupportFragmentManager().popBackStack());
+        }
         downloadPdf.setOnClickListener(v -> {
-
+            if (list.isEmpty()) return;
+            android.content.Context appCtx = requireContext().getApplicationContext();
+            FileItem item = list.get(0);
+            downloadPdf.setEnabled(false);
             handler.post(downloadingRunnable);
 
             loading.bringToFront();
@@ -132,16 +141,17 @@ public class Compress_pdf_Out_Frag extends Fragment {
 
             executorService.execute(() -> {
 
-                SaveFile.savePDF(requireContext(),
-                        list.get(0).getUri(),
-                        list.get(0).getName(),
-                        list.get(0).getPageCount(),
-                        Byte_MB.convertByte(list.get(0).getFileSize()));
+                SaveFile.savePDF(appCtx,
+                        item.getUri(),
+                        item.getName(),
+                        item.getPageCount(),
+                        Byte_MB.convertByte(item.getFileSize()));
 
                 handler.post(() -> {
+                   if (!isAdded()) return;
+                   handler.removeCallbacks(downloadingRunnable);
+                   downloadPdf.setEnabled(true);
                    loading.setVisibility(View.GONE);
-
-
                 });
             });
 
@@ -149,11 +159,15 @@ public class Compress_pdf_Out_Frag extends Fragment {
 
 
         sharePDF.setOnClickListener(v -> {
-
-            Intent intent= ShareFiles.sharePDF();
-            intent.putExtra(Intent.EXTRA_STREAM, pdfUri);
-            startActivity(Intent.createChooser(intent, "Share PDF"));
-
+            if (pdfUri == null) return;
+            try {
+                Intent intent = ShareFiles.sharePDF();
+                intent.putExtra(Intent.EXTRA_STREAM, pdfUri);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(intent, "Share PDF"));
+            } catch (Exception e) {
+                android.widget.Toast.makeText(requireContext(), "No app available to share PDF", android.widget.Toast.LENGTH_SHORT).show();
+            }
         });
 
         cmp_anotherPDF.setOnClickListener(v -> {
@@ -213,7 +227,9 @@ public class Compress_pdf_Out_Frag extends Fragment {
 
         list.add(new FileItem(name,pdfUri,cmp_size,pdf_pages));
 
-        int percent = Math.round(((float) difference / originalSize) * 100);
+        int percent = originalSize > 0
+                ? Math.max(0, Math.round(((float) difference / originalSize) * 100))
+                : 0;
 
         boolean noReduction=false;
 
@@ -288,19 +304,47 @@ public class Compress_pdf_Out_Frag extends Fragment {
 
         // getting the first page of pdf for the preview
 
+        android.content.Context appCtx = requireContext().getApplicationContext();
         executorService.execute(() -> {
 
-            Bitmap bitmap= GetFirstPage.getFirstPageBitmap(requireContext(),pdfUri);
-
-
+            Bitmap bitmap = GetFirstPage.getFirstPageBitmap(appCtx, pdfUri);
 
             handler.post(() -> {
+                if (!isAdded() || pdfImage == null) return;
                 pdfImage.setImageBitmap(bitmap);
             });
 
         });
 
+    }
 
+    private long parseLongOrDefault(String value, long fallback) {
+        if (value == null) return fallback;
+        try {
+            return Long.parseLong(value.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
 
+    private int parseIntOrDefault(String value, int fallback) {
+        if (value == null) return fallback;
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        handler.removeCallbacksAndMessages(null);
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        executorService.shutdownNow();
+        super.onDestroy();
     }
 }

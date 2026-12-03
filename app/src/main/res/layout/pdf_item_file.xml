@@ -278,7 +278,7 @@
         <LinearLayout
             android:id="@+id/pdfActions"
 
-            android:layout_width="92dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
 
             android:gravity="center"
@@ -293,8 +293,11 @@
 
             <ImageView
                 android:id="@+id/viewPDF"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:padding="1dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_view_pdf"
                 android:src="@drawable/view_icon"
                 android:clickable="true"
                 android:focusable="true"
@@ -305,9 +308,12 @@
 
             <ImageView
                 android:id="@+id/deletePDF"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:padding="1dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_delete_pdf"
                 android:src="@drawable/delete_icon"
                 android:clickable="true"
                 android:focusable="true"

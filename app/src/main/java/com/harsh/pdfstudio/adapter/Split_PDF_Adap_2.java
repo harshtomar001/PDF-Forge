@@ -64,47 +64,41 @@ public class Split_PDF_Adap_2 extends RecyclerView.Adapter<Split_PDF_Adap_2.View
         holder.metaData.setText(String.format("Page %d   •  %s",item.getPageCount(), Byte_MB.convertByte(item.getFileSize())));
 
         holder.itemView.setOnClickListener(v -> {
-
-            listener.pdfPreviewClick(item.getUri());
-
+            int pos = holder.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION || pos >= list.size()) return;
+            if (listener != null) {
+                listener.pdfPreviewClick(list.get(pos).getUri());
+            }
         });
 
         holder.moreBtn.setOnClickListener(v -> {
-
-            int pos=holder.getAdapterPosition();
-
-            listener.moreOptionClick(item.getUri(),pos,v);
-
+            int pos = holder.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION || pos >= list.size()) return;
+            if (listener != null) {
+                listener.moreOptionClick(list.get(pos).getUri(), pos, v);
+            }
         });
 
         holder.selectBtn.setOnClickListener(v -> {
-
-            int pos = holder.getAdapterPosition();
-            if (pos == RecyclerView.NO_POSITION) return;
+            int pos = holder.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION || pos >= list.size()) return;
 
             Uri uri = list.get(pos).getUri();
-
             boolean isChecked;
 
             if (uriSet.contains(uri)) {
-                Log.d("already contains",uri+"");
-                uriSet.remove(uri);   // unselect
+                uriSet.remove(uri);
                 holder.selectBtn.setChecked(false);
-                isChecked=false;
-            }
-            else {
-                uriSet.add(uri);      // select again
+                isChecked = false;
+            } else {
+                uriSet.add(uri);
                 holder.selectBtn.setChecked(true);
-                isChecked=true;
-                Log.d("not contains",uri+"");
+                isChecked = true;
             }
 
-//            Log.d("isChecked",isChecked+"");
-            listener.checkBoxClick(uri,isChecked);
-
-
-
-
+            if (listener != null) {
+                listener.checkBoxClick(uri, isChecked);
+            }
         });
 
     }
@@ -119,21 +113,25 @@ public class Split_PDF_Adap_2 extends RecyclerView.Adapter<Split_PDF_Adap_2.View
         fill_Uri_To_Set(list);
     }
 
-    public void  remove_singleton_item(int posInList){
-        list.remove(posInList);
+    public void remove_singleton_item(int posInList) {
+        if (posInList < 0 || posInList >= list.size()) return;
+        FileItem removed = list.remove(posInList);
+        uriSet.remove(removed.getUri());
         notifyItemRemoved(posInList);
-        notifyItemChanged(posInList,list);
+        notifyItemRangeChanged(posInList, list.size() - posInList);
     }
 
-    public  void fill_Uri_To_Set(ArrayList<FileItem> list){
-
-        for (FileItem item:list){
+    public void fill_Uri_To_Set(ArrayList<FileItem> list) {
+        uriSet.clear();
+        for (FileItem item : list) {
             uriSet.add(item.getUri());
         }
-
         notifyDataSetChanged();
+    }
 
-
+    public void unselectAll() {
+        uriSet.clear();
+        notifyDataSetChanged();
     }
 
 

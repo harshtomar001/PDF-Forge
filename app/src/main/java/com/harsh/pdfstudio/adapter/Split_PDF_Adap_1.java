@@ -29,6 +29,8 @@ public class Split_PDF_Adap_1 extends RecyclerView.Adapter<Split_PDF_Adap_1.View
         private final GenerateBitmapFromPDF renderBitmap=new GenerateBitmapFromPDF();
 
          private final LruCache<Integer, Bitmap> bitmapCache;
+         private final ExecutorService executors = Executors.newSingleThreadExecutor();
+         private final Handler handler = new Handler(Looper.getMainLooper());
 
 
 
@@ -66,11 +68,8 @@ public class Split_PDF_Adap_1 extends RecyclerView.Adapter<Split_PDF_Adap_1.View
 
         public void onBindViewHolder(ViewHolder holder,int position){
 
-            holder.pageNo.setText(pages.get(position)+"");
+            holder.pageNo.setText(String.valueOf(pages.get(position)));
 
-
-            ExecutorService executors= Executors.newSingleThreadExecutor();
-            Handler handler=new Handler(Looper.getMainLooper());
             int pageNumber = pages.get(position);
             int pageIndex = pageNumber - 1;
 
@@ -82,26 +81,33 @@ public class Split_PDF_Adap_1 extends RecyclerView.Adapter<Split_PDF_Adap_1.View
                 return;
             }
 
-            holder.pdfPage.setImageBitmap(null); // now wrong image flash file scrolling and till loading the actual bitmap
+            holder.pdfPage.setImageBitmap(null);
             holder.progressBar.setVisibility(View.VISIBLE);
             holder.progressBar.bringToFront();
 
             executors.execute(() -> {
 
-                Bitmap imgBitmap = renderBitmap.renderPage(pageIndex, pdfRenderer);
+                Bitmap imgBitmap;
+                try {
+                    imgBitmap = renderBitmap.renderPage(pageIndex, pdfRenderer);
+                } catch (Exception e) {
+                    imgBitmap = null;
+                }
 
-                bitmapCache.put(pageIndex, imgBitmap);
+                if (imgBitmap != null) {
+                    bitmapCache.put(pageIndex, imgBitmap);
+                }
 
+                final Bitmap finalBitmap = imgBitmap;
                 handler.post(() -> {
+                    int pos = holder.getBindingAdapterPosition();
+                    if (pos == RecyclerView.NO_POSITION || pos >= pages.size()) return;
 
-                    if (holder.getAdapterPosition() == RecyclerView.NO_POSITION) return;
-
-                    int currentPageNumber = pages.get(holder.getAdapterPosition());
-
-                    int currentPageIndex = currentPageNumber - 1;
-
+                    int currentPageIndex = pages.get(pos) - 1;
                     if (currentPageIndex == pageIndex) {
-                        holder.pdfPage.setImageBitmap(imgBitmap);
+                        if (finalBitmap != null) {
+                            holder.pdfPage.setImageBitmap(finalBitmap);
+                        }
                         holder.progressBar.setVisibility(View.GONE);
                     }
                 });
@@ -122,6 +128,10 @@ public class Split_PDF_Adap_1 extends RecyclerView.Adapter<Split_PDF_Adap_1.View
 
         public int getItemCount(){
             return pages.size();
+        }
+
+        public void shutdown() {
+            executors.shutdownNow();
         }
 
 

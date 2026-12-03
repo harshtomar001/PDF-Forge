@@ -36,16 +36,39 @@ public class CreatePDF extends FontBaseActivity implements PdfNavigationListener
         // Scoped to this Activity — same instance every Fragment will fetch
         viewModel = new ViewModelProvider(this).get(CreatePdfViewModel.class);
 
-        createPDF_inp_frag = new CreatePDF_Inp_Frag();
-
         if (savedInstanceState == null) {
+            createPDF_inp_frag = new CreatePDF_Inp_Frag();
             getSupportFragmentManager()
                     .beginTransaction()
                     .replace(R.id.Fragment_container, createPDF_inp_frag)
                     .commit();
+        } else {
+            Fragment existing = getSupportFragmentManager().findFragmentById(R.id.Fragment_container);
+            if (existing instanceof CreatePDF_Inp_Frag) {
+                createPDF_inp_frag = (CreatePDF_Inp_Frag) existing;
+            }
         }
 
-        setupCreatePdfFragment(createPDF_inp_frag);
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentAttached(
+                            @androidx.annotation.NonNull androidx.fragment.app.FragmentManager fm,
+                            @androidx.annotation.NonNull Fragment f,
+                            @androidx.annotation.NonNull android.content.Context context
+                    ) {
+                        if (f instanceof CreatePDF_Inp_Frag) {
+                            createPDF_inp_frag = (CreatePDF_Inp_Frag) f;
+                            setupCreatePdfFragment(createPDF_inp_frag);
+                        }
+                    }
+                },
+                false
+        );
+
+        if (createPDF_inp_frag != null) {
+            setupCreatePdfFragment(createPDF_inp_frag);
+        }
         observeViewModel();
     }
 

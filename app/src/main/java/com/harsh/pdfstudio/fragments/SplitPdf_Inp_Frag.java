@@ -1,19 +1,13 @@
 package com.harsh.pdfstudio.fragments;
 
 import static android.app.Activity.RESULT_OK;
-import android.content.Context;
 import android.content.Intent;
-import android.graphics.Rect;
 import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.View;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -35,6 +29,7 @@ import com.harsh.pdfstudio.adapter.Split_PDF_Adap_1;
 import com.harsh.pdfstudio.model.FileItem;
 import com.harsh.pdfstudio.ui.PdfViewerActivity;
 import com.harsh.pdfstudio.utils.Byte_MB;
+import com.harsh.pdfstudio.utils.FloatingRangeInputHelper;
 import com.harsh.pdfstudio.utils.PDF_Picker;
 import com.vertlix.utils.pdf.Page_Count;
 
@@ -50,6 +45,8 @@ public class SplitPdf_Inp_Frag extends Fragment {
 
     ArrayList<Integer> pdfPages=new ArrayList<>();
     ArrayList<Integer> previewPages=new ArrayList<>();
+    private ParcelFileDescriptor activePfd;
+    private PdfRenderer activePdfRenderer;
 
     ///
 
@@ -77,11 +74,10 @@ public class SplitPdf_Inp_Frag extends Fragment {
     TextView selectMorePage;
     LinearLayout pageRangeLayout;
     LinearLayout quickLayout;
-    private  int keyBoardHeight;
-    FrameLayout floatingframeLayout;
-    EditText floatingEditText;
     EditText fromPageEditBox;
     EditText toPageEditBox;
+    FloatingRangeInputHelper floatingRangeHelper;
+    boolean isSyncingRangeSlider = false;
     View no_pdf_selected;
     RangeSlider rangeSlider;
     TextView rangeText;
@@ -90,8 +86,6 @@ public class SplitPdf_Inp_Frag extends Fragment {
     Split_PDF_Adap_1 adapter;
 
     RecyclerView pdf_page_preview_recyclerView;
-
-    int[] activeTextBox=new int[]{-1};
 
     List<FileItem> list=new ArrayList<>();
 
@@ -210,51 +204,21 @@ public class SplitPdf_Inp_Frag extends Fragment {
 
 
          // for the edit text inputs
-        floatingEditText=view.findViewById(R.id.floatingEditTextBox);
-        floatingframeLayout=view.findViewById(R.id.floatingEditBoxFrameLayout);
         fromPageEditBox=view.findViewById(R.id.fromPageEt);
         toPageEditBox=view.findViewById(R.id.toPageEt);
         ConstraintLayout root=view.findViewById(R.id.parent_layout_split_pdf);
 
-        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-
-            Rect rect = new Rect();
-            root.getWindowVisibleDisplayFrame(rect);
-            int screenHeight = root.getRootView().getHeight();
-            keyBoardHeight = screenHeight - rect.bottom;
-
-
-            if (keyBoardHeight>screenHeight*0.15){
-                floatingframeLayout.setTranslationY(-keyBoardHeight);
-                floatingframeLayout.setVisibility(View.VISIBLE);
-            }
-            else{
-                floatingframeLayout.setVisibility(View.GONE);
-            }
-
-        });
-
-        fromPageEditBox.setOnFocusChangeListener((v,hasFocus) -> {
-
-            if (hasFocus){
-                floatingEditText.setText("");
-                moveTypingToFloatingEditTextBox(fromPageEditBox);
-
-            }
-
-
-        });
-
-        toPageEditBox.setOnFocusChangeListener( (v,hasFocus) -> {
-
-        if (hasFocus){
-            floatingEditText.setText("");
-            moveTypingToFloatingEditTextBox(toPageEditBox);
-
-        }
-
-
-        });
+        floatingRangeHelper = FloatingRangeInputHelper.attach(
+                root,
+                view.findViewById(R.id.floatingEditBoxFrameLayout),
+                view.findViewById(R.id.floatingEditTextBox),
+                view.findViewById(R.id.floating_split_range_label),
+                view.findViewById(R.id.floating_split_range_done),
+                fromPageEditBox,
+                toPageEditBox,
+                () -> list.isEmpty() ? 0 : list.get(0).getPageCount(),
+                this::onRangeTextUpdated
+        );
 
 
         // rangeSlider
@@ -265,6 +229,7 @@ public class SplitPdf_Inp_Frag extends Fragment {
         rangeSlider.setLabelFormatter(value -> String.valueOf(Math.round(value)));
 
         rangeSlider.addOnChangeListener((slider,value,fromUser) -> {
+            if (isSyncingRangeSlider) return;
             List<Float> values = slider.getValues();
             if (values.size() < 2 || list.isEmpty()) {
                 return;
@@ -273,12 +238,14 @@ public class SplitPdf_Inp_Frag extends Fragment {
             int startPage = Math.round(values.get(0));
             int endPage = Math.round(values.get(1));
 
-            rangeText.setText(startPage + " – "+endPage+ " of "+list.get(0).getPageCount());
-
-            fromPageEditBox.setText(startPage+"");
-            toPageEditBox.setText(endPage+"");
-
-
+            isSyncingRangeSlider = true;
+            try {
+                rangeText.setText(startPage + " – "+endPage+ " of "+list.get(0).getPageCount());
+                fromPageEditBox.setText(String.valueOf(startPage));
+                toPageEditBox.setText(String.valueOf(endPage));
+            } finally {
+                isSyncingRangeSlider = false;
+            }
         });
 
 
@@ -294,29 +261,44 @@ public class SplitPdf_Inp_Frag extends Fragment {
         //
 
         splitPDFBtn.setOnClickListener(v -> {
+            if (list.isEmpty() || listener == null) {
+                Toast.makeText(requireContext(), "Please select a PDF first", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
-
-            if (btnSelected_for_SplitPDF[0]==0) {
-
-                int fromPage=Integer.parseInt(fromPageEditBox.getText().toString());
-                int toPage= Integer.parseInt(toPageEditBox.getText().toString());
-
-                if (fromPage==1 && toPage==list.get(0).getPageCount()){
-                    Toast.makeText(requireContext(),"Selected range includes all pages.",Toast.LENGTH_LONG).show();
+            if (btnSelected_for_SplitPDF[0] == 0) {
+                String fromText = fromPageEditBox.getText() != null ? fromPageEditBox.getText().toString().trim() : "";
+                String toText = toPageEditBox.getText() != null ? toPageEditBox.getText().toString().trim() : "";
+                if (fromText.isEmpty() || toText.isEmpty()) {
+                    Toast.makeText(requireContext(), "Enter valid page numbers", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                int fromPage;
+                int toPage;
+                try {
+                    fromPage = Integer.parseInt(fromText);
+                    toPage = Integer.parseInt(toText);
+                } catch (NumberFormatException e) {
+                    Toast.makeText(requireContext(), "Enter valid page numbers", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
-                listener.onSplitPDFClick(list.get(0).getUri(), fromPage, toPage,list.get(0).getName());
+                int totalPages = list.get(0).getPageCount();
+                if (fromPage < 1 || toPage < 1 || fromPage > totalPages || toPage > totalPages || fromPage > toPage) {
+                    Toast.makeText(requireContext(), "Invalid page range", Toast.LENGTH_SHORT).show();
+                    return;
+                }
 
+                if (fromPage == 1 && toPage == totalPages) {
+                    Toast.makeText(requireContext(), "Selected range includes all pages.", Toast.LENGTH_LONG).show();
+                    return;
+                }
 
+                listener.onSplitPDFClick(list.get(0).getUri(), fromPage, toPage, list.get(0).getName());
 
+            } else if (btnSelected_for_SplitPDF[0] == 1) {
+                listener.onSplitPDFClick(list.get(0).getUri(), Integer.MIN_VALUE, Integer.MIN_VALUE, list.get(0).getName());
             }
-            else if (btnSelected_for_SplitPDF[0]==1) {
-
-                listener.onSplitPDFClick(list.get(0).getUri(),Integer.MIN_VALUE,Integer.MIN_VALUE,null);
-            }
-
-
         });
 
 
@@ -334,8 +316,13 @@ public class SplitPdf_Inp_Frag extends Fragment {
             String pdf_size= Byte_MB.convertByte(list.get(0).getFileSize());
             String pdfPages= list.get(0).getPageCount()+" Pages";
             pdfMetaData.setText(String.format("%s  •  %s",pdf_size,pdfPages));
-            addTextWatcherAndAllToEditBox();
-            toPageEditBox.setText(list.get(0).getPageCount()+"");
+            isSyncingRangeSlider = true;
+            try {
+                fromPageEditBox.setText("1");
+                toPageEditBox.setText(String.valueOf(list.get(0).getPageCount()));
+            } finally {
+                isSyncingRangeSlider = false;
+            }
             hideMainUi(false);
 
             pageCountTxt.setText(String.format(getString(R.string.total_d_pages_will_be_extracted),getTotalPagesFromEditBox()));
@@ -346,23 +333,21 @@ public class SplitPdf_Inp_Frag extends Fragment {
             rangeSlider.setValueTo( (float) list.get(0).getPageCount() );
             rangeSlider.setValues(1f, (float) list.get(0).getPageCount());
 
-            for (int i=1;i<=list.get(0).getPageCount();i++) previewPages.add(i);
+            previewPages.clear();
+            for (int i = 1; i <= list.get(0).getPageCount(); i++) previewPages.add(i);
 
-            try{
-                ParcelFileDescriptor pfd=requireContext()
+            closeRendererResources();
+            try {
+                activePfd = requireContext()
                         .getContentResolver()
-                        .openFileDescriptor(list.get(0).getUri(),"r");
-
-                PdfRenderer pdfRenderer=new PdfRenderer(pfd);
-
-                adapter=new Split_PDF_Adap_1(previewPages,pdfRenderer);
-
-                pdf_page_preview_recyclerView.setAdapter(adapter);
-
-
-            }
-            catch (IOException e){
-                Toast.makeText(requireContext(),"Can't Fetch the PDF Pages",Toast.LENGTH_SHORT).show();
+                        .openFileDescriptor(list.get(0).getUri(), "r");
+                if (activePfd != null) {
+                    activePdfRenderer = new PdfRenderer(activePfd);
+                    adapter = new Split_PDF_Adap_1(previewPages, activePdfRenderer);
+                    pdf_page_preview_recyclerView.setAdapter(adapter);
+                }
+            } catch (IOException e) {
+                Toast.makeText(requireContext(), "Can't Fetch the PDF Pages", Toast.LENGTH_SHORT).show();
             }
 
 
@@ -380,6 +365,9 @@ public class SplitPdf_Inp_Frag extends Fragment {
     private void changeVisibility(boolean extractRangeSelected){
 
         hide_unhideElements(!extractRangeSelected);
+        if (!extractRangeSelected && floatingRangeHelper != null) {
+            floatingRangeHelper.dismiss();
+        }
 
         updateCard(
                 extractPagesRanges,
@@ -471,136 +459,38 @@ public class SplitPdf_Inp_Frag extends Fragment {
                 }
         );
     }
-    private void moveTypingToFloatingEditTextBox(EditText originalEditText) {
-
-
-        ///  marking the editBox through which this floating box called
-
-        if (originalEditText.equals(fromPageEditBox)) activeTextBox[0] = 0;
-        else activeTextBox[0]=1;
-
-
-        floatingEditText.setHint(originalEditText.getText().toString());
-        floatingEditText.requestFocus();
-
-        InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-
-        imm.showSoftInput(floatingEditText, InputMethodManager.SHOW_IMPLICIT);
+    private void onRangeTextUpdated() {
+        if (list.isEmpty()) return;
+        int totalPdfPages = list.get(0).getPageCount();
+        pageCountTxt.setText(String.format(
+                getString(R.string.total_d_pages_will_be_extracted),
+                getTotalPagesFromEditBox()
+        ));
+        if (isSyncingRangeSlider || totalPdfPages <= 1) return;
+        Integer fromPage = tryParseInt(fromPageEditBox.getText() != null ? fromPageEditBox.getText().toString() : "");
+        Integer toPage = tryParseInt(toPageEditBox.getText() != null ? toPageEditBox.getText().toString() : "");
+        if (fromPage != null && toPage != null && fromPage >= 1 && toPage <= totalPdfPages && fromPage <= toPage) {
+            isSyncingRangeSlider = true;
+            try {
+                rangeSlider.setValues((float) fromPage, (float) toPage);
+                rangeText.setText(fromPage + " – " + toPage + " of " + totalPdfPages);
+            } finally {
+                isSyncingRangeSlider = false;
+            }
+        }
     }
-    private void addTextWatcherAndAllToEditBox(){
 
-        int totalPdfPages=list.get(0).getPageCount();
-
-
-
-
-        fromPageEditBox.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void afterTextChanged(Editable s) {
-
-                if (!s.toString().trim().isEmpty()) {
-
-                    int value = Integer.parseInt(s.toString());
-                    int toPageValue=Integer.parseInt(toPageEditBox.getText().toString());
-
-                    if (value < 1) {
-
-                        fromPageEditBox.setText(1+"");
-
-                        fromPageEditBox.setSelection(fromPageEditBox.getText().length());
-
-                    }
-                    else if (value>toPageValue){
-
-                        fromPageEditBox.setText(toPageValue+"");
-
-                        fromPageEditBox.setSelection(fromPageEditBox.getText().length());
-
-                    }
-
-                    pageCountTxt.setText(String.format(getString(R.string.total_d_pages_will_be_extracted),getTotalPagesFromEditBox()));
-                }
-
-
-            }
-
-            @Override
-            public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-
-            }
-
-            @Override
-            public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-
-
-            }
-        });
-
-        toPageEditBox.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void afterTextChanged(Editable s) {
-
-                if (!s.toString().isEmpty()) {
-
-                    int value = Integer.parseInt(s.toString());
-                    int fromPageValue=Integer.parseInt(fromPageEditBox.getText().toString());
-
-                    if (value > totalPdfPages) {
-                        toPageEditBox.setText(totalPdfPages+"");
-                        toPageEditBox.setSelection(toPageEditBox.getText().length());
-                    }
-                    else if (value <fromPageValue ){
-
-                        toPageEditBox.setText(fromPageValue+"");
-                        toPageEditBox.setSelection(toPageEditBox.getText().length());
-                    }
-                }
-
-                pageCountTxt.setText(String.format(getString(R.string.total_d_pages_will_be_extracted),getTotalPagesFromEditBox()));
-
-
-            }
-
-            @Override
-            public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-
-            }
-
-            @Override
-            public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-
-            }
-        });
-
-        floatingEditText.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void afterTextChanged(Editable s) {
-
-                String currentText=floatingEditText.getText().toString().trim();
-
-                if (currentText.isEmpty()) return;
-
-                 if (activeTextBox[0]==0) fromPageEditBox.setText(currentText);
-
-                 else if (activeTextBox[0]==1) toPageEditBox.setText(currentText);
-
-
-            }
-
-            @Override
-            public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-
-            }
-
-            @Override
-            public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-
-            }
-        });
-
-
-
+    private Integer tryParseInt(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return null;
+        try {
+            return Integer.parseInt(trimmed);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
+
     private void hideMainUi(boolean hide){
 
         int visibility = hide ? View.GONE : View.VISIBLE;
@@ -620,13 +510,52 @@ public class SplitPdf_Inp_Frag extends Fragment {
 
 
     }
-    private  int getTotalPagesFromEditBox(){
+    private int getTotalPagesFromEditBox() {
+        String sStr = fromPageEditBox.getText() != null ? fromPageEditBox.getText().toString().trim() : "";
+        String eStr = toPageEditBox.getText() != null ? toPageEditBox.getText().toString().trim() : "";
+        if (sStr.isEmpty() || eStr.isEmpty()) return 0;
+        try {
+            int startingPage = Integer.parseInt(sStr);
+            int endingPage = Integer.parseInt(eStr);
+            return Math.max(0, endingPage - startingPage + 1);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
 
-        int startingPage=Integer.parseInt(fromPageEditBox.getText().toString());
-        int endingPage=Integer.parseInt(toPageEditBox.getText().toString());
+    private void closeRendererResources() {
+        if (adapter != null) {
+            adapter.shutdown();
+        }
+        if (activePdfRenderer != null) {
+            try {
+                activePdfRenderer.close();
+            } catch (Exception ignored) {
+            }
+            activePdfRenderer = null;
+        }
+        if (activePfd != null) {
+            try {
+                activePfd.close();
+            } catch (IOException ignored) {
+            }
+            activePfd = null;
+        }
+    }
 
-        return endingPage-startingPage+1;
+    @Override
+    public void onDestroyView() {
+        if (floatingRangeHelper != null) {
+            floatingRangeHelper.detach();
+            floatingRangeHelper = null;
+        }
+        super.onDestroyView();
+    }
 
+    @Override
+    public void onDestroy() {
+        closeRendererResources();
+        super.onDestroy();
     }
 
 

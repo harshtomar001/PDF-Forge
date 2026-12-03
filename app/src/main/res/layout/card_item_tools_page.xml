@@ -5,6 +5,9 @@
     android:layout_height="150dp"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:padding="@dimen/margin_50dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
     app:cardCornerRadius="12dp"
     android:layout_gravity="center_horizontal"
     app:cardElevation="8dp"
@@ -25,6 +28,7 @@
             android:layout_height="@dimen/margin_50dp"
             android:id="@+id/image_card_item"
             android:layout_gravity="center_horizontal"
+            android:contentDescription="@null"
             android:src="@drawable/image_to_pdf"
             />
 

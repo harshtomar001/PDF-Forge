@@ -693,7 +693,7 @@
     <string name="content_desc_success_icon">Success</string>
     <string name="content_desc_info_icon">Info</string>
     <string name="content_desc_warning_icon">Warning</string>
-    <string name="d_images_extracted_from_s">%d images extracted from %s</string>
+    <string name="d_images_extracted_from_s">%1$d images extracted from %2$s</string>
 
     <string name="subscription_title">Subscription</string>
     <string name="section_your_current_plan">YOUR CURRENT PLAN</string>
@@ -883,7 +883,11 @@
     <string name="office_format_docx_pdf">Word (.docx) → PDF</string>
     <string name="office_trust_footer">Fast conversion · High quality · Requires internet</string>
     <string name="cd_remove_image">Remove image</string>
+    <string name="cd_image_preview">Image preview</string>
+    <string name="cd_more_options">More options</string>
     <string name="cd_remove_selected_file">Remove selected file</string>
+    <string name="cd_view_pdf">View PDF</string>
+    <string name="cd_delete_pdf">Delete PDF</string>
     <string name="preparing_previews">Preparing previews…</string>
     <string name="clear_all">Clear All</string>
     <string name="rotate_angle_btn_default">Rotate · 0°</string>

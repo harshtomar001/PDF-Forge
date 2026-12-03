@@ -65,26 +65,34 @@ public class PdfViewerActivity extends FontBaseActivity {
             loadingBarLayout.bringToFront();
 
             progressText.setText("Downloading File...");
+            android.content.Context appCtx = getApplicationContext();
             executorService.execute(() -> {
 
-
-                SaveFile.savePDF(this,
+                SaveFile.savePDF(
+                        appCtx,
                         pdfUri,
-                        GetFileName.getFileName(this,pdfUri),
-                        Page_Count.getPdfPageCount(this,pdfUri),
-                        Byte_MB.convertByte(File_Size.getFileSize(this,pdfUri)));
+                        GetFileName.getFileName(appCtx, pdfUri),
+                        Page_Count.getPdfPageCount(appCtx, pdfUri),
+                        Byte_MB.convertByte(File_Size.getFileSize(appCtx, pdfUri))
+                );
 
                 handler.post(() -> {
-
+                    if (isFinishing() || isDestroyed()) return;
                     loadingBarLayout.setVisibility(View.GONE);
-
+                    Toast.makeText(this, "PDF saved to Downloads", Toast.LENGTH_SHORT).show();
                 });
 
             });
 
-
         });
 
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        executorService.shutdownNow();
+        super.onDestroy();
     }
 }
 

@@ -762,28 +762,79 @@
         android:visibility="gone"
         android:layout_gravity="bottom"
         android:elevation="@dimen/margin_60dp"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:paddingHorizontal="12dp"
+        android:paddingBottom="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        >
+        app:layout_constraintEnd_toEndOf="parent">
 
-        <EditText
-            android:id="@+id/floatingEditTextBox"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="@dimen/margin_50dp"
-            android:inputType="number"
-            android:cursorVisible="true"
-            android:textCursorDrawable="@color/color_text_primary"
-            android:hapticFeedbackEnabled="true"
-            android:textColorHint="@color/grey"
-            android:textStyle="bold"
-            android:textAlignment="center"
-            android:textColor="@color/color_text_primary"
-            android:padding="12dp"
-            android:elevation="10dp"
-            android:background="@color/color_error_container" />
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/color_surface_elevated"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="8dp"
+            app:strokeColor="@color/pink_split_pdf"
+            app:strokeWidth="1.5dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <TextView
+                    android:id="@+id/floating_split_range_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_split_chip_pill"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp"
+                    android:text="FROM"
+                    android:textColor="@color/pink_split_pdf"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/floatingEditTextBox"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="10dp"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:inputType="number"
+                    android:maxLines="1"
+                    android:cursorVisible="true"
+                    android:gravity="center"
+                    android:hint="1"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:hapticFeedbackEnabled="true"
+                    android:textColorHint="@color/color_text_secondary"
+                    android:textStyle="bold"
+                    android:textColor="@color/color_text_primary"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:id="@+id/floating_split_range_done"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_split_choose_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackgroundBorderless"
+                    android:gravity="center"
+                    android:minWidth="64dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="Done"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
     </FrameLayout>
 

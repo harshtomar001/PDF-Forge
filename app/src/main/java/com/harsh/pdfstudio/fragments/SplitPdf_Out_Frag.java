@@ -1,5 +1,6 @@
 package com.harsh.pdfstudio.fragments;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -87,6 +88,7 @@ public class SplitPdf_Out_Frag extends Fragment {
 
     Toolbar toolbar;
     ImageView backArrow;
+    MaterialButton backHomeBtn;
 
 
 
@@ -121,6 +123,7 @@ public class SplitPdf_Out_Frag extends Fragment {
             mul_pdfs_btns_layout = view.findViewById(R.id.layout_btns_mul_split_pdfs);
             download_all_mul_pdfs = view.findViewById(R.id.downloadPdfBtn_mul_split);
             share_all_mul_pdfs = view.findViewById(R.id.sharePdfBtn_mul_split);
+            backHomeBtn = view.findViewById(R.id.backHomeBtn);
 
 
         Bundle bundle=getArguments();
@@ -144,34 +147,59 @@ public class SplitPdf_Out_Frag extends Fragment {
                 SharingViewModel_sp_pdf viewModel = new ViewModelProvider(requireActivity()).get(SharingViewModel_sp_pdf.class);
 
                 viewModel.getFileList().observe(getViewLifecycleOwner(), files -> {
-                    list_of_multiple_pdfs=files;
+                    if (files == null) return;
+                    list_of_multiple_pdfs = files;
+                    finalUri.clear();
                     fillUriset();
                     adapter.updateList(files);
-
+                    updateMultipleSummary();
                 });
 
-
-
+                View.OnClickListener toggleAllClick = v -> {
+                    boolean selectAll = v == selectAllBtn ? selectAllBtn.isChecked() : !selectAllBtn.isChecked();
+                    selectAllBtn.setChecked(selectAll);
+                    finalUri.clear();
+                    if (selectAll) {
+                        fillUriset();
+                        adapter.fill_Uri_To_Set(list_of_multiple_pdfs);
+                    } else {
+                        adapter.unselectAll();
+                    }
+                };
+                selectAllBtn.setOnClickListener(toggleAllClick);
+                selectAllText.setOnClickListener(toggleAllClick);
             }
 
             else {
 
-                singleton_Pdf_Uri=bundle.getParcelable("Singleton_pdfUri");
+                singleton_Pdf_Uri = bundle.getParcelable("Singleton_pdfUri");
 
-                int  from_page = Integer.parseInt(bundle.getString("fromPage"));
+                int from_page = parseIntOrDefault(bundle.getString("fromPage"), 1);
+                int to_page = parseIntOrDefault(bundle.getString("toPage"), 1);
 
-                int  to_page = Integer.parseInt(bundle.getString("toPage"));
+                String original_pdf_name = bundle.getString("originalPdfName");
+                totalGeneratedFiles.setText("1 file generated");
 
-                String original_pdf_name=bundle.getString("originalPdfName");
-
-                load_data_singleton_pdf(singleton_Pdf_Uri,from_page,to_page,original_pdf_name);
-
-
-
-
+                load_data_singleton_pdf(singleton_Pdf_Uri, from_page, to_page, original_pdf_name);
             }
 
         }
+
+        if (backHomeBtn != null) {
+            backHomeBtn.setOnClickListener(v -> {
+                startActivity(com.harsh.pdfstudio.ui.MainActivity.createOpenHomeIntent(requireContext()));
+                requireActivity().finish();
+            });
+        }
+
+        singleton_pdf_card.setOnClickListener(v -> {
+            if (singleton_Pdf_Uri == null) return;
+            Intent intent = new Intent(requireContext(), PdfViewerActivity.class);
+            intent.putExtra("pdf_uri", singleton_Pdf_Uri);
+            intent.putExtra("mode", "preview");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(intent);
+        });
 
         backArrow=view.findViewById(R.id.back_arrow_split_pdf);
         com.harsh.pdfstudio.utils.WindowInsetsHelper.applyEdgeToEdgeWithBottomPadding(
@@ -182,9 +210,7 @@ public class SplitPdf_Out_Frag extends Fragment {
         );
 
         backArrow.setOnClickListener(v -> {
-
-            requireActivity().finish();
-
+            requireActivity().getSupportFragmentManager().popBackStack();
         });
 
         // download and share btn for singleton pdf
@@ -214,55 +240,72 @@ public class SplitPdf_Out_Frag extends Fragment {
         });
 
         sharePDF.setOnClickListener(v -> {
-
-            Intent intent= ShareFiles.sharePDF();
-            intent.putExtra(Intent.EXTRA_STREAM, singleton_Pdf_Uri);
-
-            startActivity(Intent.createChooser(intent, "Share PDF"));
-
+            if (singleton_Pdf_Uri == null) {
+                Toast.makeText(requireContext(), "No split PDF available", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                Intent intent = ShareFiles.sharePDF();
+                intent.putExtra(Intent.EXTRA_STREAM, singleton_Pdf_Uri);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(intent, "Share PDF"));
+            } catch (Exception e) {
+                Toast.makeText(requireContext(), "No app available to share PDF", Toast.LENGTH_SHORT).show();
+            }
         });
 
         // for multiple pdfs
 
         download_all_mul_pdfs.setOnClickListener(v -> {
-
+            if (finalUri.isEmpty()) {
+                Toast.makeText(requireContext(), "Select at least one PDF", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Context appCtx = requireContext().getApplicationContext();
+            ArrayList<FileItem> selectedSnapshot = new ArrayList<>();
+            for (FileItem item : list_of_multiple_pdfs) {
+                if (finalUri.contains(item.getUri())) {
+                    selectedSnapshot.add(item);
+                }
+            }
+            if (selectedSnapshot.isEmpty()) {
+                Toast.makeText(requireContext(), "Select at least one PDF", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
             executorService.execute(() -> {
-                for (FileItem item:list_of_multiple_pdfs){
-
-
-
-                    SaveFile.savePDF(requireContext(),
+                for (FileItem item : selectedSnapshot) {
+                    SaveFile.savePDF(
+                            appCtx,
                             item.getUri(),
                             item.getName(),
                             item.getPageCount(),
                             Byte_MB.convertByte(item.getFileSize()),
                             false
                     );
-
-
-
                 }
 
                 handler.post(() -> {
-                    Toast.makeText(requireContext(),"PDFs save to Downloads",Toast.LENGTH_LONG)
-                            .show();
+                    if (!isAdded()) return;
+                    Toast.makeText(requireContext(), "PDFs saved to Downloads", Toast.LENGTH_LONG).show();
                 });
             });
-
         });
 
         share_all_mul_pdfs.setOnClickListener(v -> {
-
+            if (finalUri.isEmpty()) {
+                Toast.makeText(requireContext(), "Select at least one PDF", Toast.LENGTH_SHORT).show();
+                return;
+            }
             ArrayList<Uri> uris = new ArrayList<>(finalUri);
-
-
-            Intent intent= com.harsh.pdfstudio.utils.ShareFiles.shareMultiplesPDFs();
-
-            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM,uris);
-
-            startActivity(Intent.createChooser(intent,"Share PDFs"));
-
+            try {
+                Intent intent = com.harsh.pdfstudio.utils.ShareFiles.shareMultiplesPDFs();
+                intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(intent, "Share PDFs"));
+            } catch (Exception e) {
+                Toast.makeText(requireContext(), "No app available to share PDFs", Toast.LENGTH_SHORT).show();
+            }
         });
 
         load_ui_for_multiple_pdfs_for_single_pdfs(areMultiplePDfs);
@@ -359,28 +402,28 @@ public class SplitPdf_Out_Frag extends Fragment {
 
                     int id=item.getItemId();
 
-                    if (id==R.id.downloadPDF){
-
+                    if (id == R.id.downloadPDF) {
+                        android.content.Context appCtx = requireContext().getApplicationContext();
                         executorService.execute(() -> {
-
-                            SaveFile.savePDF(requireContext(),
+                            SaveFile.savePDF(
+                                    appCtx,
                                     uri,
-                                    com.vertlix.utils.file.GetFileName.getFileName(requireContext(),uri),
-                                    Page_Count.getPdfPageCount(requireContext(),uri),
-                                    Byte_MB.convertByte(com.vertlix.utils.file.File_Size.getFileSize(requireContext(),uri))
+                                    com.vertlix.utils.file.GetFileName.getFileName(appCtx, uri),
+                                    Page_Count.getPdfPageCount(appCtx, uri),
+                                    Byte_MB.convertByte(com.vertlix.utils.file.File_Size.getFileSize(appCtx, uri))
                             );
-
-
-
+                            handler.post(() -> {
+                                if (!isAdded()) return;
+                                Toast.makeText(requireContext(), "File saved to Downloads", Toast.LENGTH_SHORT).show();
+                            });
                         });
-
-
-
+                        return true;
                     }
                     else if (id==R.id.sharePDF) {
 
                         Intent intent=ShareFiles.sharePDF();
                         intent.putExtra(Intent.EXTRA_STREAM,uri);
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(Intent.createChooser(intent, "Share PDF"));
                         return true;
 
@@ -389,7 +432,9 @@ public class SplitPdf_Out_Frag extends Fragment {
                     else if (id==R.id.deletePDF) {
 
                         adapter.remove_singleton_item(position);
-                        if (finalUri.contains(uri)) finalUri.remove(uri);
+                        finalUri.remove(uri);
+                        selectAllBtn.setChecked(!list_of_multiple_pdfs.isEmpty() && finalUri.size() == list_of_multiple_pdfs.size());
+                        updateMultipleSummary();
                         return  true;
 
                     }
@@ -438,11 +483,49 @@ public class SplitPdf_Out_Frag extends Fragment {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics());
     }
 
+    private int parseIntOrDefault(String value, int fallback) {
+        if (value == null) return fallback;
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private void updateMultipleSummary() {
+        int count = list_of_multiple_pdfs != null ? list_of_multiple_pdfs.size() : 0;
+        long totalBytes = 0L;
+        if (list_of_multiple_pdfs != null) {
+            for (FileItem item : list_of_multiple_pdfs) {
+                totalBytes += item.getFileSize();
+            }
+        }
+        String label = count == 1 ? "1 file generated" : count + " files generated";
+        totalGeneratedFiles.setText(label);
+        generatedFiles.setText(String.format("%d Generated PDF%s (%s)",
+                count,
+                count == 1 ? "" : "s",
+                Byte_MB.convertByte(totalBytes)));
+        selectAllBtn.setChecked(count > 0 && finalUri.size() == count);
+    }
+
     private  void fillUriset(){
 
         for (FileItem item:list_of_multiple_pdfs){
             finalUri.add(item.getUri());
         }
+    }
+
+    @Override
+    public void onDestroyView() {
+        handler.removeCallbacksAndMessages(null);
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        executorService.shutdownNow();
+        super.onDestroy();
     }
 
 }

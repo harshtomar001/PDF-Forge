@@ -68,6 +68,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_gravity="end|center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:padding="@dimen/margin_10dp"
             android:src="@drawable/three_dot_vertical"
             android:clickable="true"

@@ -137,9 +137,9 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
                     handler.post(() -> {
 
-                        int current = holder.getAdapterPosition();
+                        int current = holder.getBindingAdapterPosition();
 
-                        if (current == RecyclerView.NO_POSITION)
+                        if (current == RecyclerView.NO_POSITION || current >= list.size())
                             return;
 
                         if (list.get(current).getId() == itemId) {
@@ -174,16 +174,20 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
         }
 
         holder.moreOpt.setOnClickListener(v -> {
-
-            listener.moreOptionClick(v);
-
+            int currentPosition = holder.getBindingAdapterPosition();
+            if (currentPosition == RecyclerView.NO_POSITION || currentPosition >= list.size()) {
+                return;
+            }
+            if (listener != null) {
+                listener.moreOptionClick(v, list.get(currentPosition), currentPosition);
+            }
         });
 
         holder.itemView.setOnClickListener(v -> {
 
-            int currentPosition = holder.getAdapterPosition();
+            int currentPosition = holder.getBindingAdapterPosition();
 
-            if (currentPosition == RecyclerView.NO_POSITION)
+            if (currentPosition == RecyclerView.NO_POSITION || currentPosition >= list.size())
                 return;
 
             PageItem item_ = list.get(currentPosition);
@@ -215,7 +219,9 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
             notifyItemChanged(currentPosition);
 
-            listener.pageClick(operation, pageNumber, item_);
+            if (listener != null) {
+                listener.pageClick(operation, pageNumber, item_);
+            }
 
         });
 
@@ -303,10 +309,10 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
         Bitmap cachedbitmap=bitmapModfifiedPagesCache.get(pagePosition);
 
-        if(cachedbitmap!=null){
+        if (cachedbitmap != null) {
 
-                int currentPosition = holder.getAdapterPosition();
-                if (currentPosition == RecyclerView.NO_POSITION) return;
+                int currentPosition = holder.getBindingAdapterPosition();
+                if (currentPosition == RecyclerView.NO_POSITION || currentPosition >= list.size()) return;
 
                 int currentPagePosition = list.get(currentPosition).getPdfPageIndex();
 
@@ -411,10 +417,21 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
         selectedPages.clear();
         selectedPagesMap.clear();
+    }
 
+    public void selectAllPages() {
+        selectedPages.clear();
+        selectedPagesMap.clear();
+        for (PageItem item : list) {
+            item.setIsSelected(true);
+            selectedPages.add(item.getId());
+            selectedPagesMap.put(item.getId(), item);
+        }
+        notifyDataSetChanged();
+    }
 
-
-
+    public List<PageItem> getList() {
+        return list;
     }
 
     public void updatePage(int pageNumber) {
@@ -522,13 +539,10 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
     }
 
     public interface onPDFPageClicks{
-        void moreOptionClick(View anchorView);
+        void moreOptionClick(View anchorView, PageItem item, int position);
         void pageClick(int operation,int selectedPageNo,PageItem item);
 
         void onDoubleTapPage();
-
-
-
     }
 
 }

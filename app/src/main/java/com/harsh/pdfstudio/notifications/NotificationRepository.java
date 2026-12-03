@@ -1,20 +1,21 @@
 package com.harsh.pdfstudio.notifications;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Single source of truth for notification data as far as the UI is concerned.
- *
- * Today this returns an in-memory sample list. Later you can change the body
- * of {@link #getNotifications()} to:
- *   - query a Room DAO,
- *   - read/write a SharedPreferences-backed cache,
- *   - call a repository/ViewModel that hits an API,
- * without touching NotificationActivity or NotificationAdapter at all, since
- * they only depend on List<NotificationItem>.
+ * Single source of truth for notification data and locally persisted read/cleared state.
  */
 public class NotificationRepository {
+
+    private static final String PREFS_NAME = "notifications_prefs";
+    private static final String KEY_READ_IDS = "read_ids";
+    private static final String KEY_CLEARED = "cleared";
 
     public static List<NotificationItem> getNotifications() {
         List<NotificationItem> list = new ArrayList<>();
@@ -80,5 +81,63 @@ public class NotificationRepository {
         ));
 
         return list;
+    }
+
+    public static List<NotificationItem> getNotifications(Context context) {
+        if (context == null) return getNotifications();
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        if (prefs.getBoolean(KEY_CLEARED, false)) {
+            return new ArrayList<>();
+        }
+        Set<String> readIds = prefs.getStringSet(KEY_READ_IDS, null);
+        List<NotificationItem> items = getNotifications();
+        if (readIds != null) {
+            for (NotificationItem item : items) {
+                if (readIds.contains(String.valueOf(item.getId()))) {
+                    item.setRead(true);
+                }
+            }
+        }
+        return items;
+    }
+
+    public static void markRead(Context context, long id) {
+        if (context == null) return;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        Set<String> updated = new HashSet<>();
+        Set<String> existing = prefs.getStringSet(KEY_READ_IDS, null);
+        if (existing != null) updated.addAll(existing);
+        updated.add(String.valueOf(id));
+        prefs.edit().putStringSet(KEY_READ_IDS, updated).apply();
+    }
+
+    public static void markAllRead(Context context, List<NotificationItem> items) {
+        if (context == null) return;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        Set<String> updated = new HashSet<>();
+        Set<String> existing = prefs.getStringSet(KEY_READ_IDS, null);
+        if (existing != null) updated.addAll(existing);
+        if (items != null) {
+            for (NotificationItem item : items) {
+                updated.add(String.valueOf(item.getId()));
+            }
+        }
+        prefs.edit().putStringSet(KEY_READ_IDS, updated).apply();
+    }
+
+    public static void clearAll(Context context) {
+        if (context == null) return;
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_CLEARED, true)
+                .apply();
+    }
+
+    public static int getUnreadCount(Context context) {
+        int count = 0;
+        for (NotificationItem item : getNotifications(context)) {
+            if (!item.isRead()) count++;
+        }
+        return count;
     }
 }

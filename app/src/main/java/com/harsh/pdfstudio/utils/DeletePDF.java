@@ -26,7 +26,7 @@ public class DeletePDF {
 
         ArrayList<RecentFileItem> list=gson.fromJson(json,type);
 
-        if (list != null){
+        if (list != null && i >= 0 && i < list.size()){
             list.remove(i);
             editor.putString("recent_files",gson.toJson(list));
             editor.apply();

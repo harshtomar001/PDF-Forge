@@ -21,6 +21,11 @@ public class ImageViewActivity extends FontBaseActivity {
 
 
                 Uri uri= getIntent().getParcelableExtra("image_uri");
+                if (uri == null) {
+                    android.widget.Toast.makeText(this, "Unable to load image", android.widget.Toast.LENGTH_SHORT).show();
+                    finish();
+                    return;
+                }
 
                 Glide.with(this).load(uri).into(imageView);
 

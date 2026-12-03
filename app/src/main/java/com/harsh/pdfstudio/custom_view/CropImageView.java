@@ -121,18 +121,12 @@ public class CropImageView extends View {
     }
 
     public void setBitmap(Bitmap bitmap) {
-
+        if (bitmap == null) {
+            return;
+        }
         this.bitmap = bitmap;
-        Log.d("Bitmap", "Config = " + bitmap.getConfig());
-        Log.d("Bitmap", "Alpha = " + bitmap.hasAlpha());
-
-        Log.d("Paint", "alpha = " + bitmapPaint.getAlpha());
-        Log.d("Paint", "alpha = " + bitmapPaint.getColorFilter());
-
         calculateBitmapRect();
-
         invalidate();
-
     }
 
     public RectF getCropRect() {
@@ -409,6 +403,7 @@ public class CropImageView extends View {
 
                 break;
             case MotionEvent.ACTION_UP:
+                performClick();
             case MotionEvent.ACTION_CANCEL:
 
                 activeHandle = Handle.NONE;
@@ -419,6 +414,12 @@ public class CropImageView extends View {
 
         return super.onTouchEvent(event);
     }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
+    }
+
     private void moveCropRect(float dx, float dy) {
 
         cropRect.offset(
@@ -426,7 +427,9 @@ public class CropImageView extends View {
                 Math.round(dy)
         );
 
-        listener.isCropChanged(isModified());
+        if (listener != null) {
+            listener.isCropChanged(isModified());
+        }
         // Left boundary
         if (cropRect.left < bitmapRect.left) {
 
@@ -606,6 +609,9 @@ public class CropImageView extends View {
 
     }
     public Rect getBitmapCropRect() {
+        if (bitmap == null || bitmapRect.width() <= 0f || bitmapRect.height() <= 0f) {
+            return new Rect();
+        }
 
         float scaleX = bitmap.getWidth() / bitmapRect.width();
 
@@ -623,8 +629,11 @@ public class CropImageView extends View {
     }
 
     public void resetCrop() {
+        if (bitmapRect.isEmpty()) {
+            return;
+        }
 
-        float margin = 60f;
+        float margin = Math.min(60f, Math.min(bitmapRect.width(), bitmapRect.height()) * 0.2f);
 
         cropRect.set(
                 bitmapRect.left + margin,

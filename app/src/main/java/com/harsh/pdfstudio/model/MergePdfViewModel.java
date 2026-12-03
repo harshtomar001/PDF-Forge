@@ -154,13 +154,7 @@ public class MergePdfViewModel extends ViewModel {
     }
 
     public void clearPdfs() {
-
-        List<MergePdfItem> list = pdfs.getValue();
-
-        list.clear();
-
-        pdfs.setValue(list);
-
+        pdfs.setValue(new ArrayList<>());
     }
 
 

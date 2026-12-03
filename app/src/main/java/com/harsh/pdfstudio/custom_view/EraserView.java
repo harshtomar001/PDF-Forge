@@ -13,7 +13,25 @@ import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class EraserView extends View {
+
+    private static final class EraseStroke {
+        final List<PointF> points = new ArrayList<>();
+        final float size;
+        final int color;
+
+        EraseStroke(float size, int color) {
+            this.size = size;
+            this.color = color;
+        }
+    }
+
+    private final List<EraseStroke> strokeHistory = new ArrayList<>();
+    private final List<EraseStroke> redoHistory = new ArrayList<>();
+    private EraseStroke activeStroke;
 
     private ZoomController zoomController;
     private ScaleGestureDetector scaleDetector;
@@ -60,6 +78,10 @@ public class EraserView extends View {
     private void init() {
 
         zoomController = new ZoomController();
+
+        erasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        erasePaint.setColor(Color.WHITE);
+        erasePaint.setStyle(Paint.Style.FILL);
 
         initGesture();
 
@@ -120,6 +142,9 @@ public class EraserView extends View {
 
                 eraserPath.reset();
                 eraserPath.moveTo(start.x, start.y);
+
+                activeStroke = new EraseStroke(eraserSize, erasePaint.getColor());
+                activeStroke.points.add(new PointF(start.x, start.y));
 
                 // erase a dot immediately so a tap actually erases something
                 eraseAt(start.x, start.y);
@@ -186,12 +211,17 @@ public class EraserView extends View {
 
                 showEraserCursor = true;
 
+                if (activeStroke != null) {
+                    activeStroke.points.add(new PointF(end.x, end.y));
+                }
+
                 // Actually erase this segment.
                 eraseLine(
                         start.x,
                         start.y,
                         end.x,
-                        end.y
+                        end.y,
+                        erasePaint
                 );
 
                 eraserX = end.x;
@@ -250,12 +280,14 @@ public class EraserView extends View {
             case MotionEvent.ACTION_UP:
 
                 // Finish the stroke.
+                commitActiveStroke();
                 eraserPath.reset();
 
                 showEraserCursor = false;
 
                 activePointerId = MotionEvent.INVALID_POINTER_ID;
 
+                performClick();
                 invalidate();
 
                 return true;
@@ -263,6 +295,7 @@ public class EraserView extends View {
 
             case MotionEvent.ACTION_CANCEL:
 
+                commitActiveStroke();
                 eraserPath.reset();
 
                 showEraserCursor = false;
@@ -275,6 +308,19 @@ public class EraserView extends View {
         }
 
         return true;
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
+    }
+
+    private void commitActiveStroke() {
+        if (activeStroke != null && !activeStroke.points.isEmpty()) {
+            strokeHistory.add(activeStroke);
+            redoHistory.clear();
+        }
+        activeStroke = null;
     }
 
     private void drawEraserCursor(Canvas canvas, float cx, float cy, float size) {
@@ -346,59 +392,65 @@ public class EraserView extends View {
     }
 
     private void eraseAt(float pageX, float pageY) {
+        eraseAt(pageX, pageY, eraserSize / 2f, erasePaint);
+    }
 
-        if (eraseCanvas == null) {
+    private void eraseAt(float pageX, float pageY, float radius, Paint paint) {
+        if (eraseCanvas == null || paint == null) {
             return;
         }
-
-        // Eraser size is in page coordinates
-        float radius = eraserSize / 2f;
-
-        eraseCanvas.drawCircle(
-                pageX,
-                pageY,
-                radius,
-                erasePaint
-        );
-
+        eraseCanvas.drawCircle(pageX, pageY, radius, paint);
         invalidate();
     }
 
     public void setPageBitmap(Bitmap bitmap) {
+        if (bitmap == null || bitmap.isRecycled()) {
+            return;
+        }
 
         pageBitmap = bitmap;
+        strokeHistory.clear();
+        redoHistory.clear();
+        activeStroke = null;
 
-        workingBitmap = bitmap.copy(
-                Bitmap.Config.ARGB_8888,
-                true
-        );
-
+        Bitmap copy = bitmap.copy(Bitmap.Config.ARGB_8888, true);
+        if (copy == null) {
+            return;
+        }
+        workingBitmap = copy;
         eraseCanvas = new Canvas(workingBitmap);
 
-        erasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        erasePaint.setColor(Color.WHITE);
-        erasePaint.setStyle(Paint.Style.FILL);
+        if (erasePaint == null) {
+            erasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            erasePaint.setColor(Color.WHITE);
+            erasePaint.setStyle(Paint.Style.FILL);
+        }
 
         invalidate();
     }
 
-    private void eraseLine( float x1, float y1, float x2, float y2 ) {
+    private void eraseLine(float x1, float y1, float x2, float y2, Paint paint) {
+        eraseLine(x1, y1, x2, y2, eraserSize, paint);
+    }
 
-        float distance = (float) Math.hypot( x2 - x1, y2 - y1 );
+    private void eraseLine(float x1, float y1, float x2, float y2, float size, Paint paint) {
 
-        float step = Math.max( 1f, eraserSize * 0.25f );
+        float distance = (float) Math.hypot(x2 - x1, y2 - y1);
 
-        int count = Math.max( 1, (int) Math.ceil(distance / step) );
+        float step = Math.max(1f, size * 0.25f);
 
+        int count = Math.max(1, (int) Math.ceil(distance / step));
+
+        float radius = size / 2f;
         for (int i = 0; i <= count; i++) {
 
             float t = i / (float) count;
 
-            float x = x1 + ( x2 - x1 ) * t;
+            float x = x1 + (x2 - x1) * t;
 
-            float y = y1 + ( y2 - y1 ) * t;
+            float y = y1 + (y2 - y1) * t;
 
-            eraseAt(x, y);
+            eraseAt(x, y, radius, paint);
         }
     }
 
@@ -417,6 +469,9 @@ public class EraserView extends View {
         }
 
         // 1. Stop current eraser stroke
+        strokeHistory.clear();
+        redoHistory.clear();
+        activeStroke = null;
         eraserPath.reset();
 
         // 2. Reset touch state
@@ -462,10 +517,75 @@ public class EraserView extends View {
         invalidate();
     }
 
-    public void  setEraserColor(int color){
+    public boolean undo() {
+        if (strokeHistory.isEmpty() || pageBitmap == null) {
+            return false;
+        }
+        EraseStroke last = strokeHistory.remove(strokeHistory.size() - 1);
+        redoHistory.add(last);
+        replayStrokes();
+        return true;
+    }
 
+    public boolean redo() {
+        if (redoHistory.isEmpty() || pageBitmap == null) {
+            return false;
+        }
+        EraseStroke restored = redoHistory.remove(redoHistory.size() - 1);
+        strokeHistory.add(restored);
+        replayStrokes();
+        return true;
+    }
+
+    private void replayStrokes() {
+        if (pageBitmap == null) {
+            return;
+        }
+        Bitmap fresh = pageBitmap.copy(Bitmap.Config.ARGB_8888, true);
+        if (fresh == null) {
+            return;
+        }
+        Bitmap oldBitmap = workingBitmap;
+        workingBitmap = fresh;
+        eraseCanvas = new Canvas(workingBitmap);
+
+        Paint replayPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        replayPaint.setStyle(Paint.Style.FILL);
+
+        for (EraseStroke stroke : strokeHistory) {
+            replayPaint.setColor(stroke.color);
+            if (stroke.points.isEmpty()) {
+                continue;
+            }
+            PointF prev = stroke.points.get(0);
+            eraseAt(prev.x, prev.y, stroke.size / 2f, replayPaint);
+            for (int i = 1; i < stroke.points.size(); i++) {
+                PointF curr = stroke.points.get(i);
+                eraseLine(prev.x, prev.y, curr.x, curr.y, stroke.size, replayPaint);
+                prev = curr;
+            }
+        }
+
+        if (oldBitmap != null && oldBitmap != pageBitmap && !oldBitmap.isRecycled()) {
+            oldBitmap.recycle();
+        }
+        invalidate();
+    }
+
+    public Bitmap getWorkingBitmap() {
+        return workingBitmap;
+    }
+
+    public boolean hasEdits() {
+        return !strokeHistory.isEmpty();
+    }
+
+    public void setEraserColor(int color) {
+        if (erasePaint == null) {
+            erasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            erasePaint.setStyle(Paint.Style.FILL);
+        }
         erasePaint.setColor(color);
-
     }
 
 }

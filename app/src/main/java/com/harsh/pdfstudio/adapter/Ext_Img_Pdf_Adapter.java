@@ -54,24 +54,26 @@ public class Ext_Img_Pdf_Adapter extends RecyclerView.Adapter<Ext_Img_Pdf_Adapte
         holder.imgSize.setText(Byte_MB.convertByte(item.getSize()));
 
         holder.image.setOnClickListener(v -> {
-
-            Intent intent=new Intent(v.getContext(), ImageViewActivity.class);
-            intent.putExtra("image_uri",item.getUri());
+            int pos = holder.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION || pos >= list.size()) return;
+            Intent intent = new Intent(v.getContext(), ImageViewActivity.class);
+            intent.putExtra("image_uri", list.get(pos).getUri());
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             v.getContext().startActivity(intent);
-
         });
         holder.remove.setOnClickListener(v -> {
 
             int pos=holder.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION || pos >= list.size()) return;
 
-            Long fileSize= File_Size.getFileSize(v.getContext(),list.get(pos).getUri());
+            Long fileSize= list.get(pos).getSize();
             list.remove(pos);
             notifyItemRemoved(pos);
-            notifyItemChanged(pos,list);
+            notifyItemRangeChanged(pos, list.size() - pos);
 
-            listener.onImageRemove(fileSize);
-
-
+            if (listener != null) {
+                listener.onImageRemove(fileSize);
+            }
         });
 
     }
@@ -94,7 +96,7 @@ public class Ext_Img_Pdf_Adapter extends RecyclerView.Adapter<Ext_Img_Pdf_Adapte
     class VH extends RecyclerView.ViewHolder{
 
         ImageView image;
-        ImageView remove;
+        View remove;
         TextView  imgSize;
         TextView imgFormat;
 

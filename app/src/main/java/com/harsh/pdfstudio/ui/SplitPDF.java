@@ -74,68 +74,86 @@ public class SplitPDF extends FontBaseActivity {
         );
 
 
-        SplitPdf_Inp_Frag splitPdfInpFrag=new SplitPdf_Inp_Frag();
-
-        if (bundle==null){
+        SplitPdf_Inp_Frag splitPdfInpFrag = null;
+        if (bundle == null) {
+            splitPdfInpFrag = new SplitPdf_Inp_Frag();
             getSupportFragmentManager()
                     .beginTransaction()
-                    .replace(R.id.Fragment_container,splitPdfInpFrag)
-                    .addToBackStack(null)
+                    .replace(R.id.Fragment_container, splitPdfInpFrag)
                     .commit();
-
-
-
+        } else {
+            androidx.fragment.app.Fragment existing =
+                    getSupportFragmentManager().findFragmentById(R.id.Fragment_container);
+            if (existing instanceof SplitPdf_Inp_Frag) {
+                splitPdfInpFrag = (SplitPdf_Inp_Frag) existing;
+            }
         }
 
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentAttached(
+                            @androidx.annotation.NonNull androidx.fragment.app.FragmentManager fm,
+                            @androidx.annotation.NonNull androidx.fragment.app.Fragment f,
+                            @androidx.annotation.NonNull android.content.Context context
+                    ) {
+                        if (f instanceof SplitPdf_Inp_Frag) {
+                            attachSplitInputListener((SplitPdf_Inp_Frag) f);
+                        }
+                    }
+                },
+                false
+        );
 
-        splitPdfInpFrag.onSplitPDFClick((pdfUri,fromPage,toPage,original_PDF_Name) -> {
+        if (splitPdfInpFrag != null) {
+            attachSplitInputListener(splitPdfInpFrag);
+        }
+    }
 
+    private void attachSplitInputListener(SplitPdf_Inp_Frag splitPdfInpFrag) {
+        splitPdfInpFrag.onSplitPDFClick((pdfUri, fromPage, toPage, original_PDF_Name) -> {
+            multiplePDfs = (fromPage == Integer.MIN_VALUE && toPage == Integer.MIN_VALUE);
+            original_pdf_name = original_PDF_Name;
             frameLayoutProgressBar.setVisibility(View.VISIBLE);
 
             executorService.execute(() -> {
 
                 Uri outputUri;
 
-                if(fromPage==Integer.MIN_VALUE && toPage==Integer.MIN_VALUE){
+                if (multiplePDfs) {
                     outputUri = null;
-
-                    list_Of_Multiple_Pdfs=Spliting_PDF.getIndividualPDFs(this,pdfUri);
-                        multiplePDfs=true;
-
-                }
-                else {
-
-                    outputUri = Spliting_PDF.getSplitPDF(this, pdfUri, fromPage, toPage);
-
-//                    Log.d("outputUri",outputUri+"");
-
-                    original_pdf_name=original_PDF_Name;
-
+                    list_Of_Multiple_Pdfs = Spliting_PDF.getIndividualPDFs(getApplicationContext(), pdfUri);
+                } else {
+                    outputUri = Spliting_PDF.getSplitPDF(getApplicationContext(), pdfUri, fromPage, toPage);
                 }
 
+                final boolean failed = multiplePDfs
+                        ? (list_Of_Multiple_Pdfs == null || list_Of_Multiple_Pdfs.isEmpty())
+                        : (outputUri == null);
 
                 handler.post(() -> {
-
+                    if (isFinishing() || isDestroyed()) return;
                     loader.evaluateJavascript("completeAnim();", null);
 
-                    handler.postDelayed(() ->{
-
+                    handler.postDelayed(() -> {
+                        if (isFinishing() || isDestroyed()) return;
                         frameLayoutProgressBar.setVisibility(View.GONE);
-                        moveOn(outputUri,fromPage,toPage);
-
-                    },1600);
-
+                        if (failed) {
+                            android.widget.Toast.makeText(this, "Failed to split PDF", android.widget.Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        moveOn(outputUri, fromPage, toPage);
+                    }, 1600);
                 });
-
-
-
             });
-
-
-
         });
+    }
 
-
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        executorService.shutdownNow();
+        super.onDestroy();
     }
 
 

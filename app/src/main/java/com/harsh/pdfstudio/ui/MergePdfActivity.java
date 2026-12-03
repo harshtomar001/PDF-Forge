@@ -178,8 +178,11 @@ public class MergePdfActivity extends FontBaseActivity
 
                     @Override
                     public void handleOnBackPressed() {
-
-                        finish();
+                        if (getSupportFragmentManager().getBackStackEntryCount() > 0) {
+                            getSupportFragmentManager().popBackStack();
+                        } else {
+                            finish();
+                        }
                     }
                 }
         );

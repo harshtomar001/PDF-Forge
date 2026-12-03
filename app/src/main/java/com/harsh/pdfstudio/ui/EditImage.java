@@ -33,109 +33,114 @@ public class EditImage extends FontBaseActivity {
 
     ArrayList<Uri> imageUris;
 
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private InputFrag_Edit_Img inputFragment;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
         setContentView(R.layout.edit_img_main);
 
-        InputFrag_Edit_Img inputFragment = new InputFrag_Edit_Img();
-
-
         if (savedInstanceState == null) {
+            inputFragment = new InputFrag_Edit_Img();
             getSupportFragmentManager()
                     .beginTransaction()
                     .replace(R.id.Fragment_container, inputFragment)
-                    .addToBackStack(null)
                     .commit();
+        } else {
+            androidx.fragment.app.Fragment existing =
+                    getSupportFragmentManager().findFragmentById(R.id.Fragment_container);
+            if (existing instanceof InputFrag_Edit_Img) {
+                inputFragment = (InputFrag_Edit_Img) existing;
+            }
+        }
 
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentAttached(
+                            @androidx.annotation.NonNull androidx.fragment.app.FragmentManager fm,
+                            @androidx.annotation.NonNull androidx.fragment.app.Fragment f,
+                            @androidx.annotation.NonNull android.content.Context context
+                    ) {
+                        if (f instanceof InputFrag_Edit_Img) {
+                            attachInputListener((InputFrag_Edit_Img) f);
+                        }
+                    }
+                },
+                false
+        );
 
-        frame_progress = findViewById(R.id.frame_layout_progressBar);  // to show progress  bar
-
+        frame_progress = findViewById(R.id.frame_layout_progressBar);
         progressBar = findViewById(R.id.exportProgress);
         loader_layout = findViewById(R.id.loader_layout);
         progressBartv = findViewById(R.id.extract_progress_text);
         progressBarPageCount = findViewById(R.id.extract_count_text);
 
+        if (inputFragment != null) {
+            attachInputListener(inputFragment);
+        }
+    }
 
-        inputFragment.setOnGenerateImageClick((imageList,outputType, imageQuality) ->{
-
+    private void attachInputListener(InputFrag_Edit_Img fragment) {
+        fragment.setOnGenerateImageClick((imageList, outputType, imageQuality) -> {
 
             showLoader();
-
-            ExecutorService executor = Executors.newSingleThreadExecutor();
-
-            Handler handler = new Handler(Looper.getMainLooper());
+            int totalPages = imageList.size();
+            progressBar.setProgress(0);
+            progressBartv.setText("Converting images...");
+            progressBarPageCount.setText(
+                    String.format(getString(R.string._0_d_pages_processed), totalPages)
+            );
 
             executor.execute(() -> {
 
-                int totalPages = imageList.size();
-
-                progressBartv.setText(R.string.extracting_images);
-
-                progressBarPageCount.setText(
-                        String.format(getString(R.string._0_d_pages_processed), totalPages)
-                );
-
-
                 ImageConversion imageConversion = new ImageConversion();
-
                 AtomicInteger processedPages = new AtomicInteger(0);
 
-
-
                 imageConversion.setOnImageConverted(() -> {
-
                     int page = processedPages.incrementAndGet();
-
-                    int progress = (page * 100) / totalPages;
-
+                    int progress = (page * 100) / Math.max(1, totalPages);
 
                     handler.post(() -> {
-
                         if (isFinishing() || isDestroyed()) return;
-
-
                         progressBar.setProgress(progress);
-
                         progressBarPageCount.setText(
                                 String.format(getString(R.string.d_d_pages_processed), page, totalPages)
                         );
-
                     });
-
                 });
 
                 imageUris = imageConversion.imageConversion(
-                                this,
-                                imageList,
-                                outputType,
-                                imageQuality
-                        );
-
+                        getApplicationContext(),
+                        imageList,
+                        outputType,
+                        imageQuality
+                );
 
                 handler.post(() -> {
-
+                    if (isFinishing() || isDestroyed()) return;
                     hideLoader();
 
-                    if (imageUris == null) {
-
+                    if (imageUris == null || imageUris.isEmpty()) {
                         Toast.makeText(this, "Something went Wrong!", Toast.LENGTH_SHORT).show();
                         return;
-
                     }
 
+                    fragment.markClearOnNextResume();
                     openOutputFragment(imageUris, outputType);
-
                 });
-
             });
-
-
         });
+    }
 
-        }
-
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        executor.shutdownNow();
+        super.onDestroy();
     }
 
 

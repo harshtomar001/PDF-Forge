@@ -206,7 +206,7 @@ public class MergePdfError extends Fragment {
 
         binding.tvProblemFileName.setVisibility(View.GONE);
 
-        if (error.getErrorItem().getName() != null) {
+        if (error.getErrorItem() != null && error.getErrorItem().getName() != null) {
             binding.tvProblemFileName.setVisibility(View.VISIBLE);
             binding.tvProblemFileName.setText(error.getErrorItem().getName());
         }
@@ -224,7 +224,7 @@ public class MergePdfError extends Fragment {
 
         binding.tvProblemFileName.setVisibility(View.GONE);
 
-        if (error.getErrorItem().getName() != null) {
+        if (error.getErrorItem() != null && error.getErrorItem().getName() != null) {
 
             binding.tvProblemFileName.setVisibility(View.VISIBLE);
             binding.tvProblemFileName.setText(error.getErrorItem().getName());
@@ -251,7 +251,7 @@ public class MergePdfError extends Fragment {
                 View.GONE
         );
 
-        if (error.getErrorItem().getName() != null) {
+        if (error.getErrorItem() != null && error.getErrorItem().getName() != null) {
 
             binding.tvProblemFileName.setVisibility(
                     View.VISIBLE

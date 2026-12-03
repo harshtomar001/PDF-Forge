@@ -138,10 +138,14 @@ public class LoginFragment extends Fragment {
 
             // ---------- FIREBASE LOGIN ----------
 
+            binding.loaderLayout.loaderText.setText("Signing in...");
+            binding.loginButton.setEnabled(false);
             showLoader();
 
             auth.signInWithEmailAndPassword(email, password)
                     .addOnCompleteListener(requireActivity(), task -> {
+                        if (!isAdded() || binding == null) return;
+                        binding.loginButton.setEnabled(true);
 
                         if (task.isSuccessful()) {
 
@@ -221,9 +225,10 @@ public class LoginFragment extends Fragment {
         });
 
         binding.appleButton.setOnClickListener(v -> {
-
-            // TODO: trigger Apple sign-in flow
-
+            if (listener != null) {
+                listener.onGoogleClicked();
+            }
+            Toast.makeText(requireContext(), "Apple Sign-In is not configured yet", Toast.LENGTH_SHORT).show();
         });
 
         binding.forgotPassword.setOnClickListener(v -> {

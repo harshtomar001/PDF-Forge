@@ -118,19 +118,19 @@ public class BillingPaymentsActivity extends FontBaseActivity {
 
     private void setUpClickListeners() {
 
-        btnBack.setOnClickListener(v -> onBackPressed());
+        btnBack.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
-        btnHelp.setOnClickListener(v ->
-                Toast.makeText(this, "Open billing help", Toast.LENGTH_SHORT).show());
+        btnHelp.setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Billing Help")
+                .setMessage("Subscriptions and invoices are managed through your Google Play account. Tap \"Manage on Google Play\" to update payment methods or cancel.")
+                .setPositiveButton("OK", null)
+                .show());
 
         btnManage.setOnClickListener(v ->
                 openGooglePlaySubscriptionManagement());
 
-        btnUpgrade.setOnClickListener(v -> {
-            // TODO: point this at your Subscription/Paywall screen, e.g.
-            // startActivity(new android.content.Intent(this, SubscriptionActivity.class));
-            Toast.makeText(this, "Open subscription screen", Toast.LENGTH_SHORT).show();
-        });
+        btnUpgrade.setOnClickListener(v ->
+                startActivity(new android.content.Intent(this, UpgradeActivity.class)));
 
         btnViewAll.setOnClickListener(v ->
                 Toast.makeText(this, "Open full payment history", Toast.LENGTH_SHORT).show());
@@ -191,7 +191,7 @@ public class BillingPaymentsActivity extends FontBaseActivity {
         if (active) {
 
             txtSubscriptionStatus.setText(R.string.status_active);
-            txtSubscriptionStatus.setTextColor(getThemeColor(R.color.colorSuccess));
+            txtSubscriptionStatus.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.colorSuccess));
             txtLastPayment.setText(state.lastPaymentAmount);
             txtLastPaymentDate.setText(state.lastPaymentDate);
             txtNextPayment.setText(state.nextPaymentAmount);

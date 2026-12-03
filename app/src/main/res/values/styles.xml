@@ -152,7 +152,7 @@
         <item name="rippleColor">@color/blue_checkBox</item>
         <item name="android:textSize">13sp</item>
         <item name="chipMinHeight">@dimen/chip_height</item>
-        <item name="ensureMinTouchTargetSize">false</item>
+        <item name="ensureMinTouchTargetSize">true</item>
     </style>
 
     <style name="ToolbarTitleAppearance" parent="TextAppearance.MaterialComponents.Headline6">
@@ -283,6 +283,9 @@
     <style name="SettingsCard" parent="Widget.Material3.CardView.Elevated">
 
         <item name="cardBackgroundColor">@color/settings_card_surface</item>
+        <item name="strokeColor">@color/color_border</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardElevation">0dp</item>
 
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

@@ -1,570 +1,337 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/extract_out_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_background">
+    android:background="@color/media_tool_bg">
 
-
-    <include
+    <!-- Header -->
+    <LinearLayout
         android:id="@+id/title_extract_out_Img"
-        layout="@layout/title_edit_img_page_inp_frag"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintTop_toTopOf="parent">
 
+        <ImageButton
+            android:id="@+id/back_arrow_edit_image"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_media_circle_btn"
+            android:contentDescription="@string/back"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="13dp"
+            android:scaleType="centerInside"
+            app:srcCompat="@drawable/ic_media_chevron_left"
+            app:tint="@color/media_tool_text_primary" />
 
-    <com.google.android.material.card.MaterialCardView
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:text="Images extracted"
+            android:textColor="@color/media_tool_text_primary"
+            android:textSize="21sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Green Success Banner -->
+    <LinearLayout
         android:id="@+id/conversion_mess_card"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="14dp"
-        app:cardCornerRadius="14dp"
-        app:cardElevation="1.5dp"
-        app:cardBackgroundColor="@color/color_success_container"
-        app:strokeWidth="0dp"
-        app:layout_constraintTop_toBottomOf="@id/title_extract_out_Img"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:minHeight="64dp">
-
-            <!-- thin green accent strip -->
-            <View
-                android:layout_width="4dp"
-                android:layout_height="match_parent"
-                android:background="@color/color_success" />
-
-            <ImageView
-                android:id="@+id/imageView16"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:layout_marginStart="12dp"
-                android:contentDescription="@null"
-                android:src="@drawable/green_tick_with_shadow" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="12dp"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="10dp"
-                android:layout_marginEnd="12dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/conversionTv_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Conversion Completed"
-                    android:textColor="@color/color_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/pdf_name_extract_out_pdf"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:text="24 images extracted from sample.pdf"
-                    android:textColor="@color/color_text_secondary"
-                    android:textSize="12.5sp" />
-
-            </LinearLayout>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/description_extractImg"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="12dp"
-        app:cardCornerRadius="14dp"
-        app:cardElevation="2dp"
-        app:cardBackgroundColor="@color/color_surface"
-        app:strokeWidth="0dp"
-        app:layout_constraintTop_toBottomOf="@id/conversion_mess_card"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingStart="14dp"
-            android:paddingEnd="10dp"
-            android:paddingTop="12dp"
-            android:paddingBottom="12dp">
-
-            <ImageView
-                android:id="@+id/imageView17"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:contentDescription="@null"
-                android:src="@drawable/blue_file_icon" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/textView12"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Format"
-                    android:textColor="@color/color_text_secondary"
-                    android:textSize="11.5sp" />
-
-                <TextView
-                    android:id="@+id/format_textView"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="PNG"
-                    android:textColor="@color/color_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-            </LinearLayout>
-
-            <View
-                android:id="@+id/linebreak__"
-                android:layout_width="1dp"
-                android:layout_height="30dp"
-                android:layout_marginStart="12dp"
-                android:layout_marginEnd="10dp"
-                android:background="@color/color_divider" />
-
-            <!-- Share All -->
-            <LinearLayout
-                android:id="@+id/share_All_"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/share_del_ei_out_bg"
-                android:backgroundTint="@color/color_primary_container"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@null"
-                    app:tint="@color/color_primary"
-                    android:src="@drawable/share_icon_updated" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="Share All"
-                    android:textColor="@color/color_primary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Delete All -->
-            <LinearLayout
-                android:id="@+id/delete_all"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1"
-                android:background="@drawable/share_del_ei_out_bg"
-                android:backgroundTint="@color/delete_btn_bg"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/delete_red" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="Delete All"
-                    android:textColor="@color/color_error"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/recycler_card"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="14dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="12dp"
-        app:cardCornerRadius="14dp"
-        app:cardElevation="1dp"
-        app:cardBackgroundColor="@color/color_surface"
-        app:strokeWidth="0dp"
-        app:layout_constraintBottom_toTopOf="@id/back_to_inp_fragment"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_media_success_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/description_extractImg">
+        app:layout_constraintTop_toBottomOf="@id/title_extract_out_Img">
+
+        <FrameLayout
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_media_success_ring">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                app:srcCompat="@drawable/ic_check"
+                app:tint="@color/media_tool_success_icon" />
+        </FrameLayout>
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
             android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/conversionTv_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="10 images extracted"
+                android:textColor="@color/media_tool_text_primary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/pdf_name_extract_out_pdf"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="from sample.pdf"
+                android:textColor="@color/media_tool_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Format / Total Size / Share / Delete Row -->
+    <LinearLayout
+        android:id="@+id/description_extractImg"
+        android:layout_width="0dp"
+        android:layout_height="64dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/conversion_mess_card">
+
+        <!-- Format card -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_media_card"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="4dp"
-                android:text="Extracted Images"
-                android:textColor="@color/color_text_primary"
-                android:textSize="16sp"
+                android:letterSpacing="0.06"
+                android:text="FORMAT"
+                android:textColor="@color/media_tool_text_secondary"
+                android:textSize="10.5sp"
                 android:textStyle="bold" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recyclerView_ext_img"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:clipToPadding="false"
-                android:padding="10dp"
-                tools:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-                tools:spanCount="3" />
-
+            <TextView
+                android:id="@+id/format_textView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="JPG"
+                android:textColor="@color/media_tool_blue_soft"
+                android:textSize="15.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-    </com.google.android.material.card.MaterialCardView>
-
-
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/no_img_extracted"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="10dp"
-        android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/title_extract_out_Img"
-        app:layout_constraintBottom_toTopOf="@id/back_to_inp_fragment"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-
-        <ImageView
-            android:id="@+id/empty_state_illustration"
+        <!-- Total Size card -->
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_marginTop="4dp"
-            android:contentDescription="@null"
-            android:scaleType="fitCenter"
-            android:src="@drawable/no_ext_img"
-            app:layout_constraintHeight_percent="0.70"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
+            android:layout_height="match_parent"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1.15"
+            android:background="@drawable/bg_media_card"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp">
 
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.06"
+                android:text="TOTAL SIZE"
+                android:textColor="@color/media_tool_text_secondary"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/total_size_value_ext"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="0 MB"
+                android:textColor="@color/media_tool_text_primary"
+                android:textSize="15.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Share square button -->
+        <FrameLayout
+            android:id="@+id/share_All_"
+            android:layout_width="56dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_media_action_btn"
+            android:clickable="true"
+            android:contentDescription="@string/shareAll"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                app:srcCompat="@drawable/ic_media_share"
+                app:tint="@color/media_tool_text_primary" />
+        </FrameLayout>
+
+        <!-- Delete square button -->
+        <FrameLayout
+            android:id="@+id/delete_all"
+            android:layout_width="56dp"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_media_danger_btn"
+            android:clickable="true"
+            android:contentDescription="@string/deleteAll"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                app:srcCompat="@drawable/ic_media_trash"
+                app:tint="@color/media_tool_danger_icon" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Section Label -->
+    <TextView
+        android:id="@+id/extracted_section_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="18dp"
+        android:letterSpacing="0.08"
+        android:text="EXTRACTED IMAGES"
+        android:textColor="@color/media_tool_text_secondary"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/description_extractImg" />
+
+    <!-- Extracted Images Grid -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerView_ext_img"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="12dp"
+        android:paddingBottom="12dp"
+        app:layout_constraintBottom_toTopOf="@id/back_to_inp_fragment"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/extracted_section_label"
+        tools:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
+        tools:spanCount="3" />
+
+    <!-- Empty State when all images deleted -->
+    <LinearLayout
+        android:id="@+id/no_img_extracted"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="28dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/back_to_inp_fragment"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/conversion_mess_card">
+
+        <FrameLayout
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/bg_media_step_badge">
+
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                app:srcCompat="@drawable/ic_media_gallery"
+                app:tint="@color/media_tool_blue_soft" />
+        </FrameLayout>
 
         <TextView
-            android:id="@+id/empty_state_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center"
-            android:text="No Images Remaining"
-            android:textColor="@color/color_text_primary"
-            android:textSize="23sp"
-            android:textStyle="bold"
-            app:layout_constraintTop_toBottomOf="@id/empty_state_illustration"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
-
+            android:layout_marginTop="14dp"
+            android:text="No images remaining"
+            android:textColor="@color/media_tool_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/empty_state_description"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="35dp"
             android:layout_marginTop="6dp"
-            android:layout_marginEnd="35dp"
             android:gravity="center"
-            android:lineSpacingExtra="2dp"
-            android:text="All extracted images have been&#10;removed from this list."
-            android:textColor="@color/color_text_secondary"
-            android:textSize="14sp"
-            app:layout_constraintTop_toBottomOf="@id/empty_state_title"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
+            android:text="All extracted images have been removed from this list."
+            android:textColor="@color/media_tool_text_secondary"
+            android:textSize="13.5sp" />
+    </LinearLayout>
 
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/empty_info_card"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="0dp"
-            android:layout_marginTop="18dp"
-            android:layout_marginEnd="0dp"
-            app:cardBackgroundColor="@color/color_surface_variant"
-            app:cardCornerRadius="15dp"
-            app:cardElevation="1dp"
-            app:strokeColor="@color/color_border"
-            app:strokeWidth="1dp"
-            app:layout_constraintTop_toBottomOf="@id/empty_state_description"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent">
-
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp">
-
-
-                <!-- ================================================= -->
-                <!-- COLUMN 1                                            -->
-                <!-- ================================================= -->
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
-                        android:background="@drawable/empty_icon_circle_blue"
-                        android:gravity="center">
-
-                        <ImageView
-                            android:layout_width="25dp"
-                            android:layout_height="25dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@null"
-                            android:src="@drawable/blue_file_icon" />
-
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:gravity="center"
-                        android:text="Images removed"
-                        android:textColor="@color/color_text_primary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="from this list"
-                        android:textColor="@color/color_text_secondary"
-                        android:textSize="10sp" />
-
-                </LinearLayout>
-
-
-                <!-- ================================================= -->
-                <!-- DIVIDER                                             -->
-                <!-- ================================================= -->
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="52dp"
-                    android:background="@color/color_divider" />
-
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
-                        android:background="@drawable/empty_icon_circle_green"
-                        android:gravity="center">
-
-                        <ImageView
-                            android:layout_width="25dp"
-                            android:layout_height="25dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@null"
-                            android:src="@drawable/green_tick_with_shadow" />
-
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:gravity="center"
-                        android:text="Your storage"
-                        android:textColor="@color/color_text_primary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="is safe"
-                        android:textColor="@color/color_text_secondary"
-                        android:textSize="10sp" />
-
-                </LinearLayout>
-
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="52dp"
-                    android:background="@color/color_divider" />
-
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
-                        android:background="@drawable/empty_icon_circle_purple"
-                        android:gravity="center">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="✦"
-                            android:layout_gravity="center"
-                            android:textColor="@color/color_primary"
-                            android:textSize="27sp"
-                            android:textStyle="bold" />
-
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:gravity="center"
-                        android:text="Extract anytime"
-                        android:textColor="@color/color_text_primary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="from another PDF"
-                        android:textColor="@color/color_text_secondary"
-                        android:textSize="10sp" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-
+    <!-- Extract Another PDF (shown when empty) -->
     <LinearLayout
         android:id="@+id/back_to_inp_fragment"
         android:layout_width="0dp"
-        android:layout_height="52dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_secondary_action"
+        android:layout_height="50dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_media_action_btn"
         android:clickable="true"
         android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
-        android:gravity="center_vertical"
+        android:gravity="center"
         android:orientation="horizontal"
-        android:paddingStart="14dp"
-        android:paddingEnd="16dp"
+        android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/download_all_card"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:contentDescription="@null"
-            android:src="@drawable/extract_image_icon" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="10dp"
-            android:text="Extract Images from Another PDF"
-            android:textColor="@color/color_nav_selected"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="›"
-            android:textColor="@color/color_nav_selected"
-            android:textSize="20sp"
+            android:text="Extract from another PDF"
+            android:textColor="@color/media_tool_blue_soft"
+            android:textSize="15sp"
             android:textStyle="bold" />
-
     </LinearLayout>
 
-
+    <!-- Bottom Sticky Download CTA -->
     <FrameLayout
         android:id="@+id/download_all_card"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="16dp"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="16dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
@@ -572,10 +339,9 @@
         <LinearLayout
             android:id="@+id/download_all_btn"
             android:layout_width="match_parent"
-            android:layout_height="58dp"
-            android:background="@drawable/download_all_ei_bg"
+            android:layout_height="54dp"
+            android:background="@drawable/bg_media_cta_selector"
             android:clickable="true"
-            android:elevation="3dp"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"
             android:gravity="center"
@@ -583,21 +349,21 @@
 
             <ImageView
                 android:id="@+id/download_or_back"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:contentDescription="@null"
-                android:src="@drawable/download_icon_no_bg" />
+                app:srcCompat="@drawable/ic_media_download_tray"
+                app:tint="@color/white" />
 
             <TextView
                 android:id="@+id/download_all_ext_img_pdf"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:text="Download All (24.35 MB)"
-                android:textColor="@color/color_on_primary"
-                android:textSize="16sp"
+                android:layout_marginStart="8dp"
+                android:text="Download all · 0 MB"
+                android:textColor="@color/white"
+                android:textSize="15.5sp"
                 android:textStyle="bold" />
-
         </LinearLayout>
     </FrameLayout>
 

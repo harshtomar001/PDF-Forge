@@ -169,46 +169,46 @@ public class Edit_pdf_Inp_frag extends Fragment {
         });
 
 
-        editTextTool.setOnClickListener(v ->{
-
-            sharingData_viewModel.getSelectedIDs().observe(getViewLifecycleOwner(), ids ->{
-                if(ids.isEmpty()) return;
-            });
-
-            Edit_Pdf_Edit_Page editPdfEditPageFrag=new Edit_Pdf_Edit_Page(pdfRenderer);
-
-
-            returnFromEdit_Pdf_Edit_Page=true;
-
-            requireActivity()
-                    .getSupportFragmentManager()
-                    .beginTransaction()
-                    .replace(R.id.Fragment_container , editPdfEditPageFrag)
-                    .addToBackStack(null)
-                    .commit();
-
-
+        editTextTool.setOnClickListener(v -> {
+            List<PageItem> selected = sharingData_viewModel.getSelectedPageItems().getValue();
+            if (selected == null || selected.isEmpty()) {
+                Toast.makeText(requireContext(), "Select at least one page to edit", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            openEditPageFragment(null);
         });
 
+        View backArrowToolbar = view.findViewById(R.id.backArrow_edit_pdf_inp_frag);
+        if (backArrowToolbar != null) {
+            backArrowToolbar.setOnClickListener(v -> requireActivity().finish());
+        }
 
-        clearSelectedPages.setOnClickListener(v ->{
+        android.widget.CheckBox selectAllCb = view.findViewById(R.id.selectAllCheckBox);
+        View selectAllRow = view.findViewById(R.id.selectAllRow);
+        if (selectAllCb != null) {
+            View.OnClickListener toggleAll = v -> {
+                if (adapter == null || adapter.getItemCount() == 0) return;
+                boolean selectAllNow = v == selectAllCb
+                        ? selectAllCb.isChecked()
+                        : !selectAllCb.isChecked();
+                if (v != selectAllCb) {
+                    selectAllCb.setChecked(selectAllNow);
+                }
+                if (selectAllNow) {
+                    selectAllPagesForEditing();
+                } else {
+                    clearAllSelectedPages();
+                }
+            };
+            selectAllCb.setOnClickListener(toggleAll);
+            if (selectAllRow != null) {
+                selectAllRow.setOnClickListener(toggleAll);
+            }
+        }
 
-            modifyUiForPageSelected(false,false);
-            selectedPagesForUi.clear();
-            adapter.removeSelectedPages();
-            sharingData_viewModel.clearSelectedPageItems();
+        clearSelectedPages.setOnClickListener(v -> clearAllSelectedPages());
 
-
-        });
-
-
-        deletePages.setOnClickListener(v ->{
-
-            selectedPagesForUi.clear();
-
-
-
-        });
+        deletePages.setOnClickListener(v -> deleteCurrentlySelectedPages());
 
         shareData_adap=new ViewModelProvider(requireActivity()).get(Sharing_data_adap_edt_pdf.class);
 
@@ -437,7 +437,7 @@ public class Edit_pdf_Inp_frag extends Fragment {
 
             adapter.onPDFPage(new EditPDF_adap.onPDFPageClicks() {
                                   @Override
-                                  public void moreOptionClick(View anchorView) {
+                                  public void moreOptionClick(View anchorView, PageItem item, int position) {
 
                                       PopupMenu popupMenu=new PopupMenu(requireContext(),anchorView, Gravity.END,0,R.style.PopupMenuStyle);
 
@@ -468,7 +468,25 @@ public class Edit_pdf_Inp_frag extends Fragment {
                                           menuItem.setTitle(spanString);
                                       }
 
-
+                                      popupMenu.setOnMenuItemClickListener(menuItem -> {
+                                          int id = menuItem.getItemId();
+                                          if (id == 4) {
+                                              deleteSinglePage(item);
+                                              return true;
+                                          }
+                                          clearAllSelectedPages();
+                                          item.setIsSelected(true);
+                                          selectedPagesForUi.add(item.getPdfPageIndex() + 1);
+                                          sharingData_viewModel.addSelectedPageItem(item);
+                                          if (id == 1) {
+                                              openEditPageFragment(null);
+                                          } else if (id == 2) {
+                                              openEditPageFragment("crop");
+                                          } else if (id == 3) {
+                                              openEditPageFragment("rotate");
+                                          }
+                                          return true;
+                                      });
 
                                       popupMenu.show();
 
@@ -578,11 +596,90 @@ public class Edit_pdf_Inp_frag extends Fragment {
 
         storedAdapter.informAdapterAboutModifiedPages(modifiedPagesStack,modifiedPagesOperations);
 
-
-
-
-
     }
 
+    private void openEditPageFragment(String initialAction) {
+        Edit_Pdf_Edit_Page editPdfEditPageFrag = new Edit_Pdf_Edit_Page();
+        if (initialAction != null) {
+            Bundle args = new Bundle();
+            args.putString("initial_action", initialAction);
+            editPdfEditPageFrag.setArguments(args);
+        }
+        returnFromEdit_Pdf_Edit_Page = true;
+        requireActivity()
+                .getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.Fragment_container, editPdfEditPageFrag)
+                .addToBackStack(null)
+                .commit();
+    }
+
+    private void selectAllPagesForEditing() {
+        if (adapter == null) return;
+        selectedPagesForUi.clear();
+        sharingData_viewModel.clearSelectedPageItems();
+        adapter.selectAllPages();
+        StringJoiner joiner = new StringJoiner(", ");
+        for (PageItem item : adapter.getList()) {
+            int p = item.getPdfPageIndex() + 1;
+            selectedPagesForUi.add(p);
+            sharingData_viewModel.addSelectedPageItem(item);
+            joiner.add(String.valueOf(p));
+        }
+        page_no_text.setText(joiner.toString());
+        total_pages_text.setText(selectedPagesForUi.size() + " Pages Selected");
+        modifyUiForPageSelected(!selectedPagesForUi.isEmpty(), selectedPagesForUi.size() > 1);
+    }
+
+    private void clearAllSelectedPages() {
+        modifyUiForPageSelected(false, false);
+        selectedPagesForUi.clear();
+        if (adapter != null) {
+            adapter.removeSelectedPages();
+        }
+        sharingData_viewModel.clearSelectedPageItems();
+        if (getView() != null) {
+            android.widget.CheckBox cb = getView().findViewById(R.id.selectAllCheckBox);
+            if (cb != null) cb.setChecked(false);
+        }
+    }
+
+    private void deleteCurrentlySelectedPages() {
+        List<PageItem> selected = sharingData_viewModel.getSelectedPageItems().getValue();
+        if (selected == null || selected.isEmpty()) {
+            Toast.makeText(requireContext(), "No pages selected", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.HashSet<Long> idsToRemove = new java.util.HashSet<>();
+        for (PageItem item : selected) {
+            idsToRemove.add(item.getId());
+        }
+        pdfPages.removeIf(item -> idsToRemove.contains(item.getId()));
+        clearAllSelectedPages();
+        if (shareData_adap != null) {
+            shareData_adap.setFileList(new ArrayList<>(pdfPages));
+        }
+        if (pdfPages.isEmpty()) {
+            if (storePdf_edit_pdf != null) {
+                storePdf_edit_pdf.hasPdfLoaded = false;
+            }
+            loadUi(false);
+        }
+    }
+
+    private void deleteSinglePage(PageItem target) {
+        if (target == null) return;
+        pdfPages.removeIf(item -> item.getId() == target.getId());
+        clearAllSelectedPages();
+        if (shareData_adap != null) {
+            shareData_adap.setFileList(new ArrayList<>(pdfPages));
+        }
+        if (pdfPages.isEmpty()) {
+            if (storePdf_edit_pdf != null) {
+                storePdf_edit_pdf.hasPdfLoaded = false;
+            }
+            loadUi(false);
+        }
+    }
 
 }

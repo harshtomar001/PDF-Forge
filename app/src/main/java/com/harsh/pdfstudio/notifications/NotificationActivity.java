@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.ui.FontBaseActivity;
 
@@ -147,7 +148,7 @@ public class NotificationActivity extends FontBaseActivity {
 
     private void loadData() {
         allNotifications.clear();
-        allNotifications.addAll(NotificationRepository.getNotifications());
+        allNotifications.addAll(NotificationRepository.getNotifications(this));
         updateChipCounts();
         applyFilter();
     }
@@ -206,23 +207,27 @@ public class NotificationActivity extends FontBaseActivity {
         for (NotificationItem item : allNotifications) {
             item.setRead(true);
         }
+        NotificationRepository.markAllRead(this, allNotifications);
         applyFilter();
-        // TODO: persist read state via Room/SharedPreferences/API here.
     }
 
     private void clearAllNotifications() {
         allNotifications.clear();
+        NotificationRepository.clearAll(this);
         updateChipCounts();
         applyFilter();
-        // TODO: persist the cleared state via Room/SharedPreferences/API here.
     }
 
     private void onNotificationClicked(NotificationItem item) {
         if (!item.isRead()) {
             item.setRead(true);
+            NotificationRepository.markRead(this, item.getId());
             applyFilter();
-            // TODO: persist read state for this single item.
         }
-        // TODO: navigate to a detail screen or perform the notification's action.
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(item.getTitle())
+                .setMessage(item.getDescription() + "\n\n" + item.getDisplayTime())
+                .setPositiveButton("OK", null)
+                .show();
     }
 }

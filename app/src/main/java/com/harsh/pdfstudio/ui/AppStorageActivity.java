@@ -39,14 +39,52 @@ public class AppStorageActivity extends FontBaseActivity {
         binding = FragmentAppStorageBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        com.harsh.pdfstudio.utils.WindowInsetsHelper.applyEdgeToEdge(
+                binding.rootAppStorage,
+                binding.toolbarAppStorage,
+                binding.bottomActionArea
+        );
+        int storageBlue = androidx.core.content.ContextCompat.getColor(this, R.color.storage_blue_500);
+        binding.tvTotalStorage.setTextColor(storageBlue);
+        binding.tvPdfPercentage.setTextColor(storageBlue);
+        androidx.core.widget.ImageViewCompat.setImageTintList(
+                binding.ivStorageIcon,
+                android.content.res.ColorStateList.valueOf(storageBlue)
+        );
+        binding.btnClearAppStorage.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(this, R.color.media_tool_blue)
+                )
+        );
+
         storageManager = new AppStorageManager(this);
 
         binding.toolbarAppStorage.setNavigationOnClickListener(v ->
                 getOnBackPressedDispatcher().onBackPressed());
 
         binding.toolbarAppStorage.setOnMenuItemClickListener(item -> {
-            // Hook up overflow actions (e.g. "Manage storage settings") here if needed.
-            return true;
+            if (item.getItemId() == R.id.actionOverflow) {
+                android.view.View anchor = binding.toolbarAppStorage.findViewById(R.id.actionOverflow);
+                android.widget.PopupMenu popup = new android.widget.PopupMenu(
+                        this,
+                        anchor != null ? anchor : binding.toolbarAppStorage
+                );
+                popup.getMenu().add(0, 1, 0, "Refresh storage");
+                popup.getMenu().add(0, 2, 1, binding.btnClearAppStorage.getText());
+                popup.setOnMenuItemClickListener(m -> {
+                    if (m.getItemId() == 1) {
+                        refreshStorageUsage(false);
+                        return true;
+                    } else if (m.getItemId() == 2) {
+                        showClearStorageDialog();
+                        return true;
+                    }
+                    return false;
+                });
+                popup.show();
+                return true;
+            }
+            return false;
         });
 
         binding.btnClearAppStorage.setOnClickListener(v -> showClearStorageDialog());
@@ -57,15 +95,24 @@ public class AppStorageActivity extends FontBaseActivity {
 
     private void refreshStorageUsage(boolean runCleanupFirst) {
 
-        if (runCleanupFirst) {
-
-            storageManager.runAutomaticCleanup(deletedCount ->
-                    storageManager.calculateBreakdown(this::bindBreakdown));
-
+        com.harsh.pdfstudio.managers.SettingsManager settingsManager =
+                new com.harsh.pdfstudio.managers.SettingsManager(this);
+        if (runCleanupFirst && settingsManager.isAutomaticCleanupEnabled()) {
+            storageManager.runAutomaticCleanup(
+                    settingsManager.getCleanupDurationMillis(),
+                    deletedCount -> {
+                        if (isFinishing() || isDestroyed() || binding == null) return;
+                        storageManager.calculateBreakdown(breakdown -> {
+                            if (isFinishing() || isDestroyed() || binding == null) return;
+                            bindBreakdown(breakdown);
+                        });
+                    }
+            );
         } else {
-
-            storageManager.calculateBreakdown(this::bindBreakdown);
-
+            storageManager.calculateBreakdown(breakdown -> {
+                if (isFinishing() || isDestroyed() || binding == null) return;
+                bindBreakdown(breakdown);
+            });
         }
     }
 
@@ -109,10 +156,10 @@ public class AppStorageActivity extends FontBaseActivity {
     }
 
     private void showClearStorageDialog() {
-
-        AppStorageManager storageManager = new AppStorageManager(this);
+        if (storageManager == null) return;
 
         storageManager.calculateBreakdown(breakdown -> {
+            if (isFinishing() || isDestroyed() || binding == null) return;
 
             ClearStorageDialogHelper.show(
                     this,
@@ -125,23 +172,17 @@ public class AppStorageActivity extends FontBaseActivity {
                                 clearCache,
                                 clearOther,
                                 success -> {
+                                    if (isFinishing() || isDestroyed() || binding == null) return;
 
                                     if (success) {
-
-                                        // Refresh storage information
-                                        refreshStorageUsage(true);
-
+                                        refreshStorageUsage(false);
                                     } else {
-
-                                        // Show failure message
                                         Toast.makeText(
                                                 this,
                                                 "Failed to clear some storage",
                                                 Toast.LENGTH_SHORT
                                         ).show();
                                     }
-
-                                    storageManager.shutdown();
                                 }
                         );
                     }

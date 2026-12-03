@@ -127,23 +127,32 @@
 
 
         <LinearLayout
+            android:id="@+id/selectAllRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-
+            android:minHeight="48dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:paddingEnd="8dp"
             android:orientation="horizontal">
 
 
             <CheckBox
-                android:layout_width="20dp"
-                android:layout_height="20dp" />
+                android:id="@+id/selectAllCheckBox"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:minHeight="48dp" />
 
             <TextView
                 android:id="@+id/selectAll"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/margin_8dp"
+                android:layout_marginStart="@dimen/margin_4dp"
                 android:text="Select All"
-                android:textSize="14dp"
+                android:textSize="14sp"
                 android:textColor="@color/color_text_primary"
                 android:textStyle="bold"
                 />

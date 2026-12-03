@@ -1,39 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootPrivacyPolicy"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/color_background"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <ScrollView android:layout_height="0dp"
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbarPrivacyPolicy"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
+        android:background="@color/color_surface"
+        app:title="@string/privacy_policy"
+        app:titleTextColor="@color/color_text_primary"
+        app:navigationIcon="@drawable/ic_back_arrow"
+        app:navigationContentDescription="@string/back"
+        app:navigationIconTint="@color/color_text_primary"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <ScrollView
+        android:id="@+id/scrollPrivacyPolicy"
+        android:layout_height="0dp"
         android:layout_width="0dp"
         android:fillViewport="true"
-        app:layout_constraintTop_toTopOf="parent"
+        android:clipToPadding="false"
+        app:layout_constraintTop_toBottomOf="@id/toolbarPrivacyPolicy"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
-        android:layout_marginBottom="@dimen/margin_50dp">
+        app:layout_constraintBottom_toBottomOf="parent">
 
 
     <TextView
         android:id="@+id/privacyPolicy_textView"
-        android:layout_width="wrap_content"
-        android:layout_marginTop="@dimen/margin_50dp"
+        android:layout_width="match_parent"
+        android:layout_marginTop="16dp"
         android:layout_marginLeft="@dimen/margin_20dp"
         android:layout_marginRight="@dimen/margin_20dp"
         android:layout_height="wrap_content"
         android:textColor="@color/color_text_primary"
+        android:textColorLink="@color/color_primary"
         android:lineSpacingExtra="4dp"
         android:paddingBottom="@dimen/margin_24dp"
         android:lineSpacingMultiplier="1.2"
         android:fontFamily="@font/iosevka_charonmono_mediumitalic"
         android:textSize="15sp"
-        android:layout_marginBottom="@dimen/margin_8dp"
-
-
-
-        />
+        android:layout_marginBottom="@dimen/margin_8dp" />
 
     </ScrollView>
 

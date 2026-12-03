@@ -12,7 +12,7 @@
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarAppStorage"
         android:layout_width="0dp"
-        android:layout_height="@dimen/storage_toolbar_height"
+        android:layout_height="wrap_content"
         android:background="@color/storage_surface"
         android:elevation="0dp"
         android:minHeight="@dimen/storage_toolbar_height"
@@ -585,7 +585,7 @@
                     android:layout_width="0dp"
                     android:layout_height="@dimen/storage_divider_thickness"
                     android:layout_marginTop="@dimen/storage_spacing_md"
-                    android:background="#33FFFFFF"
+                    android:background="@color/storage_divider"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/tvInfoBullets" />

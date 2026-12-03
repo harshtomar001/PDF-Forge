@@ -23,6 +23,7 @@
         android:padding="9dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_back_arrow"
+        app:tint="@color/white"
         />
 
     <TextView

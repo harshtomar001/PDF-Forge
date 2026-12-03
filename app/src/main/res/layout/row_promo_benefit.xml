@@ -14,7 +14,7 @@
         android:layout_width="14dp"
         android:layout_height="14dp"
         android:src="@drawable/ic_check"
-        app:tint="@color/color_blue_surface"
+        app:tint="@color/color_primary"
         android:contentDescription="@null" />
 
     <TextView

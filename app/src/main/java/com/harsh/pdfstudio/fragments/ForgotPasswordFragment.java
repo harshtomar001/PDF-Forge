@@ -113,9 +113,13 @@ public class ForgotPasswordFragment extends Fragment {
 
         binding.tilEmail.setError(null);
 
+        binding.btnSendReset.setEnabled(false);
+
         // ---------- FIREBASE PASSWORD RESET ----------
         auth.sendPasswordResetEmail(email)
                 .addOnCompleteListener(task -> {
+                    if (!isAdded() || binding == null) return;
+                    binding.btnSendReset.setEnabled(true);
                     if (task.isSuccessful()) {
                         Toast.makeText(
                                 requireContext(),

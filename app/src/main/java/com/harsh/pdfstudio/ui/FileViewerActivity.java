@@ -35,6 +35,7 @@ public class FileViewerActivity extends AppCompatActivity {
             finish();
         } catch (Exception e) {
             Toast.makeText(this, "No app found to open this file", Toast.LENGTH_LONG).show();
+            finish();
         }
 
 

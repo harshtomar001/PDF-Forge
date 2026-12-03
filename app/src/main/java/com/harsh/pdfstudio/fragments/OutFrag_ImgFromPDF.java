@@ -16,7 +16,7 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.card.MaterialCardView;
+
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.Ext_Img_Pdf_Adapter;
@@ -26,605 +26,345 @@ import com.harsh.pdfstudio.utils.File_Size;
 import com.harsh.pdfstudio.utils.GetFileName;
 import com.harsh.pdfstudio.utils.SaveFile;
 import com.harsh.pdfstudio.utils.ShareFiles;
+import com.harsh.pdfstudio.utils.WindowInsetsHelper;
 
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-
-
 public class OutFrag_ImgFromPDF extends Fragment {
 
-    private MaterialCardView conversionMessCard;
-    private MaterialCardView extractInformation;
-    private MaterialCardView recyclerCard;
-
+    private View conversionMessCard;
+    private View extractInformation;
+    private View sectionLabel;
     private View noImgExtr;
-    private ImageView downloadOrBack , backArrow;
+    private ImageView downloadOrBack;
 
-    private TextView title;
-    private TextView subtitle;
     private TextView downloadAll;
-    private TextView nImgExt , conversion_tv_title;
+    private TextView nImgExt;
+    private TextView conversionTvTitle;
     private TextView formatTextView;
+    private TextView totalSizeValue;
 
     private RecyclerView recyclerView;
 
     private LinearLayout previousFrag;
-    private LinearLayout shareAll;
-    private LinearLayout deleteAll;
+    private View shareAll;
+    private View deleteAll;
     private LinearLayout downloadBtn;
 
     private final ArrayList<ImageItem> list = new ArrayList<>();
-
     private long fileSize = 0L;
-
     private Ext_Img_Pdf_Adapter adapter;
-
-    private boolean returnHome =  false;
-
+    private boolean returnHome = false;
 
     private final ExecutorService executorService = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
-
 
     public OutFrag_ImgFromPDF() {
         super(R.layout.extract_img_out_frag);
     }
 
-
     @Override
-    public void onViewCreated(
-            @NonNull View view,
-            Bundle savedInstanceState
-    ) {
+    public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        WindowInsetsHelper.applyEdgeToEdge(
+                view,
+                view.findViewById(R.id.title_extract_out_Img),
+                view.findViewById(R.id.download_all_card)
+        );
 
-        title = view.findViewById(R.id.title);
-        subtitle = view.findViewById(R.id.subtitle_fetch_img_pdf);
         recyclerView = view.findViewById(R.id.recyclerView_ext_img);
-        recyclerCard = view.findViewById(R.id.recycler_card);
         downloadAll = view.findViewById(R.id.download_all_ext_img_pdf);
         downloadBtn = view.findViewById(R.id.download_all_btn);
         downloadOrBack = view.findViewById(R.id.download_or_back);
         conversionMessCard = view.findViewById(R.id.conversion_mess_card);
         extractInformation = view.findViewById(R.id.description_extractImg);
+        sectionLabel = view.findViewById(R.id.extracted_section_label);
         noImgExtr = view.findViewById(R.id.no_img_extracted);
         previousFrag = view.findViewById(R.id.back_to_inp_fragment);
         nImgExt = view.findViewById(R.id.pdf_name_extract_out_pdf);
         formatTextView = view.findViewById(R.id.format_textView);
+        totalSizeValue = view.findViewById(R.id.total_size_value_ext);
         shareAll = view.findViewById(R.id.share_All_);
         deleteAll = view.findViewById(R.id.delete_all);
-        conversion_tv_title = view.findViewById(R.id.conversionTv_title);
-        backArrow = view.findViewById(R.id.back_arrow_edit_image);
+        conversionTvTitle = view.findViewById(R.id.conversionTv_title);
 
-        backArrow.setOnClickListener(v -> requireActivity().finish());
+        View backArrow = view.findViewById(R.id.back_arrow_edit_image);
+        backArrow.setOnClickListener(v -> {
+            if (requireActivity().getSupportFragmentManager().getBackStackEntryCount() > 0) {
+                requireActivity().getSupportFragmentManager().popBackStack();
+            } else {
+                requireActivity().finish();
+            }
+        });
 
-
-        title.setText(R.string.image_extracted);
-
-        subtitle.setVisibility(View.GONE);
-
-        returnHome = false; //  to make sure that download btn doesn't  misbehave
-
-        // IMPORTANT:
-        // In the new XML this does not have visibility="gone",
-        // so we explicitly hide it for the normal result state.
+        returnHome = false;
         previousFrag.setVisibility(View.GONE);
-
-        // Empty illustration starts hidden.
         noImgExtr.setVisibility(View.GONE);
 
-
-        if (!loadDataFromArguments()) {
+        if (!loadDataFromArguments(savedInstanceState)) {
             showNoImagesState();
+            setupDownloadButton();
+            setupExtractAnotherButton();
             return;
         }
 
         setupRecyclerView();
-
         setupDownloadButton();
-
         setupShareButton();
-
         setupDeleteAllButton();
-
         setupExtractAnotherButton();
-
-
-        updateDownloadButton();
+        updateSummaryAndDownloadButton();
     }
 
-
-    private boolean loadDataFromArguments() {
-
+    private boolean loadDataFromArguments(Bundle savedInstanceState) {
         Bundle bundle = getArguments();
+        if (bundle == null && savedInstanceState == null) return false;
 
-        if (bundle == null) {
-            return false;
+        ArrayList<String> imageUriList = (savedInstanceState != null
+                && savedInstanceState.containsKey("remaining_ext_images"))
+                ? savedInstanceState.getStringArrayList("remaining_ext_images")
+                : (bundle != null ? bundle.getStringArrayList("list") : null);
+        if (imageUriList == null || imageUriList.isEmpty()) return false;
+
+        String fileName = savedInstanceState != null && savedInstanceState.containsKey("ext_file_name")
+                ? savedInstanceState.getString("ext_file_name")
+                : (bundle != null ? bundle.getString("fileName") : null);
+        String format = savedInstanceState != null && savedInstanceState.containsKey("ext_format")
+                ? savedInstanceState.getString("ext_format")
+                : (bundle != null ? bundle.getString("format") : null);
+        if (format == null || format.trim().isEmpty()) {
+            format = "JPG";
         }
-
-
-        ArrayList<String> imageUriList =
-                bundle.getStringArrayList("list");
-
-
-        if (imageUriList == null ||
-                imageUriList.isEmpty()) {
-
-            return false;
-        }
-
-
-        String fileName =
-                bundle.getString("fileName");
-
-
-        String format =
-                bundle.getString("format");
-
-
-        // ---------------------------------------------------------
-        // Format fallback
-        // ---------------------------------------------------------
-
-        if (format == null ||
-                format.trim().isEmpty()) {
-
-            format = "PNG";
-        }
-
-
-        formatTextView.setText(
-                format.toUpperCase(Locale.ROOT)
-        );
-
-
-        if (fileName != null &&
-                !fileName.trim().isEmpty()) {
-
-            nImgExt.setText(
-                    String.format(
-                            getString(
-                                    R.string.d_images_extracted_from_s
-                            ),
-                            imageUriList.size(),
-                            fileName
-                    )
-            );
-        }
-
+        formatTextView.setText(format.toUpperCase(Locale.ROOT));
 
         list.clear();
-
         fileSize = 0L;
-
-
         Context context = requireContext();
 
-
         for (String uriString : imageUriList) {
-
-            if (uriString == null ||
-                    uriString.trim().isEmpty()) {
-
-                continue;
-            }
-
-
+            if (uriString == null || uriString.trim().isEmpty()) continue;
             try {
-
                 Uri imageUri = Uri.parse(uriString);
-
-
-                long size = File_Size.getFileSize(
-                                context,
-                                imageUri
-                );
-
+                long size = File_Size.getFileSize(context, imageUri);
                 fileSize += size;
-
-                ImageItem item = new ImageItem(
-                                imageUri,
-                                size,
-                                format
-                        );
-
-                list.add(item);
-
-            }
-            catch (Exception e) {
-
+                list.add(new ImageItem(imageUri, size, format));
+            } catch (Exception e) {
                 e.printStackTrace();
             }
         }
 
+        conversionTvTitle.setText(String.format(
+                Locale.getDefault(),
+                list.size() == 1 ? "%d image extracted" : "%d images extracted",
+                list.size()
+        ));
+        if (fileName != null && !fileName.trim().isEmpty()) {
+            nImgExt.setText("from " + fileName);
+        }
 
         return !list.isEmpty();
     }
 
-
     private void setupRecyclerView() {
-
         adapter = new Ext_Img_Pdf_Adapter(list);
-
-
-        recyclerView.setLayoutManager(
-                new GridLayoutManager(
-                        requireContext(),
-                        3
-                )
-        );
-
-
+        recyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 3));
         recyclerView.setHasFixedSize(true);
-
-
         recyclerView.setAdapter(adapter);
-
-
-        adapter.setOnRemoveImgClick((size) -> {
-
-            checkTotalSize(size);
-
-        });
-
+        adapter.setOnRemoveImgClick(this::checkTotalSize);
     }
 
-
     private void setupDownloadButton() {
-
         downloadBtn.setOnClickListener(v -> {
-
-
-            if (list.isEmpty() && returnHome ) {
-
-               requireActivity().finish();
-
-               return;
-
+            if (list.isEmpty() && returnHome) {
+                startActivity(com.harsh.pdfstudio.ui.MainActivity.createOpenHomeIntent(requireContext()));
+                requireActivity().finish();
+                return;
             }
-
+            if (list.isEmpty()) return;
 
             downloadBtn.setEnabled(false);
-
-
             Context context = requireContext().getApplicationContext();
-
-            // Copy current list for background task
             ArrayList<ImageItem> imagesToDownload = new ArrayList<>(list);
 
             executorService.execute(() -> {
-
                 int successCount = 0;
-
                 int failedCount = 0;
-
                 for (ImageItem item : imagesToDownload) {
-
                     try {
-
-                        SaveFile.saveImageFromUri(
+                        boolean saved = SaveFile.saveImageFromUri(
                                 context,
                                 item.getUri(),
-                                GetFileName.getFileName(
-                                        context,
-                                        item.getUri()
-                                ),
+                                GetFileName.getFileName(context, item.getUri()),
                                 item.getFormat()
                         );
-
-
-                        successCount++;
-
-
-                    }
-                    catch (Exception e) {
-
+                        if (saved) {
+                            successCount++;
+                        } else {
+                            failedCount++;
+                        }
+                    } catch (Exception e) {
                         failedCount++;
-
                         e.printStackTrace();
                     }
                 }
 
-
-                int finalSuccessCount =
-                        successCount;
-
-                int finalFailedCount =
-                        failedCount;
-
-
+                int finalSuccess = successCount;
+                int finalFailed = failedCount;
 
                 handler.post(() -> {
-
-                    if (!isAdded()) {
-                        return;
-                    }
-
-
+                    if (!isAdded()) return;
                     downloadBtn.setEnabled(true);
-
-
-                    if (finalFailedCount == 0) {
-
-                        Toast.makeText(
-                                requireContext(),
-                                "Images saved to Downloads",
-                                Toast.LENGTH_LONG
-                        ).show();
-
-
-                    } else if (finalSuccessCount > 0) {
-
-                        Toast.makeText(
-                                requireContext(),
-                                finalSuccessCount +
-                                        " images saved, " +
-                                        finalFailedCount +
-                                        " failed",
-                                Toast.LENGTH_LONG
-                        ).show();
-
-
+                    if (finalFailed == 0) {
+                        Toast.makeText(requireContext(), "Images saved to Pictures", Toast.LENGTH_LONG).show();
+                    } else if (finalSuccess > 0) {
+                        Toast.makeText(requireContext(), finalSuccess + " images saved, " + finalFailed + " failed", Toast.LENGTH_LONG).show();
                     } else {
-
-                        Toast.makeText(
-                                requireContext(),
-                                "Failed to save images",
-                                Toast.LENGTH_LONG
-                        ).show();
+                        Toast.makeText(requireContext(), "Failed to save images", Toast.LENGTH_LONG).show();
                     }
-
                 });
-
             });
-
-
         });
-
-
     }
-
 
     private void setupShareButton() {
-
         shareAll.setOnClickListener(v -> {
-
-            if (list.isEmpty()) {
-                return;
-            }
-
-
-            ArrayList<Uri> uriList =
-                    new ArrayList<>();
-
-
+            if (list.isEmpty()) return;
+            ArrayList<Uri> uriList = new ArrayList<>();
             for (ImageItem item : list) {
-
                 uriList.add(item.getUri());
-
             }
-
-
             try {
-
-                Intent intent =
-                        ShareFiles.shareImage();
-
-
-                intent.putParcelableArrayListExtra(
-                        Intent.EXTRA_STREAM,
-                        uriList
-                );
-
-
-                startActivity(
-                        Intent.createChooser(
-                                intent,
-                                "Share Images"
-                        )
-                );
-
-
+                Intent intent;
+                if (uriList.size() == 1) {
+                    intent = new Intent(Intent.ACTION_SEND);
+                    intent.setType("image/*");
+                    intent.putExtra(Intent.EXTRA_STREAM, uriList.get(0));
+                } else {
+                    intent = ShareFiles.shareImage();
+                    intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uriList);
+                }
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(intent, "Share Images"));
             } catch (Exception e) {
-
                 e.printStackTrace();
-
-
-                Toast.makeText(
-                        requireContext(),
-                        "Unable to share images",
-                        Toast.LENGTH_SHORT
-                ).show();
+                Toast.makeText(requireContext(), "Unable to share images", Toast.LENGTH_SHORT).show();
             }
-
         });
     }
 
-
     private void setupDeleteAllButton() {
-
         deleteAll.setOnClickListener(v -> {
-
-            if (list.isEmpty()) {
-                return;
-            }
-
-
-            new MaterialAlertDialogBuilder(
-                    requireContext()
-            )
+            if (list.isEmpty()) return;
+            new MaterialAlertDialogBuilder(requireContext())
                     .setTitle("Delete All Images?")
-                    .setMessage(
-                            "All extracted images will be removed " +
-                                    "from this screen."
-                    )
-                    .setNegativeButton(
-                            "Cancel",
-                            null
-                    )
-                    .setPositiveButton(
-                            "Delete",
-                            (dialog, which) -> {
-
-                                clearAllImages();
-
-                            }
-                    )
+                    .setMessage("All extracted images will be removed from this screen.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete", (dialog, which) -> clearAllImages())
                     .show();
-
         });
     }
 
     private void clearAllImages() {
-
         list.clear();
-
         fileSize = 0L;
-
-
         if (adapter != null) {
-
             adapter.notifyDataSetChanged();
-
         }
-
-
         showNoImagesState();
     }
 
     private void setupExtractAnotherButton() {
-
-        previousFrag.setOnClickListener(v -> {
-
-            goBackToPreviousScreen();
-
-        });
+        previousFrag.setOnClickListener(v -> goBackToPreviousScreen());
     }
 
-    private void checkTotalSize(long size) {
-
-        fileSize -= size;
-
-
-        if (fileSize < 0) {
-            fileSize = 0L;
-        }
-
+    private void checkTotalSize(long removedSize) {
+        fileSize = Math.max(0L, fileSize - removedSize);
         if (list.isEmpty()) {
-
             showNoImagesState();
-
             return;
         }
-
-
-        updateDownloadButton();
+        conversionTvTitle.setText(String.format(
+                Locale.getDefault(),
+                list.size() == 1 ? "%d image extracted" : "%d images extracted",
+                list.size()
+        ));
+        updateSummaryAndDownloadButton();
     }
 
-
-    private void updateDownloadButton() {
-
+    private void updateSummaryAndDownloadButton() {
+        String sizeText = Byte_MB.convertByte(fileSize);
+        totalSizeValue.setText(sizeText);
         if (list.isEmpty()) {
-
-            downloadAll.setText(
-                    "Back to Home"
-            );
-
-
-            downloadOrBack.setImageResource(
-                    R.drawable.white_home_icon_filled
-            );
-
-
+            downloadAll.setText("Back to Home");
+            downloadOrBack.setImageResource(R.drawable.ic_media_home);
         } else {
-
-            downloadAll.setText(
-                    String.format(
-                            Locale.getDefault(),
-                            "Download All (%s)",
-                            Byte_MB.convertByte(fileSize)
-                    )
-            );
-
-
-            downloadOrBack.setImageResource(
-                    R.drawable.download_icon_no_bg
-            );
+            downloadAll.setText(String.format(Locale.getDefault(), "Download all · %s", sizeText));
+            downloadOrBack.setImageResource(R.drawable.ic_media_download_tray);
         }
     }
 
-
     private void showNoImagesState() {
-
         returnHome = true;
-
-        // Hide normal result sections
         conversionMessCard.setVisibility(View.VISIBLE);
-
         extractInformation.setVisibility(View.GONE);
-        recyclerCard.setVisibility(View.GONE);
-
-
-        // Show empty state
+        sectionLabel.setVisibility(View.GONE);
+        recyclerView.setVisibility(View.GONE);
         noImgExtr.setVisibility(View.VISIBLE);
-
-
-        // Show secondary action
         previousFrag.setVisibility(View.VISIBLE);
-
-
-        // Disable actions that require images
         shareAll.setEnabled(false);
         deleteAll.setEnabled(false);
+        shareAll.setAlpha(0.45f);
+        deleteAll.setAlpha(0.45f);
 
-
-        // Change bottom action
+        conversionTvTitle.setText("No images remaining");
+        nImgExt.setText("All images were removed from this list.");
         downloadAll.setText("Back to Home");
-
-        nImgExt.setText("All Images have been removed from the list.");
-        conversion_tv_title.setText("Extraction Completed");
-
-        downloadOrBack.setImageResource(
-                R.drawable.white_home_icon_filled
-        );
-
+        downloadOrBack.setImageResource(R.drawable.ic_media_home);
     }
 
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        ArrayList<String> remaining = new ArrayList<>(list.size());
+        for (ImageItem item : list) {
+            if (item != null && item.getUri() != null) {
+                remaining.add(item.getUri().toString());
+            }
+        }
+        outState.putStringArrayList("remaining_ext_images", remaining);
+        Bundle args = getArguments();
+        if (args != null) {
+            outState.putString("ext_file_name", args.getString("fileName"));
+            outState.putString("ext_format", args.getString("format"));
+        }
+    }
 
     private void goBackToPreviousScreen() {
-
+        if (getActivity() instanceof com.harsh.pdfstudio.ui.ImgFromPDF) {
+            ((com.harsh.pdfstudio.ui.ImgFromPDF) getActivity()).restartExtractionFlow();
+            return;
+        }
         requireActivity().getSupportFragmentManager().clearBackStack(null);
-
         requireActivity()
                 .getSupportFragmentManager()
                 .beginTransaction()
-                .replace(R.id.Fragment_container ,
-                        new InpFrag_ImgFromPDF()
-                ).commit();
-
-
+                .replace(R.id.Fragment_container, new InpFrag_ImgFromPDF())
+                .commit();
     }
-
 
     @Override
     public void onDestroyView() {
-
         handler.removeCallbacksAndMessages(null);
-
         super.onDestroyView();
     }
 
     @Override
     public void onDestroy() {
-
         executorService.shutdownNow();
-
         super.onDestroy();
     }
 }
-
-

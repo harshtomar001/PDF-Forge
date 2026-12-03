@@ -10,9 +10,6 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.FirebaseAuth;
@@ -20,6 +17,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.controllers.PdfLoaderController;
 import com.harsh.pdfstudio.databinding.SecurityActivityBinding;
+import com.harsh.pdfstudio.utils.WindowInsetsHelper;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -39,6 +37,7 @@ public class SecurityActivity extends FontBaseActivity {
         super.onCreate(savedInstanceState);
 
         binding = SecurityActivityBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
 
         loaderController = new PdfLoaderController(R.animator.loader_dot_pulse ,
                 binding.loaderLayout.dot1,
@@ -46,25 +45,12 @@ public class SecurityActivity extends FontBaseActivity {
                 binding.loaderLayout.dot3
         );
 
-        if (binding.toolbar != null) {
-            ViewCompat.setOnApplyWindowInsetsListener(binding.toolbar,
-                    (v, insets) -> {
-
-                        Insets systemBars =
-                                insets.getInsets(WindowInsetsCompat.Type.statusBars());
-
-                        v.setPadding(
-                                v.getPaddingLeft(),
-                                (int) (systemBars.top / 1.7f) ,
-                                v.getPaddingRight(),
-                                v.getPaddingBottom()
-                        );
-
-                        return insets;
-                    });
-        }
-
-        setContentView(binding.getRoot());
+        WindowInsetsHelper.applyEdgeToEdgeWithBottomPadding(
+                binding.getRoot(),
+                binding.toolbar,
+                1.0f,
+                binding.securityScrollView
+        );
 
         auth = FirebaseAuth.getInstance();
 
@@ -162,10 +148,12 @@ public class SecurityActivity extends FontBaseActivity {
 
         String email = user.getEmail();
 
+        binding.loaderLayout.loaderText.setText("Sending reset link...");
         showLoader();
 
         auth.sendPasswordResetEmail(email)
                 .addOnCompleteListener(task -> {
+                    if (isFinishing() || isDestroyed()) return;
 
                     if (task.isSuccessful()) {
 
@@ -287,10 +275,12 @@ public class SecurityActivity extends FontBaseActivity {
             return;
         }
 
+        binding.loaderLayout.loaderText.setText("Deleting account...");
         showLoader();
 
         user.delete()
                 .addOnCompleteListener(task -> {
+                    if (isFinishing() || isDestroyed()) return;
 
                     if (task.isSuccessful()) {
 

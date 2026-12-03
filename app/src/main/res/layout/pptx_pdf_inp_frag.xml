@@ -594,6 +594,7 @@
         android:background="@drawable/bg_pptx_cta_pill"
         android:clickable="true"
         android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
         android:gravity="center"
         android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"

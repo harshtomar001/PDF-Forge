@@ -360,8 +360,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="@dimen/auth_checkbox_text_spacing"
                         android:buttonTint="@color/auth_link_accent"
-                        android:minWidth="0dp"
-                        android:minHeight="0dp"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
                         android:paddingStart="0dp"
                         android:paddingEnd="0dp" />
 

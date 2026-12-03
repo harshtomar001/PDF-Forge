@@ -34,6 +34,7 @@ import okio.BufferedSink;
 public class Docx_to_Pdf extends FontBaseActivity {
 
     FrameLayout progressbar;
+    private Call activeCall;
 
     @Override
     protected void onCreate(Bundle savedInstanceBundle){
@@ -44,23 +45,48 @@ public class Docx_to_Pdf extends FontBaseActivity {
 
         progressbar=findViewById(R.id.frame_layout_progressBar);
 
-        Docx_Pdf_Inp_Frag docxPdfInpFrag=new Docx_Pdf_Inp_Frag();
-
-        if (savedInstanceBundle==null){
-
+        Docx_Pdf_Inp_Frag docxPdfInpFrag = null;
+        if (savedInstanceBundle == null) {
+            docxPdfInpFrag = new Docx_Pdf_Inp_Frag();
             getSupportFragmentManager()
                     .beginTransaction()
-                    .replace(R.id.Fragment_container,docxPdfInpFrag)
+                    .replace(R.id.Fragment_container, docxPdfInpFrag)
                     .commit();
-
+        } else {
+            androidx.fragment.app.Fragment existing =
+                    getSupportFragmentManager().findFragmentById(R.id.Fragment_container);
+            if (existing instanceof Docx_Pdf_Inp_Frag) {
+                docxPdfInpFrag = (Docx_Pdf_Inp_Frag) existing;
+            }
         }
 
-        docxPdfInpFrag.onPDFCLick((uri , name) -> {
+        if (docxPdfInpFrag != null) {
+            attachInputListener(docxPdfInpFrag);
+        }
+
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentAttached(
+                            @androidx.annotation.NonNull androidx.fragment.app.FragmentManager fm,
+                            @androidx.annotation.NonNull androidx.fragment.app.Fragment f,
+                            @androidx.annotation.NonNull android.content.Context context
+                    ) {
+                        if (f instanceof Docx_Pdf_Inp_Frag) {
+                            attachInputListener((Docx_Pdf_Inp_Frag) f);
+                        }
+                    }
+                },
+                false
+        );
+
+    }
+
+    private void attachInputListener(Docx_Pdf_Inp_Frag fragment) {
+        fragment.onPDFCLick((uri, name) -> {
             progressbar.setVisibility(View.VISIBLE);
-            uploadDoc(uri,name);
-
+            uploadDoc(uri, name);
         });
-
     }
 
     private  void uploadDoc(Uri uri, String docName) {
@@ -69,28 +95,28 @@ public class Docx_to_Pdf extends FontBaseActivity {
 
             @Override
             public MediaType contentType() {
-                return MediaType.parse("application/vnd.openxmlformats-officedocument.presentationml.presentation");
+                return MediaType.parse("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
             }
 
             @Override
             public void writeTo(BufferedSink sink) throws IOException {
-
-                InputStream inputStream = getContentResolver().openInputStream(uri);
-
-                byte[] buffer = new byte[8192];
-                int read;
-
-                while ((read = inputStream.read(buffer)) != -1) {
-                    sink.write(buffer, 0, read);
+                try (InputStream inputStream = getContentResolver().openInputStream(uri)) {
+                    if (inputStream == null) {
+                        throw new IOException("Unable to open selected document");
+                    }
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = inputStream.read(buffer)) != -1) {
+                        sink.write(buffer, 0, read);
+                    }
                 }
-
-                inputStream.close();
             }
         };
 
+        String safeDocName = (docName == null || docName.trim().isEmpty()) ? "document.docx" : docName.trim();
         MultipartBody requestBody = new MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
-                .addFormDataPart("file", docName, fileBody)
+                .addFormDataPart("file", safeDocName, fileBody)
                 .build();
 
         Request request = new Request.Builder()
@@ -98,68 +124,75 @@ public class Docx_to_Pdf extends FontBaseActivity {
                 .post(requestBody)
                 .build();
 
-        ApiClient.client.newCall(request).enqueue(new Callback() {
+        if (activeCall != null) {
+            activeCall.cancel();
+        }
+        activeCall = ApiClient.client.newCall(request);
+        activeCall.enqueue(new Callback() {
 
             @Override
             public void onFailure(Call call, IOException e) {
+                if (call.isCanceled()) return;
                 e.printStackTrace();
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     progressbar.setVisibility(View.GONE);
-                    Log.d("error",e.getMessage());
-                    Toast.makeText(Docx_to_Pdf.this, e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(Docx_to_Pdf.this, e.getMessage() != null ? e.getMessage() : "Connection failed", Toast.LENGTH_LONG).show();
                     serverDown();
                 });
             }
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
+                try (Response resp = response) {
+                    if (!resp.isSuccessful() || resp.body() == null) {
+                        int code = resp.code();
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            progressbar.setVisibility(View.GONE);
+                            Toast.makeText(Docx_to_Pdf.this, "Server error: " + code, Toast.LENGTH_LONG).show();
+                            conversionFailed();
+                        });
+                        return;
+                    }
 
-                if (!response.isSuccessful()) {
+                    int dot = safeDocName.lastIndexOf('.');
+                    String pdfName = (dot > 0) ? safeDocName.substring(0, dot) : safeDocName;
+                    File pdfFile = new File(getExternalFilesDir(null), pdfName + ".pdf");
+
+                    try (InputStream inputStream = resp.body().byteStream();
+                         FileOutputStream outputStream = new FileOutputStream(pdfFile)) {
+                        byte[] buffer = new byte[8192];
+                        int read;
+                        while ((read = inputStream.read(buffer)) != -1) {
+                            outputStream.write(buffer, 0, read);
+                        }
+                    }
+
+                    Uri pdfUri = FileProvider.getUriForFile(
+                            Docx_to_Pdf.this,
+                            getPackageName() + ".provider",
+                            pdfFile
+                    );
+
                     runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
                         progressbar.setVisibility(View.GONE);
-                        Toast.makeText(Docx_to_Pdf.this, "Server error: " + response.code(), Toast.LENGTH_LONG).show();
-                        conversionFailed();
+                        moveON(pdfUri);
                     });
-                    return;
                 }
-                else if (response==null) {
-                    progressbar.setVisibility(View.GONE);
-                    Toast.makeText(Docx_to_Pdf.this, "Empty file from server " , Toast.LENGTH_LONG).show();
-                    conversionFailed();
-                    return;
-                }
-
-                String pdfName = docName.substring(0, docName.lastIndexOf('.'));
-
-                InputStream inputStream = response.body().byteStream();
-
-                File pdfFile = new File(getExternalFilesDir(null), pdfName + ".pdf");
-
-                FileOutputStream outputStream = new FileOutputStream(pdfFile);
-
-                byte[] buffer = new byte[8192];
-                int read;
-
-                while ((read = inputStream.read(buffer)) != -1) {
-                    outputStream.write(buffer, 0, read);
-                }
-
-                outputStream.close();
-                inputStream.close();
-
-                Uri pdfUri = FileProvider.getUriForFile(
-                        Docx_to_Pdf.this,
-                        getPackageName() + ".provider",
-                        pdfFile
-                );
-
-                runOnUiThread(() -> {
-                    progressbar.setVisibility(View.GONE);
-                    moveON(pdfUri);
-                });
             }
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (activeCall != null) {
+            activeCall.cancel();
+            activeCall = null;
+        }
+        super.onDestroy();
     }
 
 

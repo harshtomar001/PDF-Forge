@@ -2,6 +2,8 @@ package com.harsh.pdfstudio.fragments;
 
 import static android.content.Context.MODE_PRIVATE;
 
+import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -19,6 +21,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -167,9 +170,9 @@ public class HomeFragment extends Fragment {
         if (searchBtn != null) {
 
             searchBtn.setOnClickListener(v -> {
-
-                listener.onSearchClicked();
-
+                if (listener != null) {
+                    listener.onSearchClicked();
+                }
             });
 
         }
@@ -179,9 +182,9 @@ public class HomeFragment extends Fragment {
         if (notificationBtn != null) {
 
             notificationBtn.setOnClickListener(v -> {
-
-                listener.onNotificationClicked();
-
+                if (listener != null) {
+                    listener.onNotificationClicked();
+                }
             });
 
         }
@@ -190,18 +193,12 @@ public class HomeFragment extends Fragment {
         View profile  = view.findViewById(R.id.profileBtn);
 
         profile.setOnClickListener(v -> {
-
+            if (listener == null) return;
             if (isUserLoggedIn()) {
-
                 listener.onProfileClicked();
-
-            }
-            else {
-
+            } else {
                 listener.onLoginClicked();
-
             }
-
         });
 
 
@@ -264,7 +261,10 @@ public class HomeFragment extends Fragment {
                 R.drawable.compress_pdf_1
         );
 
-        SlideAdapter adapter = new SlideAdapter(images, item -> {});
+        SlideAdapter adapter = new SlideAdapter(images, item -> {
+            if (getContext() == null) return;
+            startActivity(new Intent(requireContext(), destinatedActivityForViewPager));
+        });
 
         viewPager.setAdapter(adapter);
 
@@ -363,30 +363,8 @@ public class HomeFragment extends Fragment {
         LinearLayout feedback = requireActivity().findViewById(R.id.item_feedback);
         TextView userName = requireActivity().findViewById(R.id.tv_user_name);
         TextView userEmail = requireActivity().findViewById(R.id.tv_user_email);
-
-        if (isUserLoggedIn()) {
-
-            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-
-            if (user != null){
-
-                userName.setText(
-                        user.getDisplayName() != null ?
-                                user.getDisplayName() :
-                                "Guest"
-                );
-
-                userEmail.setText(
-                        user.getEmail() != null ?
-                                user.getEmail() :
-                                "guest@gmail.com"
-                );
-
-
-            }
-
-
-        }
+        updateDrawerHeader(userName, userEmail);
+        updateNotificationBadge(view);
 
 
         menuBtn.setOnClickListener(v -> {
@@ -437,77 +415,92 @@ public class HomeFragment extends Fragment {
         }
 
         help.setOnClickListener(v -> {
-
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setData(
-                    Uri.parse(
-                            "https://pdfstudioapp.github.io/pdfstudio.github.io/help.html"
-                    )
-            );
-
-            startActivity(intent);
-
+            drawerLayout.closeDrawer(GravityCompat.START);
+            openExternalUrl("https://pdfstudioapp.github.io/pdfstudio.github.io/help.html");
         });
 
         terms.setOnClickListener(v -> {
-
-            Intent intent=new Intent(Intent.ACTION_VIEW);
-            intent.setData(
-
-                    Uri.parse(
-                            "https://pdfstudioapp.github.io/pdfstudio.github.io/terms_services.html"
-                    )
-            );
-
-            startActivity(intent);
-
+            drawerLayout.closeDrawer(GravityCompat.START);
+            openExternalUrl("https://pdfstudioapp.github.io/pdfstudio.github.io/terms_services.html");
         });
 
         aboutDeveloper.setOnClickListener(v -> {
-
-            Intent intent =new Intent(Intent.ACTION_VIEW);
-            intent.setData(Uri.parse("https://about-developer-pdf-studio-web-page.netlify.app/"));
-            startActivity(intent);
-
+            drawerLayout.closeDrawer(GravityCompat.START);
+            openExternalUrl("https://about-developer-pdf-studio-web-page.netlify.app/");
         });
 
         aboutPdfStudio.setOnClickListener(v -> {
-
-            Intent intent =new Intent(Intent.ACTION_VIEW);
-            intent.setData(Uri.parse("https://pdfstudioapp.github.io/pdfstudio.github.io/about_pdf_studio.html"));
-            startActivity(intent);
-
+            drawerLayout.closeDrawer(GravityCompat.START);
+            openExternalUrl("https://pdfstudioapp.github.io/pdfstudio.github.io/about_pdf_studio.html");
         });
 
         privacyPolicy.setOnClickListener(v -> {
-
-            Intent intent=new Intent(requireContext(), PrivacyPolicy.class);
-            startActivity(intent);
-
+            drawerLayout.closeDrawer(GravityCompat.START);
+            startActivity(new Intent(requireContext(), PrivacyPolicy.class));
         });
 
         feedback.setOnClickListener(v -> {
-
-            Intent intent=new Intent(requireContext(), FeedBack.class);
-            startActivity(intent);
-
+            drawerLayout.closeDrawer(GravityCompat.START);
+            startActivity(new Intent(requireContext(), FeedBack.class));
         });
 
         rateApp = requireActivity().findViewById(R.id.item_rate);
 
-        RateAppSheetController  rateAppSheetController = new RateAppSheetController(view);
+        RateAppSheetController rateAppSheetController = new RateAppSheetController(view);
+        rateAppSheetController.setOnLowRatingListener(rating ->
+                startActivity(new Intent(requireContext(), FeedBack.class)));
 
         rateApp.setOnClickListener(v -> {
-
             drawerLayout.closeDrawer(GravityCompat.START);
-
             rateAppSheetController.show();
-
         });
 
+    }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        View root = getView();
+        if (root != null) {
+            loadRecentFiles(root);
+            updateNotificationBadge(root);
+        }
+        if (getActivity() != null) {
+            TextView userName = getActivity().findViewById(R.id.tv_user_name);
+            TextView userEmail = getActivity().findViewById(R.id.tv_user_email);
+            updateDrawerHeader(userName, userEmail);
+        }
+    }
 
+    private void updateDrawerHeader(TextView userName, TextView userEmail) {
+        if (userName == null || userEmail == null) return;
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user != null) {
+            String name = user.getDisplayName();
+            userName.setText(name != null && !name.trim().isEmpty() ? name : "PDF Studio User");
+            userEmail.setText(user.getEmail() != null ? user.getEmail() : "guest@email.com");
+        } else {
+            userName.setText("Guest");
+            userEmail.setText("guest@email.com");
+        }
+    }
 
+    private void updateNotificationBadge(View root) {
+        View badge = root.findViewById(R.id.notificationBadge);
+        if (badge == null || getContext() == null) return;
+        int unread = com.harsh.pdfstudio.notifications.NotificationRepository.getUnreadCount(requireContext());
+        badge.setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void openExternalUrl(String url) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            if (getContext() != null) {
+                Toast.makeText(requireContext(), "No browser app found to open link", Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     private void loadRecentFiles(View view) {
@@ -584,14 +577,23 @@ public class HomeFragment extends Fragment {
             });
 
 
+            final Context appContext = requireContext().getApplicationContext();
             executors.execute(() ->{
 
-                Bitmap firstPage= GetFirstPage.getFirstPageBitmap(requireContext(),uri);
+                Bitmap firstPage= GetFirstPage.getFirstPageBitmap(appContext, uri);
 
                 handler.post( () -> {
-
-                    ((ImageView) view_file.findViewById(R.id.pagePreview)).setImageBitmap(firstPage);
-                    ((TextView) view_file.findViewById(R.id.textPDF)).setVisibility(View.VISIBLE);
+                    if (!isAdded()) {
+                        if (firstPage != null && !firstPage.isRecycled()) firstPage.recycle();
+                        return;
+                    }
+                    ImageView previewImg = view_file.findViewById(R.id.pagePreview);
+                    if (firstPage != null) {
+                        previewImg.setImageBitmap(firstPage);
+                        ((TextView) view_file.findViewById(R.id.textPDF)).setVisibility(View.VISIBLE);
+                    } else {
+                        previewImg.setImageResource(R.drawable.pdf_icon_2);
+                    }
 
                 });
 
@@ -599,6 +601,13 @@ public class HomeFragment extends Fragment {
 
             container.addView(view_file);
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        executors.shutdownNow();
+        super.onDestroy();
     }
 
     private boolean isUserLoggedIn() {

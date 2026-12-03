@@ -47,11 +47,17 @@ public class MoreToolsAdapter extends RecyclerView.Adapter<MoreToolsAdapter.View
         holder.image.setImageResource(item.getImage());
         holder.title.setText(item.getTitle());
         holder.text.setText(item.getText());
+        String desc = (item.getText() == null || item.getText().trim().isEmpty())
+                ? item.getTitle()
+                : item.getTitle() + ", " + item.getText();
+        holder.itemView.setContentDescription(desc);
 
         holder.itemView.setOnClickListener( v -> {
 
             if (item.getNeedIntent()){
-                listener.onClick(item.getType());
+                if (listener != null) {
+                    listener.onClick(item.getType());
+                }
             }
             else{
 

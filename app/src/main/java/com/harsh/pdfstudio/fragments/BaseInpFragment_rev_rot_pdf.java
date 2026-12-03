@@ -171,6 +171,7 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
             });
 
             pdf_preview.setOnClickListener( v -> {
+                if (list.isEmpty()) return;
                 Intent intent=new Intent(requireContext(), PdfViewerActivity.class);
                 intent.putExtra("pdf_uri",list.get(0).getUri());
                 intent.putExtra("mode","view");
@@ -179,13 +180,8 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
 
             });
 
-
-
-
-
             pdfPicker();
-
-
+            updateUI();
 
     }
 

@@ -134,7 +134,7 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
             else {
 
                 cardRoot.setCardBackgroundColor(
-                        ContextCompat.getColor(itemView.getContext(), R.color.blue_checkBox_unread));
+                        ContextCompat.getColor(itemView.getContext(), R.color.notification_unread_bg));
                 title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
                 unreadDot.setVisibility(View.VISIBLE);
 

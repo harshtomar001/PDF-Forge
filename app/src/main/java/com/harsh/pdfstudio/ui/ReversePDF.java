@@ -44,6 +44,23 @@ public class ReversePDF extends FontBaseActivity {
         initializeInputFragment();
 
         setupReverseListener();
+
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentAttached(
+                            @androidx.annotation.NonNull androidx.fragment.app.FragmentManager fm,
+                            @androidx.annotation.NonNull androidx.fragment.app.Fragment f,
+                            @androidx.annotation.NonNull android.content.Context context
+                    ) {
+                        if (f instanceof InputFrag_Rev_pdf) {
+                            inputFragRevPdf = (InputFrag_Rev_pdf) f;
+                            setupReverseListener();
+                        }
+                    }
+                },
+                false
+        );
     }
 
 
@@ -165,6 +182,7 @@ public class ReversePDF extends FontBaseActivity {
                 if (outputUri == null) {
 
                     runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
 
                         isProcessing = false;
 
@@ -233,6 +251,7 @@ public class ReversePDF extends FontBaseActivity {
                 // --------------------------------------------
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
 
                     isProcessing = false;
 
@@ -253,6 +272,7 @@ public class ReversePDF extends FontBaseActivity {
 
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
 
                     isProcessing = false;
 

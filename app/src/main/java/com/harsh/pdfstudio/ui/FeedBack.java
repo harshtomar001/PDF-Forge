@@ -150,22 +150,24 @@ public class FeedBack extends FontBaseActivity {
 
                 databaseReference.push().setValue(map)
                         .addOnSuccessListener(unused -> {
+                            if (isFinishing() || isDestroyed()) return;
                             Toast.makeText(this, "Feedback submitted", Toast.LENGTH_SHORT).show();
 
                             feedbackText.setText("");
                             ratingBar.setRating(0);
-                            selectedCard[0]=-1;
-                            cards[whichOne[0]].setBackgroundResource(R.drawable.card_default); // to refresh the cardView after submitting the feedback
-                            TextView text=(TextView) ((ViewGroup) cards[whichOne[0]].getChildAt(0))
-                                    .getChildAt(1);
-                            text.setTextColor(ContextCompat.getColor(this, R.color.color_text_primary));
-                            submitFeedback.setEnabled(true); // to  make btn work enable again
-                            whichOne[0]=-1;
-
-
-
+                            ratedStar[0] = 0;
+                            selectedCard[0] = 0;
+                            if (whichOne[0] >= 0 && whichOne[0] < cards.length) {
+                                cards[whichOne[0]].setBackgroundResource(R.drawable.card_default);
+                                TextView text = (TextView) ((ViewGroup) cards[whichOne[0]].getChildAt(0))
+                                        .getChildAt(1);
+                                text.setTextColor(ContextCompat.getColor(this, R.color.color_text_primary));
+                            }
+                            submitFeedback.setEnabled(true);
+                            whichOne[0] = -1;
                         })
                         .addOnFailureListener(e -> {
+                            if (isFinishing() || isDestroyed()) return;
                             Toast.makeText(this, "Something went wrong", Toast.LENGTH_SHORT).show();
                             submitFeedback.setEnabled(true);
                         });

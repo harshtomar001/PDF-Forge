@@ -148,10 +148,10 @@ public class MergePdfResult  extends Fragment {
 
             binding.btnBack.setOnClickListener(v -> {
 
-                FileItem item = viewModel.getMergeResult().getValue();
+                FileItem item = viewModel != null ? viewModel.getMergeResult().getValue() : null;
 
                 try {
-                    if (item.getUri() == null) return;
+                    if (item == null || item.getUri() == null) return;
 
                     if ( viewModel != null ) viewModel.clearAllData();
 
@@ -243,12 +243,13 @@ public class MergePdfResult  extends Fragment {
                 if (viewModel != null && viewModel.getMergeResult().getValue() != null){
 
                     FileItem item = viewModel.getMergeResult().getValue();
+                    android.content.Context appCtx = requireContext().getApplicationContext();
 
                     showLoader();
 
                     executorService.execute(() -> {
 
-                        SaveFile.savePDF(requireContext() ,
+                        SaveFile.savePDF(appCtx ,
                                 item.getUri() ,
                                 item.getName() ,
                                 item.getPageCount() ,
@@ -258,7 +259,7 @@ public class MergePdfResult  extends Fragment {
 
 
                         handler.post(() -> {
-
+                           if (!isAdded() || binding == null) return;
                            fileStorageState =  FileStorageState.DOWNLOADED;
                            hideLoader();
 

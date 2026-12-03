@@ -7,115 +7,142 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.bumptech.glide.Glide;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.ui.ImageViewActivity;
 import com.harsh.pdfstudio.utils.Byte_MB;
 import com.harsh.pdfstudio.utils.File_Size;
+
 import java.util.ArrayList;
 
-public class Inp_ImageAdapter extends RecyclerView.Adapter<Inp_ImageAdapter.ViewHolder> {
+public class Inp_ImageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
-    ArrayList<Uri> list;
+    private static final int VIEW_TYPE_IMAGE = 0;
+    private static final int VIEW_TYPE_ADD_MORE = 1;
 
-    private   onImageRemove listener;
+    private final ArrayList<Uri> list;
+    private final boolean showAddMore;
+    private final boolean showRemoveButton;
+
+    private onImageRemove listener;
+    private Runnable onAddMoreClick;
 
     public Inp_ImageAdapter(ArrayList<Uri> list) {
-
-        this.list=list;
+        this(list, true, true);
     }
 
-    public void setOnRemove(onImageRemove listener){
-        this.listener=listener;
+    public Inp_ImageAdapter(ArrayList<Uri> list, boolean showAddMore, boolean showRemoveButton) {
+        this.list = list;
+        this.showAddMore = showAddMore;
+        this.showRemoveButton = showRemoveButton;
+    }
+
+    public void setOnRemove(onImageRemove listener) {
+        this.listener = listener;
+    }
+
+    public void setOnAddMoreClick(Runnable onAddMoreClick) {
+        this.onAddMoreClick = onAddMoreClick;
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        if (showAddMore && position == list.size()) {
+            return VIEW_TYPE_ADD_MORE;
+        }
+        return VIEW_TYPE_IMAGE;
+    }
+
+    @Override
+    public int getItemCount() {
+        if (list.isEmpty()) {
+            return 0;
+        }
+        return showAddMore ? list.size() + 1 : list.size();
     }
 
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-
-        View v= LayoutInflater.from(parent.getContext()).inflate(R.layout.image_preview_item,parent,false);
-
-        return new  ViewHolder(v);
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+        if (viewType == VIEW_TYPE_ADD_MORE) {
+            View v = inflater.inflate(R.layout.image_add_more_item, parent, false);
+            return new AddMoreViewHolder(v);
+        }
+        View v = inflater.inflate(R.layout.image_preview_item, parent, false);
+        return new ViewHolder(v);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull ViewHolder holder,int position){
-        Uri pos=list.get(position);
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+        if (holder instanceof AddMoreViewHolder) {
+            holder.itemView.setOnClickListener(v -> {
+                if (onAddMoreClick != null) {
+                    onAddMoreClick.run();
+                }
+            });
+            return;
+        }
 
-        String fileSize= Byte_MB.convertByte(File_Size.getFileSize(holder.size.getContext(), pos));
+        ViewHolder vh = (ViewHolder) holder;
+        Uri uri = list.get(position);
+        long bytes = File_Size.getFileSize(vh.size.getContext(), uri);
+        vh.size.setText(Byte_MB.convertByte(bytes));
 
-        holder.size.setText(fileSize);
+        Glide.with(vh.imageView.getContext())
+                .load(uri)
+                .thumbnail(0.25f)
+                .into(vh.imageView);
 
-        Glide.with(holder.imageView.getContext())
-                .load(pos)
-                .thumbnail(.2f)
-                .into(holder.imageView);
-
-        holder.itemView.setOnClickListener(v -> {
-            Intent intent=new Intent(v.getContext(), ImageViewActivity.class);
-            intent.putExtra("image_uri",pos);
+        vh.itemView.setOnClickListener(v -> {
+            int pos = vh.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION || pos >= list.size()) return;
+            Intent intent = new Intent(v.getContext(), ImageViewActivity.class);
+            intent.putExtra("image_uri", list.get(pos));
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             v.getContext().startActivity(intent);
-
         });
 
-        holder.remove.setOnClickListener(v ->{
-            int index=holder.getBindingAdapterPosition();
-
-            if (index == RecyclerView.NO_POSITION) {
+        vh.remove.setVisibility(showRemoveButton ? View.VISIBLE : View.GONE);
+        vh.remove.setOnClickListener(v -> {
+            int index = vh.getBindingAdapterPosition();
+            if (index == RecyclerView.NO_POSITION || index >= list.size()) {
                 return;
             }
-            Long size=File_Size.getFileSize(holder.remove.getContext(), list.get(index));
-
+            long removedBytes = File_Size.getFileSize(v.getContext(), list.get(index));
             list.remove(index);
             notifyItemRemoved(index);
-            notifyItemChanged(index,list);
-            listener.imageRemove(size);
-
-        });
-
-    }
-
-    @Override
-    public int getItemCount(){
-        return list.size();
-    }
-
-
-
-
-
-     static class ViewHolder extends RecyclerView.ViewHolder {
-
-            ImageView imageView;
-            ImageView remove;
-
-            TextView size;
-
-
-             ViewHolder(@NonNull View itemView) {
-
-                super(itemView);
-
-                imageView=itemView.findViewById(R.id.image_preview);
-                remove=itemView.findViewById(R.id.removeBtn);
-                size=itemView.findViewById(R.id.image_size);
+            notifyItemRangeChanged(index, getItemCount() - index);
+            if (listener != null) {
+                listener.imageRemove(removedBytes);
             }
-
-
-
-
-
-
-
-
-
+        });
     }
 
-    public interface onImageRemove{
+    static class ViewHolder extends RecyclerView.ViewHolder {
+        final ImageView imageView;
+        final View remove;
+        final TextView size;
 
-        void  imageRemove(Long size);
+        ViewHolder(@NonNull View itemView) {
+            super(itemView);
+            imageView = itemView.findViewById(R.id.image_preview);
+            remove = itemView.findViewById(R.id.removeBtn);
+            size = itemView.findViewById(R.id.image_size);
+        }
     }
 
+    static class AddMoreViewHolder extends RecyclerView.ViewHolder {
+        AddMoreViewHolder(@NonNull View itemView) {
+            super(itemView);
+        }
+    }
+
+    public interface onImageRemove {
+        void imageRemove(Long size);
+    }
 }

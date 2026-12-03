@@ -65,11 +65,29 @@ public class RotatePDF extends FontBaseActivity {
             }
         }
 
-        if (inputFragment == null) {
-            return;
+        if (inputFragment != null) {
+            attachRotateListener(inputFragment);
         }
 
-        inputFragment.setOnRotatePDF((list, rotationDegrees) -> {
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentAttached(
+                            @androidx.annotation.NonNull androidx.fragment.app.FragmentManager fm,
+                            @androidx.annotation.NonNull androidx.fragment.app.Fragment f,
+                            @androidx.annotation.NonNull android.content.Context context
+                    ) {
+                        if (f instanceof InputFrag_Rotate_pdf) {
+                            attachRotateListener((InputFrag_Rotate_pdf) f);
+                        }
+                    }
+                },
+                false
+        );
+    }
+
+    private void attachRotateListener(InputFrag_Rotate_pdf fragment) {
+        fragment.setOnRotatePDF((list, rotationDegrees) -> {
 
             if (list == null || list.isEmpty()) {
                 return;
@@ -130,7 +148,7 @@ public class RotatePDF extends FontBaseActivity {
 
 
                     handler.post(() -> {
-
+                        if (isFinishing() || isDestroyed()) return;
                         stopLoading();
 
                         sendData(outputItem);
@@ -181,6 +199,7 @@ public class RotatePDF extends FontBaseActivity {
     ) {
 
         handler.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
 
             stopLoading();
 

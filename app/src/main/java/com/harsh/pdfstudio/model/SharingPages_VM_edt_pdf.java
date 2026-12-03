@@ -15,7 +15,7 @@ import java.util.TreeSet;
 
 public class SharingPages_VM_edt_pdf extends ViewModel {
 
-    private final MutableLiveData<Set<Long>> modifiedPagesSet=new MutableLiveData<>();
+    private final MutableLiveData<Set<Long>> modifiedPagesSet = new MutableLiveData<>(new HashSet<>());
     private final MutableLiveData<HashMap<Long, List<PageOperation>>> operations_hashmap =new MutableLiveData<>(new HashMap<>());
     private final MutableLiveData<Set<Long>> selectedIDs=new MutableLiveData<>(new HashSet<>());
 

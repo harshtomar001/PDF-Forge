@@ -26,10 +26,10 @@ public class serverDown extends Fragment {
         MaterialButton backToHome=view.findViewById(R.id.btnBackToHome);
 
         backToHome.setOnClickListener(v -> {
-
-            requireContext().startActivity(new Intent(requireContext(), MainActivity.class));
+            Intent intent = new Intent(requireContext(), MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            requireContext().startActivity(intent);
             requireActivity().finish();
-
         });
 
     }

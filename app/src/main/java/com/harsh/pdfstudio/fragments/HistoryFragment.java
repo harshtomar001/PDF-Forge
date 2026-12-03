@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import androidx.annotation.NonNull;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -15,6 +16,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
 import com.harsh.pdfstudio.R;
@@ -28,6 +30,7 @@ public class HistoryFragment extends Fragment {
     View noRecentFilesImg;
     LinearLayout recentLayout;
     ArrayList<RecentFileItem> list;
+    private HistoryAdapter adapter;
 
 
     public HistoryFragment(){
@@ -53,8 +56,7 @@ public class HistoryFragment extends Fragment {
         // IMPORTANT: no new local variable
         list = getRecentFiles(requireContext());
 
-        HistoryAdapter adapter =
-                new HistoryAdapter(list, requireContext());
+        adapter = new HistoryAdapter(list, requireContext());
 
         recyclerView.setLayoutManager(
                 new LinearLayoutManager(requireContext())
@@ -65,6 +67,11 @@ public class HistoryFragment extends Fragment {
         adapter.setOnRemoveFile(() -> {
             isListEmpty();
         });
+
+        View historyMenu = view.findViewById(R.id.historyMenu);
+        if (historyMenu != null) {
+            historyMenu.setOnClickListener(this::showHistoryMenu);
+        }
 
         MaterialToolbar toolbar = view.findViewById(R.id.toolbar_home_page);
 
@@ -124,6 +131,50 @@ public class HistoryFragment extends Fragment {
         updateEmptyState(emptyList);
 
         return emptyList;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshHistory();
+    }
+
+    private void refreshHistory() {
+        if (getContext() == null || adapter == null) return;
+        list = getRecentFiles(requireContext());
+        adapter.updateList(list);
+        adapter.notifyDataSetChanged();
+    }
+
+    private void showHistoryMenu(View anchor) {
+        PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
+        popupMenu.getMenu().add(0, 1, 0, "Refresh");
+        popupMenu.getMenu().add(0, 2, 1, "Clear all history");
+        popupMenu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) {
+                refreshHistory();
+                return true;
+            } else if (item.getItemId() == 2) {
+                if (list == null || list.isEmpty()) return true;
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Clear PDF history?")
+                        .setMessage("This removes all entries from recent history without deleting your downloaded files.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Clear all", (dialog, which) -> {
+                            requireContext().getSharedPreferences("files", MODE_PRIVATE)
+                                    .edit()
+                                    .remove("recent_files")
+                                    .apply();
+                            if (list != null) list.clear();
+                            if (adapter != null) adapter.notifyDataSetChanged();
+                            isListEmpty();
+                        })
+                        .show();
+                return true;
+            }
+            return false;
+        });
+        popupMenu.show();
     }
 
     public void isListEmpty() {

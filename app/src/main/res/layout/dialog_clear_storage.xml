@@ -131,7 +131,7 @@
                         android:layout_marginStart="8dp"
                         android:gravity="end"
                         android:textAppearance="?attr/textAppearanceBodyLarge"
-                        android:textColor="@color/blue_checkBox"
+                        android:textColor="@color/storage_blue_500"
                         android:textStyle="bold"
                         tools:text="2.10 GB" />
                 </LinearLayout>
@@ -204,7 +204,7 @@
                         android:layout_marginStart="8dp"
                         android:gravity="end"
                         android:textAppearance="?attr/textAppearanceBodyLarge"
-                        android:textColor="@color/blue_checkBox"
+                        android:textColor="@color/storage_blue_500"
                         android:textStyle="bold"
                         tools:text="50 MB" />
                 </LinearLayout>
@@ -276,7 +276,7 @@
                         android:layout_marginStart="8dp"
                         android:gravity="end"
                         android:textAppearance="?attr/textAppearanceBodyLarge"
-                        android:textColor="@color/blue_checkBox"
+                        android:textColor="@color/storage_blue_500"
                         android:textStyle="bold"
                         tools:text="10 MB" />
                 </LinearLayout>
@@ -324,7 +324,7 @@
                 style="@style/Widget.Material3.Button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:backgroundTint="@color/blue_checkBox"
+                android:backgroundTint="@color/media_tool_blue"
                 android:layout_marginStart="8dp"
                 android:minWidth="48dp"
                 android:textStyle="bold"

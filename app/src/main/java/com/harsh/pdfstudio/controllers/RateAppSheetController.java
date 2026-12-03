@@ -170,8 +170,12 @@ public class RateAppSheetController {
         try {
             context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)));
         } catch (ActivityNotFoundException e) {
-            context.startActivity(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)));
+            try {
+                context.startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)));
+            } catch (ActivityNotFoundException ignored) {
+                android.widget.Toast.makeText(context, "Unable to open Play Store", android.widget.Toast.LENGTH_SHORT).show();
+            }
         }
     }
 }

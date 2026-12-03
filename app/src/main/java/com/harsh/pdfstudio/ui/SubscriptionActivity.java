@@ -42,7 +42,7 @@ public class SubscriptionActivity extends FontBaseActivity {
 
     private void setupToolbar() {
 
-        binding.toolbar.setNavigationOnClickListener(v -> onBackPressed());
+        binding.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
         if (binding.toolbar != null) {
 
@@ -67,25 +67,38 @@ public class SubscriptionActivity extends FontBaseActivity {
 
     private void setupClickListeners() {
 
-        binding.btnManageSubscription.setOnClickListener(v ->
-                // TODO(billing): open Google Play's subscription management screen,
-                // e.g. via a deep link to https://play.google.com/store/account/subscriptions
-                Toast.makeText(this, "Manage Subscription", Toast.LENGTH_SHORT).show());
+        binding.btnManageSubscription.setOnClickListener(v -> openGooglePlaySubscriptions());
 
-        binding.btnCancelSubscription.setOnClickListener(v ->
-                // TODO(billing): route to Google Play cancellation flow / confirmation dialog
-                Toast.makeText(this, "Cancel Subscription", Toast.LENGTH_SHORT).show());
+        binding.btnCancelSubscription.setOnClickListener(v -> openGooglePlaySubscriptions());
 
         binding.btnUpgrade.setOnClickListener(v ->
-                // TODO(billing): launch BillingClient.launchBillingFlow(...) for the premium product
-                Toast.makeText(this, "Upgrade to Premium", Toast.LENGTH_SHORT).show());
+                startActivity(new android.content.Intent(this, UpgradeActivity.class)));
 
-        binding.rowPlan.setOnClickListener(v -> { /* TODO: show plan details */ });
+        binding.rowPlan.setOnClickListener(v ->
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setTitle("Plan details")
+                        .setMessage(binding.tvRowPlanValue.getText())
+                        .setPositiveButton("OK", null)
+                        .show());
 
-        binding.rowPaymentMethod.setOnClickListener(v -> { /* TODO: show payment method */ });
+        binding.rowPaymentMethod.setOnClickListener(v ->
+                startActivity(new android.content.Intent(this, BillingPaymentsActivity.class)));
 
-        binding.rowBilling.setOnClickListener(v -> { /* TODO: open billing history */ });
+        binding.rowBilling.setOnClickListener(v ->
+                startActivity(new android.content.Intent(this, BillingPaymentsActivity.class)));
 
+    }
+
+    private void openGooglePlaySubscriptions() {
+        try {
+            android.content.Intent intent = new android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://play.google.com/store/account/subscriptions?package=" + getPackageName())
+            );
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "Couldn't open Google Play subscriptions", Toast.LENGTH_SHORT).show();
+        }
     }
 
 

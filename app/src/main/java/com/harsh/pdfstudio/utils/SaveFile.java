@@ -101,81 +101,69 @@ public class SaveFile {
         }
     }
 
-    public static void saveImageFromUri(Context context, Uri sourceUri, String fileName, String format) {
+    public static boolean saveImageFromUri(Context context, Uri sourceUri, String fileName, String format) {
+        if (context == null || sourceUri == null) {
+            return false;
+        }
+        String safeName = (fileName == null || fileName.trim().isEmpty())
+                ? "Img_" + System.currentTimeMillis()
+                : fileName.trim();
+        String safeFormat = format == null ? "jpg" : format.toLowerCase(java.util.Locale.ROOT);
         try {
             String mimeType;
-            switch (format.toLowerCase()) {
+            switch (safeFormat) {
                 case "png":
                     mimeType = "image/png";
-                    if (!fileName.endsWith(".png")) fileName += ".png";
+                    if (!safeName.toLowerCase(java.util.Locale.ROOT).endsWith(".png")) safeName += ".png";
                     break;
                 case "webp":
                     mimeType = "image/webp";
-                    if (!fileName.endsWith(".webp")) fileName += ".webp";
+                    if (!safeName.toLowerCase(java.util.Locale.ROOT).endsWith(".webp")) safeName += ".webp";
                     break;
                 case "bmp":
                     mimeType = "image/bmp";
-                    if (!fileName.endsWith(".bmp")) fileName += ".bmp";
+                    if (!safeName.toLowerCase(java.util.Locale.ROOT).endsWith(".bmp")) safeName += ".bmp";
                     break;
                 case "jpeg":
                 case "jpg":
                 default:
                     mimeType = "image/jpeg";
-                    if (!fileName.endsWith(".jpg") && !fileName.endsWith(".jpeg"))
-                        fileName += ".jpg";
+                    String lower = safeName.toLowerCase(java.util.Locale.ROOT);
+                    if (!lower.endsWith(".jpg") && !lower.endsWith(".jpeg")) {
+                        safeName += ".jpg";
+                    }
                     break;
             }
 
             ContentResolver resolver = context.getContentResolver();
-
-
-            InputStream inputStream = resolver.openInputStream(sourceUri);
-            if (inputStream == null) {
-//                Toast.makeText(context, "Failed to read image", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-
             ContentValues values = new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
             values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
             values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES);
 
             Uri destUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
             if (destUri == null) {
-//                Toast.makeText(context, "Failed to create file", Toast.LENGTH_SHORT).show();
-                return;
+                return false;
             }
 
+            try (InputStream inputStream = resolver.openInputStream(sourceUri);
+                 OutputStream outputStream = resolver.openOutputStream(destUri)) {
+                if (inputStream == null || outputStream == null) {
+                    resolver.delete(destUri, null, null);
+                    return false;
+                }
 
-            OutputStream outputStream = resolver.openOutputStream(destUri);
-            if (outputStream == null) {
-//                Toast.makeText(context, "Failed to write image", Toast.LENGTH_SHORT).show();
-                return;
+                byte[] buffer = new byte[1024 * 44];
+                int length;
+                while ((length = inputStream.read(buffer)) > 0) {
+                    outputStream.write(buffer, 0, length);
+                }
+                outputStream.flush();
+                return true;
             }
-
-
-            byte[] buffer = new byte[1024 * 44];
-            int length;
-
-            while ((length = inputStream.read(buffer)) > 0) {
-
-                outputStream.write(buffer, 0, length);
-
-            }
-
-            outputStream.flush();
-            outputStream.close();
-            inputStream.close();
-
-//            Toast.makeText(context, "Saved in Pictures", Toast.LENGTH_SHORT).show();
-
-        }
-        catch (Exception e) {
-
+        } catch (Exception e) {
             e.printStackTrace();
-//            Toast.makeText(context, "Failed to save image", Toast.LENGTH_SHORT).show();
-
+            return false;
         }
     }
 

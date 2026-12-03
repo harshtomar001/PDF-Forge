@@ -46,21 +46,26 @@ public class ProfileActivity extends FontBaseActivity {
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
 
-        if (user != null){
-
-            binding.profileName.setText(user.getDisplayName());
-            binding.profileEmail.setText(user.getEmail());
-
-            binding.premiumBadge.setVisibility(View.GONE);
-
+        if (user == null) {
+            Intent intent = new Intent(this, AuthActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
         }
 
-
+        String displayName = user.getDisplayName();
+        String email = user.getEmail();
+        binding.profileName.setText(displayName != null && !displayName.trim().isEmpty()
+                ? displayName
+                : getString(R.string.profile_default_name));
+        binding.profileEmail.setText(email != null ? email : "");
+        binding.premiumBadge.setVisibility(View.GONE);
     }
 
     private void setClickListeners() {
 
-        binding.profileBackButton.setOnClickListener(v -> onBackPressed());
+        binding.profileBackButton.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
         binding.editProfileButton.setOnClickListener(v ->
                 Toast.makeText(this, "Edit profile photo", Toast.LENGTH_SHORT).show());
@@ -195,13 +200,14 @@ public class ProfileActivity extends FontBaseActivity {
             Button closeButton =
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE);
 
-            // Text color
-            closeButton.setTextColor(
-                    ContextCompat.getColor(
-                            this,
-                            android.R.color.black
-                    )
-            );
+            if (closeButton != null) {
+                closeButton.setTextColor(
+                        ContextCompat.getColor(
+                                this,
+                                R.color.colorPrimary
+                        )
+                );
+            }
 
 
         });
@@ -238,21 +244,7 @@ public class ProfileActivity extends FontBaseActivity {
     }
 
     private void openAppSettings() {
-
-        Intent intent = new Intent(
-                ProfileActivity.this,
-                MainActivity.class
-        );
-
-        intent.putExtra("open_settings", true);
-
-        intent.addFlags(
-                Intent.FLAG_ACTIVITY_CLEAR_TOP |
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP
-        );
-
-        startActivity(intent);
-
+        startActivity(MainActivity.createOpenSettingsFromProfileIntent(ProfileActivity.this));
         finish();
     }
 
@@ -264,29 +256,20 @@ public class ProfileActivity extends FontBaseActivity {
     }
 
     private void openHelpAndSupport() {
-
-        Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.setData(
-                Uri.parse(
-                        "https://pdfstudioapp.github.io/pdfstudio.github.io/help.html"
-                )
-        );
-
-        startActivity(intent);
-
+        openExternalUrl("https://pdfstudioapp.github.io/pdfstudio.github.io/help.html");
     }
 
     private void openAbout() {
+        openExternalUrl("https://pdfstudioapp.github.io/pdfstudio.github.io/about_pdf_studio.html");
+    }
 
-        Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.setData(
-                Uri.parse(
-                        "https://pdfstudioapp.github.io/pdfstudio.github.io/about_pdf_studio.html"
-                )
-        );
-
-        startActivity(intent);
-
+    private void openExternalUrl(String url) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, "No browser app found to open link", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void showLogoutDialog() {

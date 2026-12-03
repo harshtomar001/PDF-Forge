@@ -1,5 +1,6 @@
 package com.harsh.pdfstudio.fragments;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -8,14 +9,17 @@ import android.os.Looper;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.card.MaterialCardView;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.Inp_ImageAdapter;
 import com.harsh.pdfstudio.ui.MainActivity;
@@ -24,192 +28,227 @@ import com.harsh.pdfstudio.utils.File_Size;
 import com.harsh.pdfstudio.utils.GetFileExtension;
 import com.harsh.pdfstudio.utils.SaveFile;
 import com.harsh.pdfstudio.utils.ShareFiles;
+import com.harsh.pdfstudio.utils.WindowInsetsHelper;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-
-
 public class OutputFrag_Edit_Img extends Fragment {
 
-    LinearLayout downloadAll;
-    LinearLayout deleteAll;
-    LinearLayout shareAll;
-    TextView total_Size;
-    TextView total_Images;
-    RecyclerView recyclerView;
-    TextView format_text;
-    TextView nImages;
-    ImageView emptyImage;
-    ImageView backArrow;
-    Long totalSize= 0L;
-    int totalImages=0;
-    MaterialCardView back_to_prev_fragment;
-    MaterialCardView back_to_home;
-    ArrayList<Uri> list=new ArrayList<>();
-    FrameLayout progressBar;
+    private View downloadAll;
+    private ImageView downloadAllIcon;
+    private TextView downloadAllLabel;
+    private View deleteAll;
+    private View shareAll;
+    private TextView outStatCount;
+    private TextView outStatSize;
+    private TextView formatText;
+    private TextView nImages;
+    private RecyclerView recyclerView;
+    private View emptyImage;
+    private View backToPrev;
+    private View backToHome;
+    private FrameLayout progressBar;
 
+    private final ArrayList<Uri> list = new ArrayList<>();
+    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Inp_ImageAdapter adapter;
 
-
-
-
-    public OutputFrag_Edit_Img(){
+    public OutputFrag_Edit_Img() {
         super(R.layout.edit_img_out_frag);
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, Bundle savedInstanceState){
-
+    public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        WindowInsetsHelper.applyEdgeToEdge(
+                view,
+                view.findViewById(R.id.title_out),
+                view.findViewById(R.id.bottoms_buttons)
+        );
 
-        downloadAll=view.findViewById(R.id.download_ALL);
-        deleteAll=view.findViewById(R.id.delete_all);
-        shareAll=view.findViewById(R.id.share_All);
-        total_Size=view.findViewById(R.id.download_size);
-        recyclerView=view.findViewById(R.id.outputRecyclerView);
-        total_Images=view.findViewById(R.id.total_cnvt_img);
-        format_text=view.findViewById(R.id.format);
-        emptyImage=view.findViewById(R.id.no_img_converted);
-        nImages=view.findViewById(R.id.n_images_converted);
-        back_to_home=view.findViewById(R.id.back_to_home);
-        back_to_prev_fragment=view.findViewById(R.id.back_to_prev);
-        backArrow=view.findViewById(R.id.back_arrow_edit_image);
-        progressBar=view.findViewById(R.id.frameLayout);
+        downloadAll = view.findViewById(R.id.download_ALL);
+        downloadAllIcon = view.findViewById(R.id.download_all_icon);
+        downloadAllLabel = view.findViewById(R.id.download_size);
+        deleteAll = view.findViewById(R.id.delete_all);
+        shareAll = view.findViewById(R.id.share_All);
+        outStatCount = view.findViewById(R.id.out_stat_count);
+        outStatSize = view.findViewById(R.id.out_stat_size);
+        formatText = view.findViewById(R.id.format);
+        nImages = view.findViewById(R.id.n_images_converted);
+        recyclerView = view.findViewById(R.id.outputRecyclerView);
+        emptyImage = view.findViewById(R.id.no_img_converted);
+        backToHome = view.findViewById(R.id.back_to_home);
+        backToPrev = view.findViewById(R.id.back_to_prev);
+        progressBar = view.findViewById(R.id.frameLayout);
 
+        View backArrow = view.findViewById(R.id.back_arrow_edit_image);
+        backArrow.setOnClickListener(v -> requireActivity().getSupportFragmentManager().popBackStack());
 
-        Bundle bundle=getArguments();
-        if (bundle!=null){
+        Bundle bundle = getArguments();
+        if (bundle != null) {
+            ArrayList<String> imageList = (savedInstanceState != null
+                    && savedInstanceState.containsKey("remaining_images"))
+                    ? savedInstanceState.getStringArrayList("remaining_images")
+                    : bundle.getStringArrayList("images");
+            String format = bundle.getString("format", "JPEG");
+            formatText.setText(format.toUpperCase(Locale.ROOT));
 
-            ArrayList<String> imageList=bundle.getStringArrayList("images");
-
-            String format=bundle.getString("format").toUpperCase();
-
-            totalImages=imageList.size();
-
-
-
-            for (String s:imageList){
-
-                Uri uri=Uri.parse(s);
-                totalSize+=File_Size.getFileSize(requireContext(),uri);
-                list.add(uri);
-
+            list.clear();
+            if (imageList != null) {
+                for (String s : imageList) {
+                    if (s != null) list.add(Uri.parse(s));
+                }
             }
 
-            format_text.setText(format);
-            total_Images.setText(getString(R.string.converted_images,totalImages));
-            total_Size.setText(getString(R.string.download__all,Byte_MB.convertByte(totalSize)));
-            nImages.setText(getString(R.string.n_img_converted_successfully,totalImages));
-
-            Inp_ImageAdapter adapter=new Inp_ImageAdapter(list);
-
-            recyclerView.setLayoutManager(new GridLayoutManager(requireContext(),3));
-
-            adapter.setOnRemove((size) -> {
-                    updateUI(size);
-
-            });
+            adapter = new Inp_ImageAdapter(list, false, false);
+            adapter.setOnRemove(size -> refreshStats());
+            recyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 3));
             recyclerView.setAdapter(adapter);
-
         }
 
-         deleteAll.setOnClickListener( v -> {
-             list.clear();
-             updateUI(totalSize);
-             nImages.setText(getString(R.string.n_img_converted_successfully,0));
-         });
+        refreshStats();
 
-
-
-        back_to_home.setOnClickListener(v ->{
-
-            Intent intent = new Intent(requireContext(), MainActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-
-
+        deleteAll.setOnClickListener(v -> {
+            if (list.isEmpty()) return;
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("Delete All Images?")
+                    .setMessage("All converted images will be removed from this list.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete", (dialog, which) -> {
+                        list.clear();
+                        if (adapter != null) adapter.notifyDataSetChanged();
+                        refreshStats();
+                    })
+                    .show();
         });
 
-        back_to_prev_fragment.setOnClickListener(v -> {
-
-            requireActivity().getSupportFragmentManager().popBackStack();
-
-
+        backToHome.setOnClickListener(v -> {
+            startActivity(MainActivity.createOpenHomeIntent(requireContext()));
+            requireActivity().finish();
         });
 
-        shareAll.setOnClickListener(v ->{
+        backToPrev.setOnClickListener(v ->
+                requireActivity().getSupportFragmentManager().popBackStack());
 
-                Intent intent= ShareFiles.shareImage();
-                intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM,list);
-                startActivity(Intent.createChooser(intent,"Share Images"));
-
+        shareAll.setOnClickListener(v -> {
+            if (list.isEmpty()) return;
+            try {
+                Intent intent;
+                if (list.size() == 1) {
+                    intent = new Intent(Intent.ACTION_SEND);
+                    intent.setType("image/*");
+                    intent.putExtra(Intent.EXTRA_STREAM, list.get(0));
+                } else {
+                    intent = ShareFiles.shareImage();
+                    intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, new ArrayList<>(list));
+                }
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(intent, "Share Images"));
+            } catch (Exception e) {
+                Toast.makeText(requireContext(), "No app available to share images", Toast.LENGTH_SHORT).show();
+            }
         });
 
-        backArrow.setOnClickListener( v -> {
-            requireActivity().getSupportFragmentManager().popBackStack();
-        });
+        downloadAll.setOnClickListener(v -> {
+            if (list.isEmpty()) return;
+            downloadAll.setEnabled(false);
+            Context appCtx = requireContext().getApplicationContext();
+            ArrayList<Uri> snapshot = new ArrayList<>(list);
 
+            progressBar.setVisibility(View.VISIBLE);
+            progressBar.bringToFront();
 
-
-
-            downloadAll.setOnClickListener( v -> {
-                ExecutorService executor = Executors.newSingleThreadExecutor();
-
-                Handler handler = new Handler(Looper.getMainLooper());
-
-                progressBar.setVisibility(View.VISIBLE);
-                progressBar.bringToFront();
-
-                executor.execute(() -> {
-
-                    for (int i = 0; i < list.size(); i++) {
-                        Uri uri = list.get(i);
-
-                        String extension = GetFileExtension.getFileExtension(v.getContext(), uri);
-                        String filename = "Img_" + System.currentTimeMillis() + "_" + i + extension;
-
-                        SaveFile.saveImageFromUri(v.getContext(), uri, filename, extension);
+            executorService.execute(() -> {
+                int savedCount = 0;
+                int failedCount = 0;
+                for (int i = 0; i < snapshot.size(); i++) {
+                    Uri uri = snapshot.get(i);
+                    String extension = GetFileExtension.getFileExtension(appCtx, uri);
+                    String filename = "Img_" + System.currentTimeMillis() + "_" + i + extension;
+                    if (SaveFile.saveImageFromUri(appCtx, uri, filename, extension)) {
+                        savedCount++;
+                    } else {
+                        failedCount++;
                     }
+                }
 
-                    handler.post(() -> {
-                        Toast.makeText(v.getContext().getApplicationContext(),
-                                "Saved to Download",
-                                Toast.LENGTH_SHORT).show();
-
-                        progressBar.setVisibility(View.GONE);
-
-                    });
-
+                int finalSaved = savedCount;
+                int finalFailed = failedCount;
+                handler.post(() -> {
+                    if (!isAdded()) return;
+                    progressBar.setVisibility(View.GONE);
+                    downloadAll.setEnabled(!list.isEmpty());
+                    if (finalFailed == 0) {
+                        Toast.makeText(appCtx, "Saved to Pictures", Toast.LENGTH_SHORT).show();
+                    } else if (finalSaved > 0) {
+                        Toast.makeText(appCtx, finalSaved + " saved, " + finalFailed + " failed", Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(appCtx, "Failed to save images", Toast.LENGTH_LONG).show();
+                    }
                 });
-
             });
-
-
+        });
     }
 
-
-    private void updateUI(Long size){
-
-        if (list.size()==0){
-            emptyImage.setVisibility(View.VISIBLE);
-            recyclerView.setVisibility(View.GONE);
-        }
-        else{
-            emptyImage.setVisibility(View.GONE);
-            recyclerView.setVisibility(View.VISIBLE);
+    private void refreshStats() {
+        int count = list.size();
+        long totalBytes = 0L;
+        for (Uri uri : list) {
+            totalBytes += File_Size.getFileSize(requireContext(), uri);
         }
 
+        boolean isEmpty = list.isEmpty();
+        emptyImage.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        recyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        downloadAll.setEnabled(!isEmpty);
+        shareAll.setEnabled(!isEmpty);
+        deleteAll.setEnabled(!isEmpty);
+        shareAll.setAlpha(isEmpty ? 0.45f : 1f);
+        deleteAll.setAlpha(isEmpty ? 0.45f : 1f);
 
-        totalImages-=1;
-        total_Images.setText(getString(R.string.converted_images,totalImages));
-        nImages.setText(getString(R.string.n_img_converted_successfully,totalImages));
-        totalSize -= size;
-        total_Size.setText(getString(R.string.download__all,Byte_MB.convertByte(totalSize)));
+        int ctaTint = ContextCompat.getColor(
+                requireContext(),
+                isEmpty ? R.color.media_tool_cta_disabled_text : R.color.white
+        );
+        downloadAllLabel.setTextColor(ctaTint);
+        ImageViewCompat.setImageTintList(
+                downloadAllIcon,
+                android.content.res.ColorStateList.valueOf(ctaTint)
+        );
 
+        nImages.setText(String.format(
+                Locale.getDefault(),
+                count == 1 ? "%d image converted" : "%d images converted",
+                count
+        ));
+        outStatCount.setText(String.valueOf(count));
+        outStatSize.setText(Byte_MB.convertByte(totalBytes));
+    }
 
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        ArrayList<String> remaining = new ArrayList<>(list.size());
+        for (Uri uri : list) {
+            if (uri != null) remaining.add(uri.toString());
+        }
+        outState.putStringArrayList("remaining_images", remaining);
+    }
 
+    @Override
+    public void onDestroyView() {
+        handler.removeCallbacksAndMessages(null);
+        super.onDestroyView();
+    }
 
+    @Override
+    public void onDestroy() {
+        executorService.shutdownNow();
+        super.onDestroy();
     }
 }

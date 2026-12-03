@@ -22,8 +22,9 @@ public class PDF_View extends AppCompatActivity {
 
         Intent intent = new Intent(PDF_View.this, PdfViewerActivity.class);
 
-        intent.putExtra("pdf_uri",pdfUri);
-        intent.putExtra("mode","");
+        intent.putExtra("pdf_uri", pdfUri);
+        intent.putExtra("mode", "");
+        intent.setData(pdfUri);
 
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 

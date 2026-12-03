@@ -9,9 +9,11 @@ import android.net.NetworkCapabilities;
 
 public  class internetAvailable {
     public static boolean hasActiveInternet(Context context) {
+        if (context == null) return false;
 
         ConnectivityManager cm =
                 (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return false;
 
         Network network = cm.getActiveNetwork();
 

@@ -22,6 +22,7 @@ public class DocxViewerActivity extends FontBaseActivity {
     private String errorMessage = null;
     private boolean isDocumentRendered = false;
     private boolean isDarkMode = false;
+    private final java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,7 +70,7 @@ public class DocxViewerActivity extends FontBaseActivity {
             errorMessage = "No document selected or invalid file URI.";
         } else {
             final Uri uri = tempUri;
-            new Thread(() -> loadDocumentBytes(uri)).start();
+            executor.execute(() -> loadDocumentBytes(uri));
         }
 
         webView.loadUrl("file:///android_asset/docxviewer.html");
@@ -81,6 +82,7 @@ public class DocxViewerActivity extends FontBaseActivity {
 
             if (inputStream == null) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     errorMessage = "Unable to open document: file stream unavailable.";
                     checkAndRender();
                 });
@@ -97,12 +99,14 @@ public class DocxViewerActivity extends FontBaseActivity {
             String encoded = Base64.encodeToString(bytes, Base64.NO_WRAP);
 
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 pendingBase64 = encoded;
                 checkAndRender();
             });
 
         } catch (Exception e) {
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 errorMessage = "Error reading document file: " + e.getLocalizedMessage();
                 checkAndRender();
             });
@@ -110,20 +114,25 @@ public class DocxViewerActivity extends FontBaseActivity {
     }
 
     private synchronized void checkAndRender() {
-        if (!isPageFinished || isDocumentRendered) {
+        if (isFinishing() || isDestroyed() || !isPageFinished || isDocumentRendered) {
             return;
         }
 
         if (errorMessage != null) {
             isDocumentRendered = true;
-            String sanitizedMsg = errorMessage.replace("'", "\\'");
-            webView.evaluateJavascript("showStatus('" + sanitizedMsg + "', true);", null);
+            webView.evaluateJavascript("showStatus(" + org.json.JSONObject.quote(errorMessage) + ", true);", null);
             return;
         }
 
         if (pendingBase64 != null) {
             isDocumentRendered = true;
-            webView.evaluateJavascript("openDocx('" + pendingBase64 + "', " + isDarkMode + ");", null);
+            webView.evaluateJavascript("openDocx(" + org.json.JSONObject.quote(pendingBase64) + ", " + isDarkMode + ");", null);
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        executor.shutdownNow();
+        super.onDestroy();
     }
 }

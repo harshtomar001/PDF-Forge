@@ -115,21 +115,33 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
 
         viewPDF.setOnClickListener(v -> {
 
+            if (pdfUri == null) {
+                Toast.makeText(requireContext(),
+                        "No output PDF available",
+                        Toast.LENGTH_SHORT
+                ).show();
+                return;
+            }
             Intent intent = new Intent(requireContext(), PdfViewerActivity.class);
             intent.putExtra("pdf_uri", pdfUri);
-            intent.putExtra("mode","preview");
+            intent.putExtra("mode", "preview");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(intent);
         });
 
         downloadBtn.setOnClickListener(v -> {
 
-            if (pdfUri==null) {
-                Toast.makeText(requireContext(),"Null",Toast.LENGTH_SHORT).show();
+            if (pdfUri == null) {
+                Toast.makeText(requireContext(), "No output PDF available", Toast.LENGTH_SHORT).show();
+                return;
             }
             Context context = v.getContext();
 
             EditText input = new EditText(context);
             input.setHint("Enter PDF name");
+            if (name != null) {
+                input.setText(name);
+            }
 
             new AlertDialog.Builder(context)
                     .setTitle("Save PDF")
@@ -143,7 +155,14 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
                             fileName = name;
                         }
 
-                        SaveFile.savePDF(requireContext(), pdfUri, fileName, Page_Count.getPdfPageCount(requireContext(), pdfUri), size);
+                        final String finalFileName = fileName;
+                        final Context appCtx = context.getApplicationContext();
+                        final Uri uriToSave = pdfUri;
+                        final String sizeSnapshot = size;
+                        new Thread(() -> {
+                            int pageCount = Page_Count.getPdfPageCount(appCtx, uriToSave);
+                            SaveFile.savePDF(appCtx, uriToSave, finalFileName, pageCount, sizeSnapshot);
+                        }).start();
                     })
 
                     .setNegativeButton("Cancel", null)
@@ -158,11 +177,18 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
 
 
         sharePDF.setOnClickListener(v -> {
-
-            Intent intent = ShareFiles.sharePDF();
-            intent.putExtra(Intent.EXTRA_STREAM, pdfUri);
-            startActivity(Intent.createChooser(intent, "Share PDF"));
-
+            if (pdfUri == null) {
+                Toast.makeText(requireContext(), "No output PDF available", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                Intent intent = ShareFiles.sharePDF();
+                intent.putExtra(Intent.EXTRA_STREAM, pdfUri);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(intent, "Share PDF"));
+            } catch (Exception e) {
+                Toast.makeText(requireContext(), "No app available to share PDF", Toast.LENGTH_SHORT).show();
+            }
         });
 
 

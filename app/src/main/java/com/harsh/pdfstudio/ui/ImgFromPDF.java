@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class ImgFromPDF extends FontBaseActivity {
 
     TextView  countImgExtracted;
-    InpFrag_ImgFromPDF inpFragImgFromPDF=new InpFrag_ImgFromPDF();
+    InpFrag_ImgFromPDF inpFragImgFromPDF;
     ExecutorService service= Executors.newSingleThreadExecutor();
     Handler handler=new Handler(Looper.getMainLooper());
 
@@ -49,13 +49,51 @@ public class ImgFromPDF extends FontBaseActivity {
 
 
         if (savedInstanceState==null){
+            inpFragImgFromPDF = new InpFrag_ImgFromPDF();
             getSupportFragmentManager()
                     .beginTransaction()
                     .replace(R.id.Fragment_container,inpFragImgFromPDF).commit();
+        } else {
+            androidx.fragment.app.Fragment existing =
+                    getSupportFragmentManager().findFragmentById(R.id.Fragment_container);
+            if (existing instanceof InpFrag_ImgFromPDF) {
+                inpFragImgFromPDF = (InpFrag_ImgFromPDF) existing;
+            }
         }
 
+        if (inpFragImgFromPDF != null) {
+            attachInputListener(inpFragImgFromPDF);
+        }
 
-        inpFragImgFromPDF.setOnClickExtractImage(
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentAttached(
+                            @androidx.annotation.NonNull androidx.fragment.app.FragmentManager fm,
+                            @androidx.annotation.NonNull androidx.fragment.app.Fragment f,
+                            @androidx.annotation.NonNull android.content.Context context
+                    ) {
+                        if (f instanceof InpFrag_ImgFromPDF) {
+                            attachInputListener((InpFrag_ImgFromPDF) f);
+                        }
+                    }
+                },
+                false
+        );
+    }
+
+    public void restartExtractionFlow() {
+        getSupportFragmentManager().clearBackStack(null);
+        inpFragImgFromPDF = new InpFrag_ImgFromPDF();
+        attachInputListener(inpFragImgFromPDF);
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.Fragment_container, inpFragImgFromPDF)
+                .commit();
+    }
+
+    private void attachInputListener(InpFrag_ImgFromPDF fragment) {
+        fragment.setOnClickExtractImage(
                 (first, last, uri, format, quality) -> {
 
                     showProgressBar();
@@ -64,7 +102,7 @@ public class ImgFromPDF extends FontBaseActivity {
 
                     String pdfName = GetFileName.getFileName(this, uri);
 
-                    int totalPages = last - first + 1;
+                    int totalPages = Math.max(1, last - first + 1);
 
                     countImgExtracted.setText(
                             "0 / " + totalPages + " pages processed"
@@ -125,11 +163,9 @@ public class ImgFromPDF extends FontBaseActivity {
                         catch (IOException e) {
 
                             handler.post(() -> {
-
+                                if (isFinishing() || isDestroyed()) return;
                                 hideProgressBar();
-
                                 conversionFailed();
-
                             });
 
                             return;
@@ -141,11 +177,9 @@ public class ImgFromPDF extends FontBaseActivity {
                             e.printStackTrace();
 
                             handler.post(() -> {
-
+                                if (isFinishing() || isDestroyed()) return;
                                 hideProgressBar();
-
                                 conversionFailed();
-
                             });
 
                             return;
@@ -155,11 +189,9 @@ public class ImgFromPDF extends FontBaseActivity {
                         catch (OutOfMemoryError e) {
 
                             handler.post(() -> {
-
+                                if (isFinishing() || isDestroyed()) return;
                                 hideProgressBar();
-
                                 conversionFailed();
-
                             });
 
                             return;
@@ -171,11 +203,13 @@ public class ImgFromPDF extends FontBaseActivity {
                         // EXTRACTION FINISHED
                         // -----------------------------------------
 
-                        ArrayList<Uri> finalList =
-                                new ArrayList<>(list);
+                        ArrayList<Uri> finalList = (list == null)
+                                ? new ArrayList<>()
+                                : new ArrayList<>(list);
 
 
                         handler.post(() -> {
+                            if (isFinishing() || isDestroyed()) return;
 
                             hideProgressBar();
 
@@ -260,6 +294,7 @@ public class ImgFromPDF extends FontBaseActivity {
         getSupportFragmentManager()
                 .beginTransaction()
                 .replace(R.id.Fragment_container,outputFragment)
+                .addToBackStack(null)
                 .commit();
 
     }
@@ -274,5 +309,11 @@ public class ImgFromPDF extends FontBaseActivity {
                 .commit();
     }
 
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        service.shutdownNow();
+        super.onDestroy();
+    }
 
 }

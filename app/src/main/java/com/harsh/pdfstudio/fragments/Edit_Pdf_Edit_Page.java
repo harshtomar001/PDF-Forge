@@ -77,6 +77,7 @@ import com.harsh.pdfstudio.model.PageItem;
 import com.harsh.pdfstudio.model.SharingPages_VM_edt_pdf;
 import com.harsh.pdfstudio.operations.AddImageOperation;
 import com.harsh.pdfstudio.operations.CropOperation;
+import com.harsh.pdfstudio.operations.EraseOperation;
 import com.harsh.pdfstudio.operations.ExtractOperation;
 import com.harsh.pdfstudio.operations.PageOperation;
 import com.harsh.pdfstudio.operations.PageRenderContext;
@@ -161,9 +162,8 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
     MaterialButton btnApplyWatermark,saveChangesBtn_save_dis_layout,
                   discardChangesBtn_save_dis_layout, exportPage,
-                  swapImg_addImg , addMoreText_addtextLayout, applyEraserbtn;
-
-    LinearLayout  cancelEraserBtn;
+                  swapImg_addImg , addMoreText_addtextLayout, applyEraserbtn,
+                  cancelEraserBtn;
 
     MaterialCardView  colorSelector;
 
@@ -245,8 +245,10 @@ public class Edit_Pdf_Edit_Page extends Fragment {
     Stack<View> activeOverlay;
 
     private boolean maxTextSizeToastShown = false;
+    private boolean addTextBoxListenersAttached = false;
     //
-    ImageButton backArrowCropLayout;
+    ImageButton backArrowCropLayout, eraserUndoBtn, eraserRedoBtn;
+    ImageView backArrowEraser, backArrowAddText;
 
     CropImageView cropImageView;
 
@@ -256,7 +258,8 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
     MaterialButton applyBtnCropLayout,resetCrop, cancelAddImage,
             applyAddImage, flip_hor, flip_ver, applyTextColor,
-            cancelColorPicker, addTextResetBtn, resetEraser;
+            cancelColorPicker, addTextResetBtn, resetEraser,
+            cancelAddText, applyAddText;
 
     TextView cropInfo, fontName;
 
@@ -336,18 +339,25 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
     private  GenerateBitmapFromPDF getBitmapFromPDF;
 
-    public Edit_Pdf_Edit_Page(@NonNull PdfRenderer pdfRenderer) {
-
+    public Edit_Pdf_Edit_Page() {
         super(R.layout.edit_pdf_edit_page);
-        this.pdfRenderer = pdfRenderer;
-        getBitmapFromPDF= new GenerateBitmapFromPDF();
+        getBitmapFromPDF = new GenerateBitmapFromPDF();
+    }
 
+    public Edit_Pdf_Edit_Page(@NonNull PdfRenderer pdfRenderer) {
+        this();
+        this.pdfRenderer = pdfRenderer;
     }
 
     @Override
     public void onViewCreated(@NonNull View view, Bundle savedInstanceBundle) {
 
         super.onViewCreated(view, savedInstanceBundle);
+
+        if (pdfRenderer == null) {
+            pdfRenderer = new ViewModelProvider(requireActivity())
+                    .get(com.harsh.pdfstudio.model.Store_pdf_VM_edt_pdf_inp_frag.class).pdfRenderer;
+        }
 
         initializePage(view);
 
@@ -371,23 +381,40 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
         sharingDateBtwFrag.getSelectedPageItems()
                 .observe(getViewLifecycleOwner(), pdfPages -> {
+            if (pdfPages == null || pdfPages.isEmpty()) {
+                return;
+            }
 
             pdfSelectedPages = new ArrayList<>(pdfPages);
+            if (currentPageIndex < 0 || currentPageIndex >= pdfSelectedPages.size()) {
+                currentPageIndex = 0;
+            }
 
-            currentPage= currentPageIndex +1;
-
-            currentPageitem=pdfSelectedPages.get(currentPageIndex);
+            currentPage = currentPageIndex + 1;
+            currentPageitem = pdfSelectedPages.get(currentPageIndex);
 
             edit_page_cardview.post(() -> {
+                if (!isAdded() || pdfSelectedPages == null || pdfSelectedPages.isEmpty()) return;
 
                 pageCounter.setText(currentPage + "/" + pdfSelectedPages.size());
 
                 try {
 
                     loadPage(pdfSelectedPages.get(currentPageIndex));
+                    Bundle args = getArguments();
+                    if (args != null) {
+                        String action = args.getString("initial_action");
+                        args.remove("initial_action");
+                        if ("crop".equals(action)) {
+                            showCropLayout();
+                        } else if ("rotate".equals(action)) {
+                            moreToolsClickLayout.setVisibility(View.VISIBLE);
+                            moreToolsClickLayoutVisibility = true;
+                        }
+                    }
 
                 } catch (IOException e) {
-                    throw new RuntimeException(e);
+                    Toast.makeText(requireContext(), "Unable to load page preview", Toast.LENGTH_SHORT).show();
                 }
 
 
@@ -455,7 +482,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
                 pageCounter.setText(currentPageIndex + 1 + "/" + pdfSelectedPages.size());
 
-                currentPage= currentPageIndex;
+                currentPage = currentPageIndex + 1;
 
 
             }
@@ -749,6 +776,9 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
 
         addTextOverlay = view.findViewById(R.id.addTextOverlay);
+        backArrowAddText = addTextOverlay.findViewById(R.id.back_arrow_addText);
+        cancelAddText = addTextOverlay.findViewById(R.id.cancel_add_img);
+        applyAddText = addTextOverlay.findViewById(R.id.apply_add_img);
         fontSelector = view.findViewById(R.id.fontSelector);
         fontName = fontSelector.findViewById(R.id.tvFontName);
         colorSelector  = view.findViewById(R.id.colorSelector);
@@ -777,6 +807,9 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         // eraser
 
         eraserOverlay = view.findViewById(R.id.eraserOverLay);
+        backArrowEraser = view.findViewById(R.id.back_arrow_eraser);
+        eraserUndoBtn = view.findViewById(R.id.btnEraserUndo);
+        eraserRedoBtn = view.findViewById(R.id.btnEraserRedo);
         eraserView = view.findViewById(R.id.eraserView);
         resetEraser = view.findViewById(R.id.btnResetEraser);
         eraseSizetv = view.findViewById(R.id.tvEraserSizeValue);
@@ -1636,14 +1669,14 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
                 }
                 catch (IOException e) {
-
-                   Toast.makeText(requireContext(),"Couldn't apply the edit. Please try again.",Toast.LENGTH_LONG)
-                           .show();
-
-                   return  bitmap;
-
-
-
+                    if (isAdded() && getActivity() != null) {
+                        getActivity().runOnUiThread(() -> {
+                            if (isAdded()) {
+                                Toast.makeText(requireContext(), "Couldn't apply the edit. Please try again.", Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }
+                    return bitmap;
                 }
 
 
@@ -1672,8 +1705,9 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
                 handler.post(() -> {
 
-                    if(activeOverlay!=null) activeOverlay.pop().setVisibility(View.GONE);
-
+                    if (activeOverlay != null && !activeOverlay.isEmpty()) {
+                        activeOverlay.pop().setVisibility(View.GONE);
+                    }
                     else getParentFragmentManager().popBackStack();
 
                 });
@@ -1689,7 +1723,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
             save_discard_layout.setVisibility(View.GONE);
 
-            if(activeOverlay!=null){
+            if (activeOverlay != null && !activeOverlay.isEmpty()) {
 
                 activeOverlay.pop().setVisibility(View.GONE);
 
@@ -1715,6 +1749,10 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
                     @Override
                     public void handleOnBackPressed() {
+                        if (activeOverlay != null && !activeOverlay.isEmpty()) {
+                            activeOverlay.pop().setVisibility(View.GONE);
+                            return;
+                        }
 
                         if (hasUnsavedChanges) {
 
@@ -1725,12 +1763,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
                             // No changes, simply go back
                             setEnabled(false);
-                            if(activeOverlay!=null){
-                                activeOverlay.pop().setVisibility(View.GONE);
-                            }
-                            else  requireActivity().getOnBackPressedDispatcher().onBackPressed();
-
-
+                            requireActivity().getOnBackPressedDispatcher().onBackPressed();
                         }
                     }
                 });
@@ -1850,13 +1883,22 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
     }
 
+    private void popOverlayIfTop(View overlay) {
+        if (activeOverlay != null && !activeOverlay.isEmpty() && activeOverlay.peek() == overlay) {
+            activeOverlay.pop();
+        }
+    }
+
     private void showCropLayout(){
 
         cropLayout.setVisibility(View.VISIBLE);
 
-        activeOverlay.push(cropLayout);
+        if (activeOverlay.isEmpty() || activeOverlay.peek() != cropLayout) {
+            activeOverlay.push(cropLayout);
+        }
 
         backArrowCropLayout.setOnClickListener(v -> {
+            popOverlayIfTop(cropLayout);
             cropLayout.setVisibility(View.GONE);
         });
 
@@ -1878,23 +1920,28 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                 handleModifiedPage(item.getId())
 
                         .thenAccept(bitmap1 -> {
-
-                            requireActivity().runOnUiThread(() ->
-
-                                    cropImageView.setBitmap(bitmap1));
-
                             item.setDirty(false);
-
-                            modifiedBitmaps.put(item.getId() , bitmap);
-
+                            if (bitmap1 != null) {
+                                modifiedBitmaps.put(item.getId(), bitmap1);
+                            }
+                            if (isAdded() && getActivity() != null) {
+                                getActivity().runOnUiThread(() -> {
+                                    if (isAdded() && bitmap1 != null) {
+                                        cropImageView.setBitmap(bitmap1);
+                                    }
+                                });
+                            }
                         })
 
                         .exceptionally(e -> {
-
-                            Toast.makeText(requireContext(),"Something Went Wrong!!",Toast.LENGTH_LONG).show();
-
+                            if (isAdded() && getActivity() != null) {
+                                getActivity().runOnUiThread(() -> {
+                                    if (isAdded()) {
+                                        Toast.makeText(requireContext(), "Something Went Wrong!!", Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                            }
                             return null;
-
                         });
 
 
@@ -1903,29 +1950,19 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         }
 
         else {
-            if (item.getSource() == PageItem.Source.IMAGE) {
+            CompletableFuture<Bitmap> future = (item.getSource() == PageItem.Source.IMAGE)
+                    ? GeneratePdfBitmap(item, true, item.getImageUri())
+                    : GeneratePdfBitmap(item, false, null);
 
-                GeneratePdfBitmap(item, true, item.getImageUri())
-                        .thenAccept(bitmap -> {
-
+            future.thenAccept(bitmap -> {
+                if (isAdded() && getActivity() != null && bitmap != null) {
+                    getActivity().runOnUiThread(() -> {
+                        if (isAdded()) {
                             cropImageView.setBitmap(bitmap);
-
-
-                        });
-
-            }
-            else {
-
-
-                GeneratePdfBitmap(item, false, null)
-                        .thenAccept(bitmap -> {
-
-                            cropImageView.setBitmap(bitmap);
-
-
-                        });
-
-            }
+                        }
+                    });
+                }
+            });
         }
 
         cropImageView.setOnCropChangedListener(new CropImageView.OnCropChangedListener() {
@@ -1956,11 +1993,16 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         applyBtnCropLayout.setOnClickListener(v -> {
 
             Rect coordinates=cropImageView.getBitmapCropRect();
+            if (coordinates.width() <= 0 || coordinates.height() <= 0) {
+                Toast.makeText(requireContext(), "Invalid crop area", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
             CropOperation cropOperation=new CropOperation(coordinates);
 
             addOperation(cropOperation);
 
+            popOverlayIfTop(cropLayout);
             cropLayout.setVisibility(View.GONE);
 
 
@@ -2014,8 +2056,6 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         ShowSaveBtn(true);
 
         hasUnsavedChanges=true; // save or discard layout
-
-        activeOverlay=null;
 
     }
 
@@ -2478,24 +2518,27 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
         cancelColorPicker.setOnClickListener(v -> {
 
-            if(activeOverlay.peek() instanceof ColorPickerView){
+            if (activeOverlay != null && !activeOverlay.isEmpty() && activeOverlay.peek() instanceof ColorPickerView) {
 
                 colorPicker.setVisibility(View.GONE);
                 activeOverlay.pop();
 
+            } else {
+                colorPicker.setVisibility(View.GONE);
             }
 
         });
 
         applyTextColor.setOnClickListener(v -> {
 
-            if(! (activeOverlay.peek() instanceof  ColorPickerView)) return;
+            if (activeOverlay == null || activeOverlay.isEmpty() || !(activeOverlay.peek() instanceof ColorPickerView)) return;
 
             Log.d("apply color","apply color");
 
             colorPicker.setVisibility(View.GONE);
 
             activeOverlay.pop();
+            if (activeOverlay.isEmpty()) return;
 
 
             if(activeOverlay.peek() == addTextOverlay){
@@ -2543,11 +2586,25 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
     }
 
-    private  void  addTextLayout(){
+    private void closeAddTextOverlay() {
+        closeKeyboard();
+        popOverlayIfTop(addTextOverlay);
+        addTextView.clearTextObjects();
+        addTextOverlay.setVisibility(View.GONE);
+    }
+
+    private void addTextLayout() {
+        if (currentPageitem == null) {
+            return;
+        }
+        if (activeOverlay == null) {
+            activeOverlay = new Stack<>();
+        }
+        if (activeOverlay.isEmpty() || activeOverlay.peek() != addTextOverlay) {
+            activeOverlay.push(addTextOverlay);
+        }
 
         addTextOverlay.setVisibility(View.VISIBLE);
-
-        activeOverlay.push( addTextOverlay );
 
         PageItem item = currentPageitem;
 
@@ -2555,20 +2612,36 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
         getBitmapForExtractPage(item)
                 .thenAccept(bitmap -> {
-
-                    setUpAddTextEditTextBox();
-
-                    finishAddTextEditTextBox();
-
-                    addTextView.setPageBitmap(bitmap);
-
-                    addTextEditText.post(() -> {
-
-                        addNewText();
-
+                    if (!isAdded() || getActivity() == null || bitmap == null) return;
+                    getActivity().runOnUiThread(() -> {
+                        if (!isAdded()) return;
+                        if (!addTextBoxListenersAttached) {
+                            setUpAddTextEditTextBox();
+                            finishAddTextEditTextBox();
+                            addTextBoxListenersAttached = true;
+                        }
+                        addTextView.setPageBitmap(bitmap);
+                        addTextEditText.post(this::addNewText);
                     });
+                });
 
-        });
+        if (backArrowAddText != null) {
+            backArrowAddText.setOnClickListener(v -> closeAddTextOverlay());
+        }
+        if (cancelAddText != null) {
+            cancelAddText.setOnClickListener(v -> closeAddTextOverlay());
+        }
+        if (applyAddText != null) {
+            applyAddText.setOnClickListener(v -> {
+                if (addTextView.hasTextObjects()) {
+                    Bitmap rendered = addTextView.exportBitmapWithText();
+                    if (rendered != null) {
+                        addOperation(new EraseOperation(rendered));
+                    }
+                }
+                closeAddTextOverlay();
+            });
+        }
 
 
         fontSelector.setOnClickListener(v ->{
@@ -2610,6 +2683,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
 
 
+        addTextOpacitySlider.clearOnChangeListeners();
         addTextOpacitySlider.addOnChangeListener(
                 (slider , value, fromUser) -> {
 
@@ -2633,7 +2707,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
         addTextSizeSlider.setValue(Dp_to_Px.dpToPx(24));
 
-
+        addTextSizeSlider.clearOnChangeListeners();
         addTextSizeSlider.addOnChangeListener(
                 (slider, value, fromUser) -> {
 
@@ -2720,7 +2794,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         // if user add  more text
         addMoreText_addtextLayout.setOnClickListener(v -> {
 
-            if(activeOverlay.peek() !=  addTextOverlay) return;
+            if (activeOverlay == null || activeOverlay.isEmpty() || activeOverlay.peek() != addTextOverlay) return;
 
             addNewText();
 
@@ -3751,73 +3825,78 @@ public class Edit_Pdf_Edit_Page extends Fragment {
     }
 
 
-    private void  eraserLayout(){
+    private void closeEraserOverlay() {
+        popOverlayIfTop(eraserOverlay);
+        eraserOverlay.setVisibility(View.GONE);
+    }
 
-        activeOverlay.push( eraserOverlay );
+    private void eraserLayout() {
+
+        if (activeOverlay == null) {
+            activeOverlay = new Stack<>();
+        }
+        if (activeOverlay.isEmpty() || activeOverlay.peek() != eraserOverlay) {
+            activeOverlay.push(eraserOverlay);
+        }
 
         eraserOverlay.setVisibility(View.VISIBLE);
 
         PageItem item = currentPageitem;
+        if (item != null) {
+            getBitmapForExtractPage(item)
+                    .thenAccept(bitmap -> {
+                        if (isAdded() && getActivity() != null && bitmap != null) {
+                            getActivity().runOnUiThread(() -> {
+                                if (isAdded()) {
+                                    eraserView.setPageBitmap(bitmap);
+                                }
+                            });
+                        }
+                    });
+        }
 
-        getBitmapForExtractPage(item)
-                .thenAccept(bitmap -> {
+        if (backArrowEraser != null) {
+            backArrowEraser.setOnClickListener(v -> closeEraserOverlay());
+        }
 
-                    eraserView.setPageBitmap(bitmap);
+        if (eraserUndoBtn != null) {
+            eraserUndoBtn.setOnClickListener(v -> eraserView.undo());
+        }
 
+        if (eraserRedoBtn != null) {
+            eraserRedoBtn.setOnClickListener(v -> eraserView.redo());
+        }
+
+        resetEraser.setOnClickListener(v -> eraserView.resetEraser());
+
+        eraserSizeSlider.clearOnChangeListeners();
+        eraserSizeSlider.addOnChangeListener((slider, value, fromUser) -> {
+            int intVal = (int) value;
+            DecimalFormat df = new DecimalFormat("0.##");
+            eraseSizetv.setText(df.format(intVal));
+            eraserView.setEraserSize(intVal);
         });
-
-        resetEraser.setOnClickListener(v -> {
-
-            eraserView.resetEraser();
-
-        });
-
-        eraserSizeSlider.addOnChangeListener((
-                (slider, value, fromUser) ->{
-
-                     value = (int) value;
-
-                    DecimalFormat df = new DecimalFormat("0.##");
-
-                    String result = df.format(value);
-
-                     eraseSizetv.setText(result);
-
-                     eraserView.setEraserSize(value);
-
-        })
-
-        );
 
         eraserColorPreview.setOnClickListener(v -> {
-
-            Log.d("color preview", "colorPreview");
-
             colorPicker.setVisibility(View.VISIBLE);
             colorPicker.bringToFront();
 
-            colorPicker.post(() -> {
+            colorPicker.post(() -> colorPicker.setColor(Color.WHITE));
 
-                colorPicker.setColor(Color.WHITE);
-
-            });
-
-            activeOverlay.push(colorPicker);
-
+            if (activeOverlay.isEmpty() || activeOverlay.peek() != colorPicker) {
+                activeOverlay.push(colorPicker);
+            }
         });
 
-
-        cancelEraserBtn.setOnClickListener(v -> {
-
-            if(activeOverlay.peek() !=  eraserOverlay) return;
-
-            activeOverlay.pop();
-
-            eraserOverlay.setVisibility(View.GONE);
-
-
+        applyEraserbtn.setOnClickListener(v -> {
+            Bitmap working = eraserView.getWorkingBitmap();
+            if (working != null && eraserView.hasEdits()) {
+                addOperation(new EraseOperation(working));
+            }
+            closeEraserOverlay();
         });
 
+        cancelEraserBtn.setOnClickListener(v -> closeEraserOverlay());
 
     }
 

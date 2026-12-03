@@ -14,11 +14,15 @@
 
     <ImageView
         android:id="@+id/removeImage"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginEnd="2dp"
         android:layout_marginTop="1dp"
-        android:contentDescription="@string/no_internet"
+        android:padding="12dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/rate_cd_close"
         android:src="@drawable/cross_white"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"

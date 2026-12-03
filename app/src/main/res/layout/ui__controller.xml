@@ -26,9 +26,9 @@
 
         <ImageView
             android:id="@+id/menuBtn"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:padding="10dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/main_menu"
             android:contentDescription="Menu"
@@ -86,9 +86,9 @@
 
         <ImageView
             android:id="@+id/searchBtn"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:padding="10dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_search"
             android:contentDescription="Search"
@@ -107,8 +107,8 @@
 
         <FrameLayout
             android:id="@+id/notificationContainer"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
 
             app:layout_constraintEnd_toStartOf="@id/profileBtn"
             app:layout_constraintTop_toTopOf="parent"
@@ -116,9 +116,9 @@
 
             <ImageView
                 android:id="@+id/notificationBtn"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:padding="10dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:padding="12dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_notification"
                 android:contentDescription="Notifications"
@@ -132,8 +132,8 @@
                 android:layout_width="8dp"
                 android:layout_height="8dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="9dp"
-                android:layout_marginEnd="9dp"
+                android:layout_marginTop="11dp"
+                android:layout_marginEnd="11dp"
                 android:background="@drawable/dot_notification_badge" />
 
         </FrameLayout>
@@ -145,11 +145,12 @@
 
         <FrameLayout
             android:id="@+id/profileBtn"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginStart="2dp"
             android:clickable="true"
             android:focusable="true"
+            android:contentDescription="Profile"
             android:foreground="?attr/selectableItemBackgroundBorderless"
 
             app:layout_constraintEnd_toEndOf="parent"
@@ -232,7 +233,11 @@
                     android:id="@+id/seeAllTools"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:padding="6dp"
+                    android:minHeight="48dp"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:background="?attr/selectableItemBackground"
                     android:text="See All ›"
                     android:textColor="@color/color_see_all"
@@ -287,7 +292,11 @@
                         android:id="@+id/seeAllRecent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:padding="6dp"
+                        android:minHeight="48dp"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="8dp"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:background="?attr/selectableItemBackground"
                         android:text="See All ›"
                         android:textColor="@color/color_see_all"

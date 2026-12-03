@@ -7,10 +7,11 @@
     xmlns:android="http://schemas.android.com/apk/res/android">
 
 <androidx.core.widget.NestedScrollView
-
+    android:id="@+id/securityScrollView"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/colorSurface"
+    android:background="@color/colorBackground"
+    android:clipToPadding="false"
     app:layout_constraintTop_toTopOf="parent"
     app:layout_constraintBottom_toBottomOf="parent"
     app:layout_constraintEnd_toEndOf="parent"
@@ -29,26 +30,28 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#fafcfc"
+            android:background="@color/colorSurface"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp">
+            android:paddingStart="12dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="12dp">
 
             <ImageView
                 android:id="@+id/securityBackButton"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Back"
-                android:padding="8dp"
+                android:contentDescription="@string/back"
+                android:padding="12dp"
                 android:src="@drawable/ic_back_arrow"
                 app:tint="@color/colorTextPrimary" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:text="Security"
                 android:textColor="@color/colorTextPrimary"
@@ -56,6 +59,11 @@
                 android:textStyle="bold" />
 
         </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/colorDivider" />
 
 
         <!-- Account Security -->
@@ -346,8 +354,8 @@
             android:layout_marginEnd="20dp"
             android:text="Delete Account"
             android:textAllCaps="false"
-            android:textColor="@android:color/holo_red_dark"
-            app:strokeColor="@android:color/holo_red_dark" />
+            android:textColor="@color/colorError"
+            app:strokeColor="@color/colorError" />
 
     </LinearLayout>
 

@@ -65,20 +65,20 @@ public class FontAdapter extends RecyclerView.Adapter<FontAdapter.FontViewHolder
         );
 
         holder.itemView.setOnClickListener(v -> {
+            int pos = holder.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION || pos >= fontList.size()) return;
 
             int old = selectedPosition;
+            selectedPosition = pos;
 
-            if(selectedPosition == RecyclerView.NO_POSITION) return;
-
-            selectedPosition = holder.getBindingAdapterPosition();
-
-
-            notifyItemChanged(old);
-
+            if (old >= 0 && old < fontList.size()) {
+                notifyItemChanged(old);
+            }
             notifyItemChanged(selectedPosition);
 
-            listener.onFontSelected(item);
-
+            if (listener != null) {
+                listener.onFontSelected(fontList.get(pos));
+            }
         });
 
     }
@@ -88,22 +88,19 @@ public class FontAdapter extends RecyclerView.Adapter<FontAdapter.FontViewHolder
         return fontList.size();
     }
 
-    public void  setFontItem(String fontName){
-
-        for( int i = 0; i < fontList.size(); i++ ){
-
-            if(fontList.get(i).getFontName() == fontName){
-
+    public void setFontItem(String fontName) {
+        if (fontName == null) return;
+        for (int i = 0; i < fontList.size(); i++) {
+            if (fontName.equals(fontList.get(i).getFontName())) {
+                int old = selectedPosition;
                 selectedPosition = i;
+                if (old >= 0 && old < fontList.size()) {
+                    notifyItemChanged(old);
+                }
                 notifyItemChanged(selectedPosition);
-
                 break;
-
             }
-
-
         }
-
     }
 
     static class FontViewHolder extends RecyclerView.ViewHolder {

@@ -346,8 +346,8 @@ public class MergePdfInputFragment extends Fragment {
 
                 PageSizeMode.A4,
                 PageSizeMode.A3,
-                PageSizeMode.LEGAL,
-                PageSizeMode.LETTER
+                PageSizeMode.LETTER,
+                PageSizeMode.LEGAL
         };
 
 

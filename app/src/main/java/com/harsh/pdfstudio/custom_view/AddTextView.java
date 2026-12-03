@@ -199,87 +199,89 @@ public class AddTextView extends View {
         }
 
         for (AddTextObject object : textObjects) {
-
-            FontResult fontResult = fontManager.getFont(object.getFontFamily(),
-                                                        object.isBold() ? 700 : object.getFontWeight(),
-                                                        object.isItalic()
-            );
-
-            textPaint.setTypeface(fontResult.getTypeface());
-
-            if( fontResult.weightFallback &&
-                    !object.isWeightFallbackWarningShown()){
-
-                showFontFallbackMessage("Selected weight unavailable. Switched to Regular.");
-
-                object.setWeightFallbackWarningShown(true);
-
-            }
-
-            if(fontResult.fontFallback &&
-                    !object.isFontFallbackWarningShown()){
-
-                showFontFallbackMessage("Font unavailable. Switched to Default.");
-
-                object.setFontFallbackWarningShown(true);
-
-            }
-
-
-            // Text size
-            textPaint.setTextSize(object.getTextSize());
-
-            // Text color
-            textPaint.setColor(object.getTextColor());
-
-            // Opacity
-            textPaint.setAlpha((int) (object.getOpacity() * 255));
-
-            // Underline
-            textPaint.setUnderlineText(object.isUnderline());
-
-            // Strike-through
-            textPaint.setStrikeThruText(object.isStrikeThrough());
-
-            canvas.save();
-
-            canvas.rotate(
-                    object.getRotation(),
-                    object.getBounds().centerX(),
-                    object.getBounds().centerY()
-            );
-
-            RectF bounds = object.getBounds();
-
-            Paint.FontMetrics fm = textPaint.getFontMetrics();
-
-            float textWidth = textPaint.measureText(object.getText());
-
-            float baseline = bounds.centerY() - (fm.ascent + fm.descent) / 2f;
-
-            float lineX = bounds.centerX() - textWidth / 2f;
-
-            // Draw text
-            canvas.drawText(
-                    object.getText(),
-                    lineX,
-                    baseline,
-                    textPaint
-            );
-
-            // Selection UI
-            if (object == selectedTextObject) {
-
-                canvas.drawRect(bounds, borderPaint);
-
-                drawRemoveButton(canvas, bounds, (int) object.getTextSize());
-
-                drawEditButton(canvas, bounds, (int) object.getTextSize());
-
-            }
-
-            canvas.restore();
+            drawTextObject(canvas, object, object == selectedTextObject, true);
         }
+    }
+
+    private void drawTextObject(Canvas canvas, AddTextObject object, boolean drawSelection, boolean notifyFallback) {
+        FontResult fontResult = fontManager.getFont(
+                object.getFontFamily(),
+                object.isBold() ? 700 : object.getFontWeight(),
+                object.isItalic()
+        );
+
+        textPaint.setTypeface(fontResult.getTypeface());
+
+        if (notifyFallback && fontResult.weightFallback && !object.isWeightFallbackWarningShown()) {
+            showFontFallbackMessage("Selected weight unavailable. Switched to Regular.");
+            object.setWeightFallbackWarningShown(true);
+        }
+
+        if (notifyFallback && fontResult.fontFallback && !object.isFontFallbackWarningShown()) {
+            showFontFallbackMessage("Font unavailable. Switched to Default.");
+            object.setFontFallbackWarningShown(true);
+        }
+
+        textPaint.setTextSize(object.getTextSize());
+        textPaint.setColor(object.getTextColor());
+        textPaint.setAlpha((int) (object.getOpacity() * 255));
+        textPaint.setUnderlineText(object.isUnderline());
+        textPaint.setStrikeThruText(object.isStrikeThrough());
+
+        canvas.save();
+
+        canvas.rotate(
+                object.getRotation(),
+                object.getBounds().centerX(),
+                object.getBounds().centerY()
+        );
+
+        RectF bounds = object.getBounds();
+        Paint.FontMetrics fm = textPaint.getFontMetrics();
+        float textWidth = textPaint.measureText(object.getText());
+        float baseline = bounds.centerY() - (fm.ascent + fm.descent) / 2f;
+        float lineX = bounds.centerX() - textWidth / 2f;
+
+        canvas.drawText(object.getText(), lineX, baseline, textPaint);
+
+        if (drawSelection) {
+            canvas.drawRect(bounds, borderPaint);
+            drawRemoveButton(canvas, bounds, (int) object.getTextSize());
+            drawEditButton(canvas, bounds, (int) object.getTextSize());
+        }
+
+        canvas.restore();
+    }
+
+    public boolean hasTextObjects() {
+        return !textObjects.isEmpty();
+    }
+
+    public void clearTextObjects() {
+        textObjects.clear();
+        selectedTextObject = null;
+        invalidate();
+    }
+
+    public Bitmap exportBitmapWithText() {
+        if (pageBitmap == null || pageBounds.width() <= 0f || pageBounds.height() <= 0f) {
+            return null;
+        }
+        Bitmap result = pageBitmap.copy(Bitmap.Config.ARGB_8888, true);
+        if (result == null) {
+            return null;
+        }
+        Canvas outCanvas = new Canvas(result);
+        float scaleX = result.getWidth() / pageBounds.width();
+        float scaleY = result.getHeight() / pageBounds.height();
+        outCanvas.save();
+        outCanvas.scale(scaleX, scaleY);
+        outCanvas.translate(-pageBounds.left, -pageBounds.top);
+        for (AddTextObject object : textObjects) {
+            drawTextObject(outCanvas, object, false, false);
+        }
+        outCanvas.restore();
+        return result;
     }
 
     @Override

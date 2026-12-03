@@ -74,7 +74,8 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
 
         String size=recentFileItem.getPdfSize();
         int pages=recentFileItem.getPdfPages();
-        Uri uri= Uri.parse(recentFileItem.getPdfUri());
+        Uri uri = Uri.parse(recentFileItem.getPdfUri());
+        final String uriTag = uri.toString();
         String date=recentFileItem.getPdfDate();
 
 
@@ -85,14 +86,24 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         holder.pagesCount.setText(pages+ " Pages");
 
         holder.pdfSize.setText(size);
+        holder.imageView.setTag(uriTag);
+        holder.imageView.setImageResource(R.drawable.pdf_icon_2);
 
-
+        final Context appContext = context.getApplicationContext();
         executor.execute( () -> {
 
-            Bitmap bitmap= GetFirstPage.getFirstPageBitmap(context,uri);
+            Bitmap bitmap= GetFirstPage.getFirstPageBitmap(appContext, uri);
             handler.post( () -> {
-                holder.imageView.setImageBitmap(bitmap);
-                holder.waterMark.setVisibility(View.VISIBLE);
+                if (!uriTag.equals(holder.imageView.getTag())) {
+                    if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
+                    return;
+                }
+                if (bitmap != null) {
+                    holder.imageView.setImageBitmap(bitmap);
+                    holder.waterMark.setVisibility(View.VISIBLE);
+                } else {
+                    holder.imageView.setImageResource(R.drawable.pdf_icon_2);
+                }
 
             });
 
@@ -105,6 +116,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
             Intent intent=new Intent(context, PdfViewerActivity.class);
             intent.putExtra("pdf_uri",uri);
             intent.putExtra("mode","view");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             v.getContext().startActivity(intent);
 
 
@@ -113,11 +125,16 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         holder.deletePdf.setOnClickListener(v -> {
 
             int pos=holder.getAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION || pos < 0 || pos >= recentFileItems.size()) {
+                return;
+            }
             recentFileItems.remove(pos);
             notifyItemRemoved(pos);
             notifyItemRangeChanged(pos,recentFileItems.size());
             DeletePDF.Remove_PDF_From_Storage(context,pos);
-            listener.onRemove();
+            if (listener != null) {
+                listener.onRemove();
+            }
         });
 
     }
@@ -128,6 +145,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
     }
     public void updateList(ArrayList<RecentFileItem> list){
         this.recentFileItems=list;
+        notifyDataSetChanged();
     }
 
 

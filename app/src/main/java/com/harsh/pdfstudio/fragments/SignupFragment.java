@@ -217,6 +217,7 @@ public class SignupFragment extends Fragment {
 
             auth.createUserWithEmailAndPassword(email, password)
                     .addOnCompleteListener(requireActivity(), task -> {
+                        if (!isAdded() || binding == null) return;
 
                         if (!task.isSuccessful()) {
 
@@ -257,10 +258,12 @@ public class SignupFragment extends Fragment {
 
                         user.updateProfile(profileUpdates)
                                 .addOnCompleteListener(profileTask -> {
+                                    if (!isAdded() || binding == null) return;
 
                                     if (!profileTask.isSuccessful()) {
 
                                         hideLoader();
+                                        auth.signOut();
 
                                         Toast.makeText(
                                                 requireContext(),
@@ -273,8 +276,10 @@ public class SignupFragment extends Fragment {
 
                                     user.sendEmailVerification()
                                             .addOnCompleteListener(verificationTask -> {
+                                                if (!isAdded() || binding == null) return;
 
                                                 hideLoader();
+                                                auth.signOut();
 
                                                 if (verificationTask.isSuccessful()) {
 
@@ -306,12 +311,19 @@ public class SignupFragment extends Fragment {
 
 
         binding.googleButton.setOnClickListener(v -> {
-            // TODO: trigger Google sign-up flow
+            if (listener != null) {
+                listener.onGoogleClicked();
+            } else if (getActivity() instanceof SignupActionListener) {
+                ((SignupActionListener) getActivity()).onGoogleClicked();
+            }
         });
 
-
         binding.appleButton.setOnClickListener(v -> {
-            // TODO: trigger Apple sign-up flow
+            if (listener != null) {
+                listener.onAppleClicked();
+            } else if (getActivity() instanceof SignupActionListener) {
+                ((SignupActionListener) getActivity()).onAppleClicked();
+            }
         });
 
 
@@ -341,11 +353,18 @@ public class SignupFragment extends Fragment {
         int linkColor = ContextCompat.getColor(requireContext(), R.color.auth_link_accent);
 
         applyClickableSpan(spannable, fullText, termsOfService, linkColor, () -> {
-            // TODO: open Terms of Service screen / URL
+            try {
+                android.content.Intent intent = new android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://pdfstudioapp.github.io/pdfstudio.github.io/terms_and_conditions.html")
+                );
+                startActivity(intent);
+            } catch (android.content.ActivityNotFoundException e) {
+                Toast.makeText(requireContext(), "No browser app found", Toast.LENGTH_SHORT).show();
+            }
         });
-        applyClickableSpan(spannable, fullText, privacyPolicy, linkColor, () -> {
-            // TODO: open Privacy Policy screen / URL
-        });
+        applyClickableSpan(spannable, fullText, privacyPolicy, linkColor, () ->
+                startActivity(new android.content.Intent(requireContext(), com.harsh.pdfstudio.ui.PrivacyPolicy.class)));
 
         binding.termsText.setText(spannable);
         binding.termsText.setMovementMethod(LinkMovementMethod.getInstance());

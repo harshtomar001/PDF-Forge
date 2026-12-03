@@ -61,7 +61,7 @@ public class SettingsManager {
     // ---- Defaults ------------------------------------------------------
 
     private static final Theme DEFAULT_THEME = Theme.SYSTEM_DEFAULT;
-    private static final AccentColor DEFAULT_ACCENT_COLOR = AccentColor.PURPLE;
+    private static final AccentColor DEFAULT_ACCENT_COLOR = AccentColor.BLUE;
     private static final PageSize DEFAULT_PAGE_SIZE = PageSize.A4;
     private static final PageMargin DEFAULT_MARGIN = PageMargin.NONE;
     private static final boolean DEFAULT_REMEMBER_LAST_SETTINGS = true;

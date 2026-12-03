@@ -266,12 +266,12 @@
     <color name="settings_primary_purple">#7B5CFA</color>
     <color name="settings_primary_purple_dark">#5F3DDE</color>
     <color name="settings_primary_purple_light">#EFEBFE</color>
-    <color name="settings_screen_background">#F3F0FB</color>
+    <color name="settings_screen_background">#F6F8FC</color>
     <color name="settings_card_surface">#FFFFFF</color>
-    <color name="settings_icon_bg">#EFEBFE</color>
+    <color name="settings_icon_bg">#E8F0FE</color>
     <color name="settings_text_primary">#1C1B1F</color>
-    <color name="settings_text_secondary">#6F6B7A</color>
-    <color name="settings_divider">#E8E4F3</color>
+    <color name="settings_text_secondary">#64748B</color>
+    <color name="settings_divider">#E2E8F0</color>
     <color name="settings_success">#2E7D32</color>
     <color name="settings_warning">#ED8F03</color>
     <color name="settings_error">#D93025</color>
@@ -574,4 +574,37 @@
     <color name="office_preview_stage_end">#1E2E52</color>
     <color name="office_preview_thumb_bg">#F1F5F9</color>
     <color name="office_preview_thumb_border">#E2E8F0</color>
+
+    <!-- Extract Images & Convert Images Theme Tokens (Light Mode) -->
+    <color name="media_tool_bg">#F6F8FC</color>
+    <color name="media_tool_surface">#FFFFFF</color>
+    <color name="media_tool_surface_elevated">#EEF3FB</color>
+    <color name="media_tool_surface_alt">#E4ECF9</color>
+    <color name="media_tool_border">#DCE5F3</color>
+    <color name="media_tool_border_subtle">#E7EDF7</color>
+    <color name="media_tool_text_primary">#0F172A</color>
+    <color name="media_tool_text_secondary">#64748B</color>
+    <color name="media_tool_text_muted">#8A94A6</color>
+    <color name="media_tool_blue">#2563EB</color>
+    <color name="media_tool_blue_soft">#2563EB</color>
+    <color name="media_tool_blue_pill_bg">#E6EEFF</color>
+    <color name="media_tool_blue_pill_border">#C7D9FF</color>
+    <color name="media_tool_blue_icon_bg">#2563EB</color>
+    <color name="media_tool_hero_start">#E9F1FF</color>
+    <color name="media_tool_hero_end">#F7FAFF</color>
+    <color name="media_tool_hero_border">#D3E2FE</color>
+    <color name="media_tool_success_start">#E7F8EF</color>
+    <color name="media_tool_success_end">#F6FCF9</color>
+    <color name="media_tool_success_border">#BBEBD1</color>
+    <color name="media_tool_success_badge_bg">#C8F3DC</color>
+    <color name="media_tool_success_icon">#16A34A</color>
+    <color name="media_tool_cta_disabled_bg">#E6ECF6</color>
+    <color name="media_tool_cta_disabled_text">#8E99AD</color>
+    <color name="media_tool_danger_bg">#FEF2F2</color>
+    <color name="media_tool_danger_border">#FECACA</color>
+    <color name="media_tool_danger_icon">#DC2626</color>
+    <color name="media_tool_step_badge_bg">#E4EDFF</color>
+    <color name="media_tool_step_badge_text">#2563EB</color>
+    <color name="media_tool_slider_inactive">#D5DFEF</color>
+    <color name="notification_unread_bg">#E6F0F7</color>
 </resources>

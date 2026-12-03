@@ -200,6 +200,41 @@ public class ColorPickerView extends FrameLayout {
         binding.btnValueUp.setOnClickListener(v -> stepValue(+1));
         binding.btnValueDown.setOnClickListener(v -> stepValue(-1));
 
+        binding.tvClearRecent.setOnClickListener(v -> {
+            recentColors.clear();
+            if (recentColorsAdapter != null) {
+                recentColorsAdapter.notifyDataSetChanged();
+            }
+        });
+
+        binding.sliderOpacity.addOnChangeListener((slider, value, fromUser) -> {
+            if (!fromUser || updating) return;
+            applyOpacityPercent(Math.round(value));
+        });
+
+        binding.btnOpacityUp.setOnClickListener(v -> {
+            int pct = Math.round(Color.alpha(selectedColor) * 100f / 255f);
+            applyOpacityPercent(pct + 1);
+        });
+
+        binding.btnOpacityDown.setOnClickListener(v -> {
+            int pct = Math.round(Color.alpha(selectedColor) * 100f / 255f);
+            applyOpacityPercent(pct - 1);
+        });
+
+        binding.etOpacityPercent.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (updating) return;
+                String txt = s.toString().trim();
+                if (txt.isEmpty()) return;
+                try {
+                    applyOpacityPercent(Integer.parseInt(txt));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        });
+
 
         attachRgbWatcher(binding.etRed, 0);
         attachRgbWatcher(binding.etGreen, 1);
@@ -315,6 +350,18 @@ public class ColorPickerView extends FrameLayout {
         }
     }
 
+    private void applyOpacityPercent(int percent) {
+        int clamped = Math.max(0, Math.min(100, percent));
+        int alpha = Math.round(clamped * 255f / 100f);
+        int updated = Color.argb(
+                alpha,
+                Color.red(selectedColor),
+                Color.green(selectedColor),
+                Color.blue(selectedColor)
+        );
+        updateFromColor(updated, false);
+    }
+
     private void updateFromColor(int color, boolean force) {
 
         if (updating) return;
@@ -327,6 +374,10 @@ public class ColorPickerView extends FrameLayout {
         binding.hueSlider.setHue(hsv[0]);
         binding.saturationSlider.setHSV(hsv[0], hsv[1], hsv[2]);
         binding.selectedColorPreview.setBackgroundColor(color);
+
+        int opacityPct = Math.round(Color.alpha(color) * 100f / 255f);
+        binding.sliderOpacity.setValue(opacityPct);
+        setTextIfNotFocused(binding.etOpacityPercent, String.valueOf(opacityPct), force);
 
         String hex = getSelectedHex(color);
 

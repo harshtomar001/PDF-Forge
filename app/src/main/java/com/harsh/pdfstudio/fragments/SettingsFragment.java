@@ -26,6 +26,7 @@ import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.databinding.FragmentSettingsBinding;
 import com.harsh.pdfstudio.databinding.ItemSettingRowBinding;
 import com.harsh.pdfstudio.managers.SettingsManager;
+import com.harsh.pdfstudio.utils.WindowInsetsHelper;
 
 
 public class SettingsFragment extends Fragment {
@@ -47,6 +48,7 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
+        WindowInsetsHelper.applyEdgeToEdge(view, binding.settingsHeader, 1.0f, null);
         settingsManager = new SettingsManager(requireContext());
 
         setupAppearanceSection();
@@ -300,12 +302,9 @@ public class SettingsFragment extends Fragment {
         binding.rowCleanupAfter.rowRoot.setOnClickListener(v -> showCleanupDurationDialog());
     }
 
-    /** Opens the app's existing storage-management screen. Do not build a new one here. */
+    /** Opens the app's existing storage-management screen. */
     private void openAppStorageScreen() {
-        // TODO: wire this to your existing App Storage screen, e.g.:
-        //   Navigation.findNavController(requireView()).navigate(R.id.action_settings_to_appStorage);
-        // or a FragmentTransaction / startActivity call, depending on how the rest
-        // of PDF Studio navigates between screens.
+        startActivity(com.harsh.pdfstudio.ui.AppStorageActivity.newIntent(requireContext()));
     }
 
     private void refreshCleanupAfterRow() {
@@ -402,27 +401,23 @@ public class SettingsFragment extends Fragment {
     private void setupAboutSection() {
         setupNavRow(binding.rowAboutApp, R.drawable.ic_info,
                 R.string.row_about_app_title, R.string.row_about_app_desc);
-        binding.rowAboutApp.rowRoot.setOnClickListener(v -> {
-            // TODO: navigate to your existing "About" screen.
-        });
+        binding.rowAboutApp.rowRoot.setOnClickListener(v ->
+                openExternalUrl("https://pdfstudioapp.github.io/pdfstudio.github.io/about_pdf_studio.html"));
 
         setupNavRow(binding.rowHelpSupport, R.drawable.ic_help_outline,
                 R.string.row_help_support_title, R.string.row_help_support_desc);
-        binding.rowHelpSupport.rowRoot.setOnClickListener(v -> {
-            // TODO: navigate to your existing Help & Support screen.
-        });
+        binding.rowHelpSupport.rowRoot.setOnClickListener(v ->
+                openExternalUrl("https://pdfstudioapp.github.io/pdfstudio.github.io/help.html"));
 
         setupNavRow(binding.rowTerms, R.drawable.ic_description,
                 R.string.row_terms_title, R.string.row_terms_desc);
-        binding.rowTerms.rowRoot.setOnClickListener(v -> {
-            // TODO: navigate to Terms & Services (in-app screen or a browser Intent).
-        });
+        binding.rowTerms.rowRoot.setOnClickListener(v ->
+                openExternalUrl("https://pdfstudioapp.github.io/pdfstudio.github.io/terms_services.html"));
 
         setupNavRow(binding.rowPrivacyPolicy, R.drawable.ic_privacy_tip,
                 R.string.row_privacy_title, R.string.row_privacy_desc);
-        binding.rowPrivacyPolicy.rowRoot.setOnClickListener(v -> {
-            // TODO: navigate to Privacy Policy (in-app screen or a browser Intent).
-        });
+        binding.rowPrivacyPolicy.rowRoot.setOnClickListener(v ->
+                startActivity(new android.content.Intent(requireContext(), com.harsh.pdfstudio.ui.PrivacyPolicy.class)));
 
         // Static, non-interactive: show BuildConfig.VERSION_NAME, never a hardcoded string.
 
@@ -432,6 +427,20 @@ public class SettingsFragment extends Fragment {
 
         binding.rowAppVersion.rowRoot.setClickable(false);
         binding.rowAppVersion.rowRoot.setFocusable(false);
+        binding.rowAppVersion.rowRoot.setBackground(null);
+    }
+
+    private void openExternalUrl(String url) {
+        try {
+            startActivity(new android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(url)
+            ));
+        } catch (android.content.ActivityNotFoundException e) {
+            if (getContext() != null) {
+                Toast.makeText(requireContext(), "No browser app found to open link", Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     // =====================================================================
@@ -452,6 +461,7 @@ public class SettingsFragment extends Fragment {
                 .setNegativeButton(R.string.reset_dialog_cancel, null)
                 .setPositiveButton(R.string.reset_dialog_confirm, (dialog, which) -> {
                     settingsManager.resetToDefaults();
+                    SettingsManager.applyTheme(settingsManager.getTheme());
                     reloadAllRows();
                     Toast.makeText(requireContext(),
                             R.string.reset_settings_confirmation_toast, Toast.LENGTH_SHORT).show();

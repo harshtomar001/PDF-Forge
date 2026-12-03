@@ -14,6 +14,7 @@ import com.harsh.pdfstudio.fragments.Pptx_Pdf_Inp_Frag;
 import com.harsh.pdfstudio.fragments.Pptx_Pdf_Out_Frag;
 import com.harsh.pdfstudio.fragments.serverDown;
 import com.harsh.pdfstudio.R;
+import com.harsh.pdfstudio.utils.ApiClient;
 import com.harsh.pdfstudio.utils.Byte_MB;
 import com.harsh.pdfstudio.utils.File_Size;
 import com.harsh.pdfstudio.utils.GetFileName;
@@ -37,6 +38,7 @@ import okio.BufferedSink;
 
 public class Pptx_To_Pdf extends FontBaseActivity {
     FrameLayout progressbar;
+    private Call activeCall;
 
     @Override
     protected void onCreate(Bundle savedInstanceState){
@@ -46,38 +48,49 @@ public class Pptx_To_Pdf extends FontBaseActivity {
 
         progressbar=findViewById(R.id.frame_layout_progressBar);
 
-
-        Pptx_Pdf_Inp_Frag pptxPdfInpFrag=new Pptx_Pdf_Inp_Frag();
-
+        Pptx_Pdf_Inp_Frag pptxPdfInpFrag = null;
         if (savedInstanceState == null) {
+            pptxPdfInpFrag = new Pptx_Pdf_Inp_Frag();
             getSupportFragmentManager()
                     .beginTransaction()
                     .replace(R.id.Fragment_container, pptxPdfInpFrag)
-                    .addToBackStack(null)
                     .commit();
+        } else {
+            androidx.fragment.app.Fragment existing =
+                    getSupportFragmentManager().findFragmentById(R.id.Fragment_container);
+            if (existing instanceof Pptx_Pdf_Inp_Frag) {
+                pptxPdfInpFrag = (Pptx_Pdf_Inp_Frag) existing;
+            }
         }
 
-        pptxPdfInpFrag.onPDFCLick((uri,name)-> {
+        if (pptxPdfInpFrag != null) {
+            attachInputListener(pptxPdfInpFrag);
+        }
 
-            progressbar.setVisibility(View.VISIBLE);
-
-
-                uploadPpt(uri,name);
-
-
-        });
-
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentAttached(
+                            @androidx.annotation.NonNull androidx.fragment.app.FragmentManager fm,
+                            @androidx.annotation.NonNull androidx.fragment.app.Fragment f,
+                            @androidx.annotation.NonNull android.content.Context context
+                    ) {
+                        if (f instanceof Pptx_Pdf_Inp_Frag) {
+                            attachInputListener((Pptx_Pdf_Inp_Frag) f);
+                        }
+                    }
+                },
+                false
+        );
 
     }
 
-
-    private final OkHttpClient client = new OkHttpClient.Builder()
-                    .connectTimeout(60, TimeUnit.SECONDS)
-                    .writeTimeout(120, TimeUnit.SECONDS)
-                    .readTimeout(120, TimeUnit.SECONDS)
-                    .build();
-
-
+    private void attachInputListener(Pptx_Pdf_Inp_Frag fragment) {
+        fragment.onPDFCLick((uri, name) -> {
+            progressbar.setVisibility(View.VISIBLE);
+            uploadPpt(uri, name);
+        });
+    }
 
     protected void uploadPpt(Uri uri, String pptName) {
 
@@ -90,23 +103,23 @@ public class Pptx_To_Pdf extends FontBaseActivity {
 
             @Override
             public void writeTo(BufferedSink sink) throws IOException {
-
-                InputStream inputStream = getContentResolver().openInputStream(uri);
-
-                byte[] buffer = new byte[8192];
-                int read;
-
-                while ((read = inputStream.read(buffer)) != -1) {
-                    sink.write(buffer, 0, read);
+                try (InputStream inputStream = getContentResolver().openInputStream(uri)) {
+                    if (inputStream == null) {
+                        throw new IOException("Unable to open selected presentation");
+                    }
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = inputStream.read(buffer)) != -1) {
+                        sink.write(buffer, 0, read);
+                    }
                 }
-
-                inputStream.close();
             }
         };
 
+        String safePptName = (pptName == null || pptName.trim().isEmpty()) ? "presentation.pptx" : pptName.trim();
         MultipartBody requestBody = new MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
-                .addFormDataPart("file", pptName, fileBody)
+                .addFormDataPart("file", safePptName, fileBody)
                 .build();
 
         Request request = new Request.Builder()
@@ -114,69 +127,75 @@ public class Pptx_To_Pdf extends FontBaseActivity {
                 .post(requestBody)
                 .build();
 
-        client.newCall(request).enqueue(new Callback() {
+        if (activeCall != null) {
+            activeCall.cancel();
+        }
+        activeCall = ApiClient.client.newCall(request);
+        activeCall.enqueue(new Callback() {
 
             @Override
             public void onFailure(Call call, IOException e) {
+                if (call.isCanceled()) return;
                 e.printStackTrace();
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     progressbar.setVisibility(View.GONE);
-                    Log.d("error",e.getMessage());
-                    Toast.makeText(Pptx_To_Pdf.this, e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(Pptx_To_Pdf.this, e.getMessage() != null ? e.getMessage() : "Connection failed", Toast.LENGTH_LONG).show();
                     serverDown();
                 });
             }
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
+                try (Response resp = response) {
+                    if (!resp.isSuccessful() || resp.body() == null) {
+                        int code = resp.code();
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            progressbar.setVisibility(View.GONE);
+                            Toast.makeText(Pptx_To_Pdf.this, "Server error: " + code, Toast.LENGTH_LONG).show();
+                            conversionFailed();
+                        });
+                        return;
+                    }
 
-                if (!response.isSuccessful()) {
+                    int dot = safePptName.lastIndexOf('.');
+                    String pdfName = (dot > 0) ? safePptName.substring(0, dot) : safePptName;
+                    File pdfFile = new File(getExternalFilesDir(null), pdfName + ".pdf");
+
+                    try (InputStream inputStream = resp.body().byteStream();
+                         FileOutputStream outputStream = new FileOutputStream(pdfFile)) {
+                        byte[] buffer = new byte[8192];
+                        int read;
+                        while ((read = inputStream.read(buffer)) != -1) {
+                            outputStream.write(buffer, 0, read);
+                        }
+                    }
+
+                    Uri pdfUri = FileProvider.getUriForFile(
+                            Pptx_To_Pdf.this,
+                            getPackageName() + ".provider",
+                            pdfFile
+                    );
+
                     runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
                         progressbar.setVisibility(View.GONE);
-                        Toast.makeText(Pptx_To_Pdf.this, "Server error: " + response.code(), Toast.LENGTH_LONG).show();
-                        conversionFailed();
+                        moveON(pdfUri);
                     });
-                    return;
                 }
-                else if (response==null) {
-                    progressbar.setVisibility(View.GONE);
-                    Toast.makeText(Pptx_To_Pdf.this, "Empty file from server " , Toast.LENGTH_LONG).show();
-                    conversionFailed();
-                    return;
-                }
-
-
-                String pdfName = pptName.substring(0, pptName.lastIndexOf('.'));
-
-                InputStream inputStream = response.body().byteStream();
-
-                File pdfFile = new File(getExternalFilesDir(null), pdfName + ".pdf");
-
-                FileOutputStream outputStream = new FileOutputStream(pdfFile);
-
-                byte[] buffer = new byte[8192];
-                int read;
-
-                while ((read = inputStream.read(buffer)) != -1) {
-                    outputStream.write(buffer, 0, read);
-                }
-
-                outputStream.close();
-                inputStream.close();
-
-                Uri pdfUri = FileProvider.getUriForFile(
-                        Pptx_To_Pdf.this,
-                        getPackageName() + ".provider",
-                        pdfFile
-                );
-
-                runOnUiThread(() -> {
-                    progressbar.setVisibility(View.GONE);
-                    moveON(pdfUri);
-                });
             }
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (activeCall != null) {
+            activeCall.cancel();
+            activeCall = null;
+        }
+        super.onDestroy();
     }
 
 
