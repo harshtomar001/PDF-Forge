@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <group android:id="@+id/group_document_io">
+        <item
+            android:id="@+id/action_share_pdf"
+            android:icon="@drawable/ic_pdf_share"
+            android:title="@string/menu_share_pdf" />
+        <item
+            android:id="@+id/action_save_copy"
+            android:icon="@drawable/ic_pdf_save"
+            android:title="@string/menu_save_copy" />
+        <item
+            android:id="@+id/action_print_pdf"
+            android:icon="@drawable/ic_pdf_print"
+            android:title="@string/menu_print_pdf" />
+        <item
+            android:id="@+id/action_open_with"
+            android:icon="@drawable/ic_pdf_open_with"
+            android:title="@string/menu_open_with" />
+    </group>
+
+    <group android:id="@+id/group_document_tools">
+        <item
+            android:id="@+id/action_rename_pdf"
+            android:icon="@drawable/ic_pdf_rename"
+            android:title="@string/menu_rename_pdf" />
+        <item
+            android:id="@+id/action_rotate_document"
+            android:icon="@drawable/ic_pdf_rotate"
+            android:title="@string/menu_rotate_document" />
+        <item
+            android:id="@+id/action_pdf_properties"
+            android:icon="@drawable/ic_pdf_info"
+            android:title="@string/menu_pdf_properties" />
+    </group>
+
+    <group android:id="@+id/group_bookmarks">
+        <item
+            android:id="@+id/action_add_bookmark"
+            android:icon="@drawable/ic_pdf_bookmark_add"
+            android:title="@string/menu_add_bookmark" />
+        <item
+            android:id="@+id/action_remove_bookmark"
+            android:icon="@drawable/ic_pdf_bookmark_remove"
+            android:title="@string/menu_remove_bookmark" />
+    </group>
+
+    <group android:id="@+id/group_close">
+        <item
+            android:id="@+id/action_close_document"
+            android:icon="@drawable/ic_pdf_close"
+            android:title="@string/menu_close_document" />
+    </group>
+
+</menu>

@@ -1,69 +1,357 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout
+<androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/pdfViewerRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_background">
+    android:background="@color/pdf_viewer_canvas_bg">
 
-    <com.github.barteksc.pdfviewer.PDFView
-        android:id="@+id/pdfView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        />
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/download_card_btn"
-        android:layout_width="match_parent"
+    <!-- Top App Bar (auto-hides after inactivity) -->
+    <LinearLayout
+        android:id="@+id/topAppBarContainer"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/margin_25dp"
-        android:layout_marginStart="@dimen/margin_20dp"
-        android:layout_marginEnd="@dimen/margin_20dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
-        app:strokeWidth="0dp"
-        app:cardElevation="4dp"
-        android:layout_gravity="bottom">
+        android:elevation="4dp"
+        android:orientation="vertical"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
+            android:id="@+id/topAppBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/upl_pdf_cmp_pdf"
-            android:gravity="center"
-            android:padding="@dimen/margin_12dp">
+            android:background="@color/color_surface"
+            android:gravity="center_vertical"
+            android:minHeight="56dp"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="4dp">
 
-            <ImageView
-                android:layout_width="@dimen/margin_30dp"
-                android:layout_height="@dimen/margin_30dp"
-                android:layout_marginEnd="@dimen/margin_5dp"
-                android:contentDescription="@null"
-                android:src="@drawable/download_icon_no_bg" />
-
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_navigate_back"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@color/color_icon_primary" />
 
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/tvPdfTitle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="Download PDF"
-                android:textAlignment="center"
-                android:textColor="@color/white"
-                android:textSize="18sp"
-                android:textStyle="bold">
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:singleLine="true"
+                android:text="@string/pdf_viewer_default_title"
+                android:textColor="@color/color_text_primary"
+                android:textSize="17sp" />
 
-            </TextView>
-
+            <ImageButton
+                android:id="@+id/btnMore"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_more_options"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_more_vert"
+                app:tint="@color/color_icon_primary" />
         </LinearLayout>
 
+        <View
+            android:id="@+id/topAppBarDivider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/color_divider" />
+    </LinearLayout>
 
-    </com.google.android.material.card.MaterialCardView>
+    <!-- PDF Reading Canvas (constrained below topAppBarContainer so Page 1 is never clipped) -->
+    <FrameLayout
+        android:id="@+id/pdfCanvasContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/pdf_viewer_canvas_bg"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/topAppBarContainer">
+
+        <com.github.barteksc.pdfviewer.PDFView
+            android:id="@+id/pdfView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- Floating Page Indicator (normal scroll) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/pageIndicatorCard"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="12dp"
+            android:alpha="0"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/pdf_viewer_pill_bg"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="4dp"
+            app:strokeWidth="0dp">
+
+            <TextView
+                android:id="@+id/tvPageIndicator"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:importantForAccessibility="no"
+                android:paddingStart="14dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="6dp"
+                android:textColor="@color/pdf_viewer_pill_text"
+                android:textSize="13sp" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Center Page Indicator (shown during fast scroll) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/centerPageOverlayCard"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/pdf_viewer_pill_bg"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="8dp"
+            app:strokeWidth="0dp">
+
+            <TextView
+                android:id="@+id/tvCenterPageOverlay"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:importantForAccessibility="no"
+                android:paddingStart="20dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="10dp"
+                android:textColor="@color/pdf_viewer_pill_text"
+                android:textSize="18sp" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Right-Edge Fast Scroll Scrubber Track & Thumb -->
+        <FrameLayout
+            android:id="@+id/fastScrollTrackContainer"
+            android:layout_width="40dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="4dp"
+            android:layout_marginBottom="92dp"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/fastScrollTrackLine"
+                android:layout_width="3dp"
+                android:layout_height="match_parent"
+                android:layout_gravity="center_horizontal"
+                android:alpha="0"
+                android:background="@color/color_border" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/fastScrollThumb"
+                android:layout_width="28dp"
+                android:layout_height="48dp"
+                android:layout_gravity="top|center_horizontal"
+                app:cardBackgroundColor="@color/color_surface_elevated"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="4dp"
+                app:strokeColor="@color/color_border"
+                app:strokeWidth="1dp">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/cd_fast_scroll_toggle"
+                    android:src="@drawable/ic_pdf_fast_scroll"
+                    app:tint="@color/color_icon_primary" />
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
+
+        <!-- Preview-mode Download CTA (preserved for preview mode callers) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/download_card_btn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="@dimen/margin_20dp"
+            android:layout_marginEnd="@dimen/margin_20dp"
+            android:layout_marginBottom="88dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            app:cardElevation="4dp"
+            app:strokeWidth="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/upl_pdf_cmp_pdf"
+                android:gravity="center"
+                android:padding="@dimen/margin_12dp">
+
+                <ImageView
+                    android:layout_width="@dimen/margin_30dp"
+                    android:layout_height="@dimen/margin_30dp"
+                    android:layout_marginEnd="@dimen/margin_5dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/download_icon_no_bg" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="Download PDF"
+                    android:textAlignment="center"
+                    android:textColor="@color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Bottom Floating Toolbar -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/bottomFloatingToolbar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="16dp"
+            app:cardBackgroundColor="@color/color_surface_elevated"
+            app:cardCornerRadius="28dp"
+            app:cardElevation="6dp"
+            app:strokeColor="@color/color_border"
+            app:strokeWidth="1dp">
+
+            <HorizontalScrollView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="4dp">
+
+                    <ImageButton
+                        android:id="@+id/btnZoomOut"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/cd_zoom_out"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_pdf_zoom_out"
+                        app:tint="@color/color_icon_primary" />
+
+                    <ImageButton
+                        android:id="@+id/btnZoomIn"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/cd_zoom_in"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_pdf_zoom_in"
+                        app:tint="@color/color_icon_primary" />
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="24dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="2dp"
+                        android:background="@color/color_divider" />
+
+                    <ImageButton
+                        android:id="@+id/btnFitWidth"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/cd_fit_width"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_pdf_fit_width"
+                        app:tint="@color/color_icon_primary" />
+
+                    <ImageButton
+                        android:id="@+id/btnFitPage"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/cd_fit_page"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_pdf_fit_page"
+                        app:tint="@color/color_icon_primary" />
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="24dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="2dp"
+                        android:background="@color/color_divider" />
+
+                    <ImageButton
+                        android:id="@+id/btnThumbnails"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/cd_page_thumbnails"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_pdf_thumbnails"
+                        app:tint="@color/color_icon_primary" />
+
+                    <ImageButton
+                        android:id="@+id/btnBookmarks"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/cd_bookmarks"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_pdf_bookmarks"
+                        app:tint="@color/color_icon_primary" />
+
+                </LinearLayout>
+            </HorizontalScrollView>
+        </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
 
     <include
         android:id="@+id/loading_overlay"
         layout="@layout/loading_bar"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        />
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-
-</FrameLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -369,4 +369,10 @@
     <color name="storage_red_500">#F87171</color>
     <color name="storage_red_100">#341B20</color>
     <color name="notification_unread_bg">#1B293D</color>
+
+    <!-- PDF Viewer Semantic Tokens -->
+    <color name="pdf_viewer_canvas_bg">#121212</color>
+    <color name="pdf_viewer_pill_bg">#E6242C37</color>
+    <color name="pdf_viewer_pill_text">#F1F3F4</color>
+    <color name="pdf_viewer_thumb_placeholder">#2A2A2E</color>
 </resources>

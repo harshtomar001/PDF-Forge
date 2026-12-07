@@ -607,4 +607,10 @@
     <color name="media_tool_step_badge_text">#2563EB</color>
     <color name="media_tool_slider_inactive">#D5DFEF</color>
     <color name="notification_unread_bg">#E6F0F7</color>
+
+    <!-- PDF Viewer Semantic Tokens -->
+    <color name="pdf_viewer_canvas_bg">#EEF1F6</color>
+    <color name="pdf_viewer_pill_bg">#E61F2937</color>
+    <color name="pdf_viewer_pill_text">#FFFFFF</color>
+    <color name="pdf_viewer_thumb_placeholder">#E2E8F0</color>
 </resources>
