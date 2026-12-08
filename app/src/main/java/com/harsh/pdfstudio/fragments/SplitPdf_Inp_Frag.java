@@ -31,6 +31,7 @@ import com.harsh.pdfstudio.ui.PdfViewerActivity;
 import com.harsh.pdfstudio.utils.Byte_MB;
 import com.harsh.pdfstudio.utils.FloatingRangeInputHelper;
 import com.harsh.pdfstudio.utils.PDF_Picker;
+import com.harsh.pdfstudio.utils.PdfRendererLock;
 import com.vertlix.utils.pdf.Page_Count;
 
 import java.io.IOException;
@@ -160,9 +161,13 @@ public class SplitPdf_Inp_Frag extends Fragment {
         });
 
         pdf_preview.setOnClickListener(v -> {
-            Intent intent= new Intent(requireContext(), PdfViewerActivity.class);
-            intent.putExtra("pdf_uri",list.get(0).getUri());
-            intent.putExtra("mode","view");
+            if (list.isEmpty()) return;
+            Uri uri = list.get(0).getUri();
+            Intent intent = new Intent(requireContext(), PdfViewerActivity.class);
+            intent.putExtra("pdf_uri", uri);
+            intent.putExtra("mode", "view");
+            intent.setData(uri);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(intent);
 
         });
@@ -337,16 +342,26 @@ public class SplitPdf_Inp_Frag extends Fragment {
             for (int i = 1; i <= list.get(0).getPageCount(); i++) previewPages.add(i);
 
             closeRendererResources();
+            ParcelFileDescriptor openedPfd = null;
+            PdfRenderer openedRenderer = null;
             try {
-                activePfd = requireContext()
+                openedPfd = requireContext()
                         .getContentResolver()
                         .openFileDescriptor(list.get(0).getUri(), "r");
-                if (activePfd != null) {
-                    activePdfRenderer = new PdfRenderer(activePfd);
+                if (openedPfd != null) {
+                    openedRenderer = new PdfRenderer(openedPfd);
+                    activePfd = openedPfd;
+                    activePdfRenderer = openedRenderer;
+                    openedPfd = null;
+                    openedRenderer = null;
                     adapter = new Split_PDF_Adap_1(previewPages, activePdfRenderer);
                     pdf_page_preview_recyclerView.setAdapter(adapter);
                 }
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
+                PdfRendererLock.closeSafely(openedRenderer, openedPfd);
+                if (activePdfRenderer != null || activePfd != null) {
+                    closeRendererResources();
+                }
                 Toast.makeText(requireContext(), "Can't Fetch the PDF Pages", Toast.LENGTH_SHORT).show();
             }
 
@@ -423,6 +438,7 @@ public class SplitPdf_Inp_Frag extends Fragment {
 
                         Intent data=result.getData();
                         if (data==null) return;
+                        com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(requireContext(), data);
 
                         if (data.getData()!=null){
                             Uri uri=data.getData();
@@ -524,23 +540,18 @@ public class SplitPdf_Inp_Frag extends Fragment {
     }
 
     private void closeRendererResources() {
+        if (pdf_page_preview_recyclerView != null) {
+            pdf_page_preview_recyclerView.setAdapter(null);
+        }
         if (adapter != null) {
             adapter.shutdown();
+            adapter = null;
         }
-        if (activePdfRenderer != null) {
-            try {
-                activePdfRenderer.close();
-            } catch (Exception ignored) {
-            }
-            activePdfRenderer = null;
-        }
-        if (activePfd != null) {
-            try {
-                activePfd.close();
-            } catch (IOException ignored) {
-            }
-            activePfd = null;
-        }
+        PdfRenderer rendererToClose = activePdfRenderer;
+        ParcelFileDescriptor pfdToClose = activePfd;
+        activePdfRenderer = null;
+        activePfd = null;
+        PdfRendererLock.closeSafely(rendererToClose, pfdToClose);
     }
 
     @Override

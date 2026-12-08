@@ -36,61 +36,62 @@ public class Page_Count {
         }
     }
 
-    public static int getDocxPageCount(Context context,Uri uri) {
-            int pages = 0;
-            try {
-                InputStream inputStream = context.getContentResolver().openInputStream(uri);
-                ZipInputStream zipInputStream = new ZipInputStream(inputStream);
+    public static int getDocxPageCount(Context context, Uri uri) {
+        if (context == null || uri == null) {
+            return 0;
+        }
+        int pages = 0;
+        try (InputStream inputStream = context.getContentResolver().openInputStream(uri)) {
+            if (inputStream == null) {
+                return 0;
+            }
+            try (ZipInputStream zipInputStream = new ZipInputStream(inputStream)) {
                 ZipEntry entry;
 
                 while ((entry = zipInputStream.getNextEntry()) != null) {
-                    if (entry.getName().equals("docProps/app.xml")) {
-
+                    if ("docProps/app.xml".equals(entry.getName())) {
                         BufferedReader reader = new BufferedReader(new InputStreamReader(zipInputStream));
                         String line;
 
                         while ((line = reader.readLine()) != null) {
-
                             if (line.contains("<Pages>")) {
-
                                 pages = Integer.parseInt(
                                         line.replaceAll(".*<Pages>(\\d+)</Pages>.*", "$1")
                                 );
                                 break;
                             }
                         }
+                        break;
                     }
                 }
-
-                zipInputStream.close();
-
-            } catch (Exception e) {
-                e.printStackTrace();
             }
-
-            return pages;
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
+        return pages;
+    }
 
-    public static int getPptxSlideCount(Context context, Uri uri){
+
+    public static int getPptxSlideCount(Context context, Uri uri) {
+        if (context == null || uri == null) {
+            return 0;
+        }
         int slides = 0;
 
-        try {
-            InputStream inputStream = context.getContentResolver().openInputStream(uri);
-            ZipInputStream zipInputStream = new ZipInputStream(inputStream);
-
-            ZipEntry entry;
-
-            while ((entry = zipInputStream.getNextEntry()) != null) {
-
-                if (entry.getName().startsWith("ppt/slides/slide")) {
-                    slides++;
-                }
-
+        try (InputStream inputStream = context.getContentResolver().openInputStream(uri)) {
+            if (inputStream == null) {
+                return 0;
             }
+            try (ZipInputStream zipInputStream = new ZipInputStream(inputStream)) {
+                ZipEntry entry;
 
-            zipInputStream.close();
-
+                while ((entry = zipInputStream.getNextEntry()) != null) {
+                    if (entry.getName().startsWith("ppt/slides/slide")) {
+                        slides++;
+                    }
+                }
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }

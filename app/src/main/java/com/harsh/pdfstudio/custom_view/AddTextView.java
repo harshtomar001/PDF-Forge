@@ -271,9 +271,31 @@ public class AddTextView extends View {
         if (result == null) {
             return null;
         }
-        Canvas outCanvas = new Canvas(result);
-        float scaleX = result.getWidth() / pageBounds.width();
-        float scaleY = result.getHeight() / pageBounds.height();
+        drawTextObjectsOnto(result);
+        return result;
+    }
+
+    /**
+     * Renders only the placed text objects onto a transparent bitmap matching {@code pageBitmap}'s
+     * dimensions so high-resolution PDF export can composite them without overwriting the page.
+     */
+    public Bitmap exportTextOverlayBitmap() {
+        if (pageBitmap == null || pageBitmap.isRecycled()
+                || pageBounds.width() <= 0f || pageBounds.height() <= 0f) {
+            return null;
+        }
+        Bitmap overlay = Bitmap.createBitmap(
+                pageBitmap.getWidth(),
+                pageBitmap.getHeight(),
+                Bitmap.Config.ARGB_8888);
+        drawTextObjectsOnto(overlay);
+        return overlay;
+    }
+
+    private void drawTextObjectsOnto(Bitmap target) {
+        Canvas outCanvas = new Canvas(target);
+        float scaleX = target.getWidth() / pageBounds.width();
+        float scaleY = target.getHeight() / pageBounds.height();
         outCanvas.save();
         outCanvas.scale(scaleX, scaleY);
         outCanvas.translate(-pageBounds.left, -pageBounds.top);
@@ -281,7 +303,6 @@ public class AddTextView extends View {
             drawTextObject(outCanvas, object, false, false);
         }
         outCanvas.restore();
-        return result;
     }
 
     @Override

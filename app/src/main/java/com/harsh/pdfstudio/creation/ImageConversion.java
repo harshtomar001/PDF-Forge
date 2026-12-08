@@ -38,12 +38,15 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public class ImageConversion {
 
-    private static onImageConverted listener;
+    private static final int MAX_DECODE_DIMENSION = 4096;
+    private static volatile java.lang.ref.WeakReference<onImageConverted> listenerRef;
 
-    public void setOnImageConverted(onImageConverted listener){
+    public void setOnImageConverted(onImageConverted listener) {
+        listenerRef = listener != null ? new java.lang.ref.WeakReference<>(listener) : null;
+    }
 
-        this.listener = listener;
-
+    public static void clearListener() {
+        listenerRef = null;
     }
 
     public static ArrayList<Uri> imageConversion(
@@ -73,6 +76,8 @@ public class ImageConversion {
     }
 
 
+    private static final long DEFAULT_TERMINATION_TIMEOUT_MS = 10_000L;
+
     public static ArrayList<Uri> imageConversion(
             Context context,
             List<Uri> list,
@@ -80,24 +85,25 @@ public class ImageConversion {
             int quality,
             int threadCount
     ) throws IOException {
+        return imageConversion(
+                context, list, conversionType, quality, threadCount,
+                DEFAULT_TERMINATION_TIMEOUT_MS);
+    }
+
+    public static ArrayList<Uri> imageConversion(
+            Context context,
+            List<Uri> list,
+            String conversionType,
+            int quality,
+            int threadCount,
+            long terminationTimeoutMs
+    ) throws IOException {
 
         if (list == null || list.isEmpty()) {
             return new ArrayList<>();
         }
 
-        threadCount = Math.max(1, threadCount);
-
-
-        threadCount = Math.min(threadCount, 2);
-
-
-        int cpuThreads = Math.max(2, Runtime.getRuntime().availableProcessors() - 1);
-
-        long maxMemory = Runtime.getRuntime().maxMemory();
-
-        int memoryBudgetThreads = (int) (maxMemory / (60L * 1024 * 1024)); // assume ~60MB worst-case per image
-
-        threadCount = Math.min(cpuThreads, Math.max(2, memoryBudgetThreads));
+        threadCount = Math.max(1, Math.min(threadCount, 2));
 
         final Context appContext = context.getApplicationContext();
 
@@ -189,6 +195,10 @@ public class ImageConversion {
 
         final AtomicReference<Throwable> firstError =
                 new AtomicReference<>();
+        final AtomicInteger activeWorkers =
+                new AtomicInteger(threadCount);
+        final AtomicBoolean cleanupClaimed =
+                new AtomicBoolean(false);
 
 
         ExecutorService pool =
@@ -202,7 +212,8 @@ public class ImageConversion {
         for (int i = 0; i < threadCount; i++) {
 
             futures.add(
-                    pool.submit(() ->
+                    pool.submit(() -> {
+                        try {
                             runWorker(
                                     appContext,
                                     sources,
@@ -215,8 +226,15 @@ public class ImageConversion {
                                     firstError,
                                     results,
                                     outputFiles
-                            )
-                    )
+                            );
+                        } finally {
+                            if (activeWorkers.decrementAndGet() == 0
+                                    && (cancelled.get() || firstError.get() != null)
+                                    && cleanupClaimed.compareAndSet(false, true)) {
+                                cleanupFiles(outputFiles);
+                            }
+                        }
+                    })
             );
         }
 
@@ -224,52 +242,76 @@ public class ImageConversion {
         pool.shutdown();
 
 
+        boolean interrupted = false;
         for (Future<?> future : futures) {
-
             try {
-
                 future.get();
-
             } catch (InterruptedException e) {
-
-                Thread.currentThread().interrupt();
-
-                firstError.compareAndSet(
-                        null,
-                        e
-                );
-
+                interrupted = true;
+                firstError.compareAndSet(null, e);
                 cancelled.set(true);
-
-            }
-            catch (ExecutionException e) {
-
+                pool.shutdownNow();
+                for (Future<?> pending : futures) {
+                    pending.cancel(true);
+                }
+                break;
+            } catch (java.util.concurrent.CancellationException e) {
+                cancelled.set(true);
+                firstError.compareAndSet(null, e);
+            } catch (ExecutionException e) {
                 Throwable cause = e.getCause();
-
-                firstError.compareAndSet(
-                        null,
-                        cause != null ? cause : e
-                );
-
+                firstError.compareAndSet(null, cause != null ? cause : e);
                 cancelled.set(true);
             }
         }
 
+        if (Thread.currentThread().isInterrupted() && !cancelled.get()) {
+            interrupted = true;
+            cancelled.set(true);
+            firstError.compareAndSet(null, new java.io.InterruptedIOException("Image conversion cancelled"));
+        }
 
-        if (firstError.get() != null) {
+        if (cancelled.get() || firstError.get() != null) {
+            pool.shutdownNow();
+            if (interrupted || Thread.currentThread().isInterrupted()) {
+                interrupted = true;
+                Thread.interrupted();
+            }
+            boolean allTerminated = false;
+            try {
+                long waitMs = Math.max(1L, terminationTimeoutMs);
+                long deadlineNanos = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(waitMs);
+                while (true) {
+                    long remainingNanos = deadlineNanos - System.nanoTime();
+                    if (remainingNanos <= 0L) {
+                        allTerminated = pool.isTerminated();
+                        break;
+                    }
+                    try {
+                        if (pool.awaitTermination(remainingNanos, java.util.concurrent.TimeUnit.NANOSECONDS)) {
+                            allTerminated = true;
+                            break;
+                        }
+                    } catch (InterruptedException ie) {
+                        interrupted = true;
+                    }
+                }
+            } finally {
+                if (interrupted) {
+                    Thread.currentThread().interrupt();
+                }
+            }
 
-            cleanupFiles(outputFiles);
+            if (allTerminated && cleanupClaimed.compareAndSet(false, true)) {
+                cleanupFiles(outputFiles);
+            }
+            clearListener();
 
             Throwable error = firstError.get();
-
             if (error instanceof IOException) {
                 throw (IOException) error;
             }
-
-            throw new IOException(
-                    "Image conversion failed",
-                    error
-            );
+            throw new IOException("Image conversion failed", error);
         }
 
 
@@ -283,7 +325,7 @@ public class ImageConversion {
             }
         }
 
-
+        clearListener();
         return outputList;
     }
 
@@ -325,26 +367,32 @@ public class ImageConversion {
                         imageUri
                 );
 
-                BitmapFactory.Options options = new BitmapFactory.Options();
+                BitmapFactory.Options boundsOptions = new BitmapFactory.Options();
+                boundsOptions.inJustDecodeBounds = true;
+                try (InputStream boundsIn = resolver.openInputStream(imageUri)) {
+                    if (boundsIn == null) {
+                        throw new IOException("Could not open URI: " + imageUri);
+                    }
+                    BitmapFactory.decodeStream(boundsIn, null, boundsOptions);
+                }
 
+                int inSampleSize = 1;
+                int w = boundsOptions.outWidth;
+                int h = boundsOptions.outHeight;
+                while ((w / inSampleSize) > MAX_DECODE_DIMENSION || (h / inSampleSize) > MAX_DECODE_DIMENSION) {
+                    inSampleSize *= 2;
+                }
+
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inSampleSize = inSampleSize;
                 options.inScaled = false;
                 options.inPreferredConfig = Bitmap.Config.ARGB_8888;
 
                 try (InputStream input = resolver.openInputStream(imageUri)) {
-
                     if (input == null) {
-
-                        throw new IOException(
-                                "Could not open URI: " +
-                                        imageUri
-                        );
+                        throw new IOException("Could not open URI: " + imageUri);
                     }
-
-                    bitmap = BitmapFactory.decodeStream(
-                            input,
-                            null,
-                            options
-                    );
+                    bitmap = BitmapFactory.decodeStream(input, null, options);
                 }
 
 
@@ -426,6 +474,15 @@ public class ImageConversion {
 
 
 
+                if (cancelled.get() || Thread.currentThread().isInterrupted()) {
+                    cancelled.set(true);
+                    if (outputFile.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        outputFile.delete();
+                    }
+                    break;
+                }
+
                 Uri outputUri =
                         FileProvider.getUriForFile(
                                 appContext,
@@ -434,15 +491,23 @@ public class ImageConversion {
                                 outputFile
                         );
 
+                if (cancelled.get() || Thread.currentThread().isInterrupted()) {
+                    cancelled.set(true);
+                    if (outputFile.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        outputFile.delete();
+                    }
+                    break;
+                }
 
                 outputFiles[index] = outputFile;
-
                 results[index] = outputUri;
 
-
-
-
-                listener.onImageConvertedSuccess();
+                java.lang.ref.WeakReference<onImageConverted> ref = listenerRef;
+                onImageConverted cb = ref != null ? ref.get() : null;
+                if (cb != null && !cancelled.get()) {
+                    cb.onImageConvertedSuccess();
+                }
 
 
 
@@ -494,6 +559,10 @@ public class ImageConversion {
                 );
 
                 cancelled.set(true);
+                if (outputFile != null && outputFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    outputFile.delete();
+                }
             }
 
             finally {

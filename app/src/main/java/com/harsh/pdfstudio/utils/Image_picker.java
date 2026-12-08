@@ -9,6 +9,7 @@ public class Image_picker {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
         intent.setType("image/*");
+        SafUriPermissionHelper.addPersistableReadFlags(intent);
         return intent;
     }
 

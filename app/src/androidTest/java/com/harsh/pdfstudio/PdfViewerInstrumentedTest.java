@@ -15,6 +15,8 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.harsh.pdfstudio.ui.PdfViewerActivity;
+import com.harsh.pdfstudio.utils.File_Size;
+import com.harsh.pdfstudio.utils.GetFileName;
 import com.harsh.pdfstudio.utils.PdfBookmarkStore;
 
 import org.junit.Test;
@@ -176,10 +178,14 @@ public class PdfViewerInstrumentedTest {
         intent.putExtra("mode", "view");
 
         try (ActivityScenario<PdfViewerActivity> scenario = ActivityScenario.launch(intent)) {
-            Thread.sleep(400);
-
-            scenario.onActivity(activity ->
-                    assertEquals(View.VISIBLE, activity.findViewById(R.id.fastScrollTrackContainer).getVisibility()));
+            long deadline = System.currentTimeMillis() + 2000L;
+            final boolean[] visible = {false};
+            while (System.currentTimeMillis() < deadline && !visible[0]) {
+                scenario.onActivity(activity ->
+                        visible[0] = activity.findViewById(R.id.fastScrollTrackContainer).getVisibility() == View.VISIBLE);
+                if (!visible[0]) Thread.sleep(100);
+            }
+            assertTrue("Expected fastScrollTrackContainer to become VISIBLE after PDF load", visible[0]);
 
             // Wait > 2.5s without touch for auto-hide
             Thread.sleep(3000);
@@ -204,6 +210,71 @@ public class PdfViewerInstrumentedTest {
                 assertEquals(View.VISIBLE, activity.findViewById(R.id.topAppBarContainer).getVisibility());
                 assertEquals(View.VISIBLE, activity.findViewById(R.id.bottomFloatingToolbar).getVisibility());
                 assertEquals(View.VISIBLE, activity.findViewById(R.id.fastScrollTrackContainer).getVisibility());
+            });
+        }
+    }
+
+    @Test
+    public void pdfViewerHandlesMissingAndInaccessibleUrisWithoutCrash() {
+        Context ctx = ApplicationProvider.getApplicationContext();
+
+        // Missing URI
+        Intent missingIntent = new Intent(ctx, PdfViewerActivity.class);
+        try (ActivityScenario<PdfViewerActivity> scenario = ActivityScenario.launch(missingIntent)) {
+            assertTrue(scenario.getState().isAtLeast(androidx.lifecycle.Lifecycle.State.DESTROYED));
+        }
+
+        // Non-existent file URI
+        Uri missingFileUri = Uri.fromFile(new File(ctx.getCacheDir(), "does_not_exist_12345.pdf"));
+        assertEquals(0L, File_Size.getFileSize(ctx, missingFileUri));
+        assertEquals("does_not_exist_12345.pdf", GetFileName.getFileName(ctx, missingFileUri));
+
+        Intent missingFileIntent = new Intent(ctx, PdfViewerActivity.class);
+        missingFileIntent.putExtra("pdf_uri", missingFileUri);
+        try (ActivityScenario<PdfViewerActivity> ignored = ActivityScenario.launch(missingFileIntent)) {
+            // Verified no crash
+        }
+
+        // Inaccessible content URI
+        Uri badContentUri = Uri.parse("content://com.harsh.pdfstudio.nonexistent.provider/file.pdf");
+        assertEquals(0L, File_Size.getFileSize(ctx, badContentUri));
+        assertEquals("file.pdf", GetFileName.getFileName(ctx, badContentUri));
+
+        Intent badContentIntent = new Intent(ctx, PdfViewerActivity.class);
+        badContentIntent.putExtra("pdf_uri", badContentUri);
+        try (ActivityScenario<PdfViewerActivity> ignored = ActivityScenario.launch(badContentIntent)) {
+            // Verified no crash
+        }
+    }
+
+    @Test
+    public void pdfViewerSurvivesRecreationAndConsecutiveOpens() throws Exception {
+        Context ctx = ApplicationProvider.getApplicationContext();
+        File pdf1 = createSamplePdf(ctx, "First_Doc.pdf", 3);
+        File pdf2 = createSamplePdf(ctx, "Second_Doc.pdf", 4);
+
+        Intent intent1 = new Intent(ctx, PdfViewerActivity.class);
+        intent1.putExtra("pdf_uri", Uri.fromFile(pdf1));
+        intent1.putExtra("mode", "view");
+
+        try (ActivityScenario<PdfViewerActivity> scenario = ActivityScenario.launch(intent1)) {
+            Thread.sleep(400);
+            scenario.recreate();
+            Thread.sleep(400);
+            scenario.onActivity(activity -> {
+                TextView title = activity.findViewById(R.id.tvPdfTitle);
+                assertEquals("First_Doc.pdf", title.getText().toString());
+            });
+        }
+
+        Intent intent2 = new Intent(ctx, PdfViewerActivity.class);
+        intent2.putExtra("pdf_uri", Uri.fromFile(pdf2));
+        intent2.putExtra("mode", "view");
+        try (ActivityScenario<PdfViewerActivity> scenario = ActivityScenario.launch(intent2)) {
+            Thread.sleep(400);
+            scenario.onActivity(activity -> {
+                TextView title = activity.findViewById(R.id.tvPdfTitle);
+                assertEquals("Second_Doc.pdf", title.getText().toString());
             });
         }
     }

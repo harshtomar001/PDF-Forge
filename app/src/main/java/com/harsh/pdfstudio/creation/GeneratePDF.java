@@ -127,6 +127,9 @@ public class GeneratePDF {
 
             if (imageUris != null) {
                 for (Uri uri : imageUris) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new java.io.InterruptedIOException("PDF generation cancelled");
+                    }
                     if (uri == null) continue;
                     Bitmap bitmap = decodeBitmap(context, uri, MAX_IMAGE_DIMENSION);
 

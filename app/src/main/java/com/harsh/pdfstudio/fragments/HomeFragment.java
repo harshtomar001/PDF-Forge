@@ -562,9 +562,19 @@ public class HomeFragment extends Fragment {
 
 
             pdfView.setOnClickListener(v -> {
+                if (!com.harsh.pdfstudio.utils.SafUriPermissionHelper.isUriReadable(v.getContext(), uri)) {
+                    android.widget.Toast.makeText(
+                            v.getContext(),
+                            "File is no longer accessible or permission was revoked",
+                            android.widget.Toast.LENGTH_SHORT
+                    ).show();
+                    return;
+                }
                 Intent intent = new Intent(v.getContext(), PdfViewerActivity.class);
-                intent.putExtra("pdf_uri",uri);
-                intent.putExtra("mode","view");
+                intent.putExtra("pdf_uri", uri);
+                intent.putExtra("mode", "view");
+                intent.setData(uri);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 v.getContext().startActivity(intent);
             });
 

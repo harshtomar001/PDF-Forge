@@ -133,13 +133,10 @@ public class ToolsFragment extends Fragment {
                                 Uri uri = result.getData().getData();
                                 if (uri == null) return;
 
-                                try {
-                                    requireContext().getContentResolver().takePersistableUriPermission(
-                                            uri,
-                                            Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                    );
-                                } catch (SecurityException ignored) {
-                                }
+                                com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(
+                                        requireContext(),
+                                        result.getData()
+                                );
 
                                 String mime = requireContext().getContentResolver().getType(uri);
                                 boolean isPdf = "application/pdf".equals(mime)

@@ -13,8 +13,24 @@ public class ZoomController {
     private float panX = 0f;
     private float panY = 0f;
 
-    private static final float MIN_ZOOM = 1f;
-    private static final float MAX_ZOOM = 5f;
+    private float minZoom = 1f;
+    private float maxZoom = 5f;
+    private float basePanX = 0f;
+    private float basePanY = 0f;
+
+    public void setBaseFit(float baseScale, float basePanX, float basePanY) {
+        if (baseScale <= 0f) {
+            return;
+        }
+        this.minZoom = baseScale;
+        this.maxZoom = baseScale * 5f;
+        this.basePanX = basePanX;
+        this.basePanY = basePanY;
+        this.zoom = baseScale;
+        this.panX = basePanX;
+        this.panY = basePanY;
+        updateMatrix();
+    }
 
 
     public Matrix getMatrix() {
@@ -49,8 +65,8 @@ public class ZoomController {
                 oldZoom * scaleFactor;
 
         newZoom = Math.max(
-                MIN_ZOOM,
-                Math.min(MAX_ZOOM, newZoom)
+                minZoom,
+                Math.min(maxZoom, newZoom)
         );
 
         // Actual zoom change
@@ -78,12 +94,12 @@ public class ZoomController {
          * When returning to the original zoom,
          * remove accumulated zoom translation.
          */
-        if (Math.abs(zoom - MIN_ZOOM) < 0.001f) {
+        if (Math.abs(zoom - minZoom) < 0.001f) {
 
-            zoom = MIN_ZOOM;
+            zoom = minZoom;
 
-            panX = 0f;
-            panY = 0f;
+            panX = basePanX;
+            panY = basePanY;
         }
 
 
@@ -161,10 +177,10 @@ public class ZoomController {
 
     public void reset() {
 
-        zoom = MIN_ZOOM;
+        zoom = minZoom;
 
-        panX = 0f;
-        panY = 0f;
+        panX = basePanX;
+        panY = basePanY;
 
         updateMatrix();
     }

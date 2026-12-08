@@ -4,6 +4,7 @@ import android.content.Context;
 import com.harsh.pdfstudio.model.FileItem;
 import com.tom_roush.pdfbox.cos.COSName;
 import com.tom_roush.pdfbox.io.IOUtils;
+import com.tom_roush.pdfbox.io.MemoryUsageSetting;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
 import com.tom_roush.pdfbox.pdmodel.PDPage;
 import com.tom_roush.pdfbox.pdmodel.PDResources;
@@ -15,6 +16,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.util.ArrayList;
 import android.net.Uri;
 import android.util.Log;
@@ -25,31 +27,55 @@ public class PDF_Compression {
      public enum CompressMode { NORMAL, LARGE, EXTREME }
 
      public static File compressPdf(Context context, ArrayList<FileItem> pdfList, String outputFileName, CompressMode mode) throws IOException {
+        if (context == null || pdfList == null || pdfList.isEmpty() || pdfList.get(0) == null || pdfList.get(0).getUri() == null) {
+            throw new IOException("No valid PDF selected for compression");
+        }
 
-        Uri  pdfUri=pdfList.get(0).getUri();
-
+        Uri pdfUri = pdfList.get(0).getUri();
         File inputFile = copyUriToTempFile(context, pdfUri);
-
         File outputFile = new File(context.getCacheDir(), "cmp_" + outputFileName);
+        boolean success = false;
 
-
-        try (PDDocument document = PDDocument.load(inputFile)) {
-
+        try (PDDocument document = PDDocument.load(inputFile, MemoryUsageSetting.setupTempFileOnly())) {
+            checkInterrupted();
             document.setAllSecurityToBeRemoved(true);
 
             if (mode == CompressMode.LARGE) {
                 compressImages(document, 0.65f, false);
             } else if (mode == CompressMode.EXTREME) {
                 compressImages(document, 0.45f, true);
-
             }
 
+            checkInterrupted();
             document.save(outputFile);
+            success = true;
+        } finally {
+            if (!success) {
+                deleteQuietly(inputFile);
+                deleteQuietly(outputFile);
+            }
         }
 
-
-        return outputFile.length()>inputFile.length()?inputFile:outputFile;
+        if (outputFile.length() > inputFile.length()) {
+            deleteQuietly(outputFile);
+            return inputFile;
+        }
+        deleteQuietly(inputFile);
+        return outputFile;
     }
+
+     private static void checkInterrupted() throws InterruptedIOException {
+         if (Thread.currentThread().isInterrupted()) {
+             throw new InterruptedIOException("PDF compression cancelled");
+         }
+     }
+
+     private static void deleteQuietly(File file) {
+         if (file != null && file.exists()) {
+             //noinspection ResultOfMethodCallIgnored
+             file.delete();
+         }
+     }
 
      private static File copyUriToTempFile(Context context, Uri uri) throws IOException {
 
@@ -75,72 +101,44 @@ public class PDF_Compression {
         return tempFile;
     }
 
-     private static void compressImages(PDDocument document, float quality, boolean resize) {
-
-
-
+     private static void compressImages(PDDocument document, float quality, boolean resize) throws InterruptedIOException {
         for (PDPage page : document.getPages()) {
-
+            checkInterrupted();
             PDResources resources = page.getResources();
             if (resources == null) continue;
 
             for (COSName name : resources.getXObjectNames()) {
-
+                checkInterrupted();
                 try {
                     PDXObject xObject = resources.getXObject(name);
-
                     if (!(xObject instanceof PDImageXObject)) {
                         continue;
                     }
 
                     PDImageXObject image = (PDImageXObject) xObject;
-
-//                    Log.d("PDF", String.valueOf(image.getCOSObject().getDictionaryObject(COSName.FILTER)));
-
-//                    Log.d("PDF", "bits=" + image.getBitsPerComponent() + " color=" + image.getColorSpace().getName() + " size=" + image.getWidth() + "x" + image.getHeight());
-
-                    if (canCompress(image)){
-
-//                        Log.d("image","compressing");
-
-                        PDImageXObject compressed_image =compressSingleImage(image,document,quality,resize);
-
-//                        Log.d("PDF",image.getCOSObject().toString());
-
-                        if (compressed_image!=image) {
-//                            Log.d("PDF",image.getCOSObject().toString());
-
-                            InputStream is = image.createInputStream();
-
-                            byte[] data = IOUtils.toByteArray(is);
-
-                            long originalSize = data.length;
-
-                            InputStream outputStream = compressed_image.createInputStream();
-
-                            byte[] dat = IOUtils.toByteArray(outputStream);
-
-                            long Size = dat.length;
-
-//                            Log.d("image sizze comparison",""+originalSize +"|||||"+Size);
-
-
-                            if (Size<originalSize){
-
-                            resources.put(name, compressed_image);}
+                    if (canCompress(image)) {
+                        PDImageXObject compressedImage = compressSingleImage(image, document, quality, resize);
+                        if (compressedImage != image) {
+                            long originalSize;
+                            long compressedSize;
+                            try (InputStream is = image.createInputStream()) {
+                                originalSize = IOUtils.toByteArray(is).length;
+                            }
+                            try (InputStream outIs = compressedImage.createInputStream()) {
+                                compressedSize = IOUtils.toByteArray(outIs).length;
+                            }
+                            if (compressedSize < originalSize) {
+                                resources.put(name, compressedImage);
+                            }
                         }
                     }
-
-
-
+                } catch (InterruptedIOException e) {
+                    throw e;
                 } catch (Exception e) {
                     Log.e("PDF_COMPRESS", "Image skipped, original kept: " + name, e);
                 }
             }
         }
-
-
-
     }
 
      private static Bitmap resizeImage(Bitmap originalBitmap, float scale) {
@@ -235,14 +233,13 @@ public class PDF_Compression {
 
     }
 
-     private  static  void cleanBitmap(Bitmap bitmap,Bitmap finalBitmap){
-
-        if (finalBitmap != bitmap) {
+     private static void cleanBitmap(Bitmap bitmap, Bitmap finalBitmap) {
+        if (finalBitmap != null && finalBitmap != bitmap && !finalBitmap.isRecycled()) {
             finalBitmap.recycle();
         }
-
-
-
+        if (bitmap != null && !bitmap.isRecycled()) {
+            bitmap.recycle();
+        }
     }
 
 }

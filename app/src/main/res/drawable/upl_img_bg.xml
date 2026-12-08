@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <solid android:color="#D6E4FF" />
+    <solid android:color="@color/color_surface_variant" />
 
     <corners android:radius="@dimen/margin_12dp"
         />
 
-    <stroke android:color="#2563EB"
+    <stroke android:color="@color/color_primary"
         android:width="2dp"
         android:dashWidth="4dp"
         android:dashGap="3dp"

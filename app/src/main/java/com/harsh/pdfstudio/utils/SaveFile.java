@@ -29,10 +29,15 @@ public class SaveFile {
     }
 
     public static void savePDF(Context context, Uri uri, String fileName,int pageCount,String fileSize,boolean makeToast){
+        if (context == null || uri == null) {
+            return;
+        }
 
-        try {
-            // Open input stream from internal PDF Uri
-            InputStream inputStream = context.getContentResolver().openInputStream(uri);
+        ContentResolver resolver = context.getContentResolver();
+        try (InputStream inputStream = resolver.openInputStream(uri)) {
+            if (inputStream == null) {
+                throw new java.io.IOException("Unable to open PDF input stream");
+            }
 
             // Prepare to save in Downloads using MediaStore
             ContentValues values = new ContentValues();
@@ -40,11 +45,16 @@ public class SaveFile {
             values.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
             values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
 
-            ContentResolver resolver = context.getContentResolver();
             Uri downloadUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (downloadUri == null) {
+                throw new java.io.IOException("Unable to create MediaStore destination");
+            }
 
-            if (downloadUri != null && inputStream != null) {
-                OutputStream outputStream = resolver.openOutputStream(downloadUri);
+            boolean saved = false;
+            try (OutputStream outputStream = resolver.openOutputStream(downloadUri)) {
+                if (outputStream == null) {
+                    throw new java.io.IOException("Unable to open MediaStore output stream");
+                }
 
                 byte[] buffer = new byte[64 * 1024];
                 int length;
@@ -54,48 +64,53 @@ public class SaveFile {
                 }
 
                 outputStream.flush();
-                outputStream.close();
-                inputStream.close();
-
-                // to store the list of created file in the app storage
-
-
-                SharedPreferences prefs = context.getSharedPreferences("files", context.MODE_PRIVATE);
-                SharedPreferences.Editor editor = prefs.edit();
-
-                Gson gson = new Gson();
-
-                String json = prefs.getString("recent_files", null);
-                Type type = new TypeToken<ArrayList<RecentFileItem>>(){}.getType();
-
-                ArrayList<RecentFileItem> list = gson.fromJson(json, type);
-
-                if (list == null) list = new ArrayList<>();
-
-                String pdfDate= FormattedDate.date();
-
-                RecentFileItem newFile = new RecentFileItem(fileName,fileSize,pdfDate ,pageCount, uri.toString());
-
-
-                list.add(0, newFile);
-                if (list.size()>200){
-                    list.remove(list.size()-1);
+                saved = true;
+            } finally {
+                if (!saved) {
+                    try {
+                        resolver.delete(downloadUri, null, null);
+                    } catch (Exception ignored) {
+                    }
                 }
-
-                editor.putString("recent_files", gson.toJson(list));
-                editor.apply();
-
-
-                if (!makeToast) return;
-                new Handler(Looper.getMainLooper()).post(() -> 
-                    Toast.makeText(context, "Saved to Downloads", Toast.LENGTH_SHORT).show()
-                );
             }
+
+            // to store the list of created file in the app storage
+            SharedPreferences prefs = context.getSharedPreferences("files", Context.MODE_PRIVATE);
+            SharedPreferences.Editor editor = prefs.edit();
+
+            Gson gson = new Gson();
+
+            String json = prefs.getString("recent_files", null);
+            Type type = new TypeToken<ArrayList<RecentFileItem>>(){}.getType();
+
+            ArrayList<RecentFileItem> list = gson.fromJson(json, type);
+
+            if (list == null) list = new ArrayList<>();
+
+            String pdfDate= FormattedDate.date();
+
+            RecentFileItem newFile = new RecentFileItem(fileName, fileSize, pdfDate, pageCount, downloadUri.toString());
+
+
+            list.add(0, newFile);
+            if (list.size()>200){
+                list.remove(list.size()-1);
+            }
+
+            editor.putString("recent_files", gson.toJson(list));
+            editor.apply();
+
+
+            if (!makeToast) return;
+            new Handler(Looper.getMainLooper()).post(() ->
+                Toast.makeText(context, "Saved to Downloads", Toast.LENGTH_SHORT).show()
+            );
 
         }
         catch (Exception e) {
             e.printStackTrace();
-            new Handler(Looper.getMainLooper()).post(() -> 
+            if (!makeToast) return;
+            new Handler(Looper.getMainLooper()).post(() ->
                 Toast.makeText(context, "Failed to save PDF", Toast.LENGTH_SHORT).show()
             );
         }
@@ -146,10 +161,10 @@ public class SaveFile {
                 return false;
             }
 
+            boolean saved = false;
             try (InputStream inputStream = resolver.openInputStream(sourceUri);
                  OutputStream outputStream = resolver.openOutputStream(destUri)) {
                 if (inputStream == null || outputStream == null) {
-                    resolver.delete(destUri, null, null);
                     return false;
                 }
 
@@ -159,7 +174,15 @@ public class SaveFile {
                     outputStream.write(buffer, 0, length);
                 }
                 outputStream.flush();
+                saved = true;
                 return true;
+            } finally {
+                if (!saved) {
+                    try {
+                        resolver.delete(destUri, null, null);
+                    } catch (Exception ignored) {
+                    }
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();

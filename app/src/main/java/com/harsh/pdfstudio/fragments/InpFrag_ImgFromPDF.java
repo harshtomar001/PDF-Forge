@@ -263,6 +263,7 @@ public class InpFrag_ImgFromPDF extends Fragment {
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
                     if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
+                    com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(requireContext(), result.getData());
                     Uri uri = result.getData().getData();
                     if (uri == null) return;
                     if (!loadPdfFromUri(uri, true)) {

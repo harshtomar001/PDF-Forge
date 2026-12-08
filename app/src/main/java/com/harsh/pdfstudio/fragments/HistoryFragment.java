@@ -141,9 +141,25 @@ public class HistoryFragment extends Fragment {
 
     private void refreshHistory() {
         if (getContext() == null || adapter == null) return;
-        list = getRecentFiles(requireContext());
+        ArrayList<RecentFileItem> updated = getRecentFiles(requireContext());
+        if (areHistoryListsEqual(list, updated)) {
+            return;
+        }
+        list = updated;
         adapter.updateList(list);
-        adapter.notifyDataSetChanged();
+    }
+
+    private static boolean areHistoryListsEqual(ArrayList<RecentFileItem> current, ArrayList<RecentFileItem> updated) {
+        if (current == updated) return true;
+        if (current == null || updated == null || current.size() != updated.size()) return false;
+        for (int i = 0; i < current.size(); i++) {
+            RecentFileItem a = current.get(i);
+            RecentFileItem b = updated.get(i);
+            if (!HistoryAdapter.buildCacheKey(a).equals(HistoryAdapter.buildCacheKey(b))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void showHistoryMenu(View anchor) {
@@ -166,6 +182,7 @@ public class HistoryFragment extends Fragment {
                                     .remove("recent_files")
                                     .apply();
                             if (list != null) list.clear();
+                            HistoryAdapter.clearCache();
                             if (adapter != null) adapter.notifyDataSetChanged();
                             isListEmpty();
                         })
@@ -197,6 +214,14 @@ public class HistoryFragment extends Fragment {
 
             noRecentFilesImg.setVisibility(View.GONE);
             recentLayout.setVisibility(View.VISIBLE);
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (adapter != null) {
+            adapter.shutdown();
         }
     }
 

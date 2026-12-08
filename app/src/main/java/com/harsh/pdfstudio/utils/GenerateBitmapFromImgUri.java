@@ -45,22 +45,89 @@ public class GenerateBitmapFromImgUri {
 
         } else {
 
-            Bitmap bitmap = MediaStore.Images.Media.getBitmap(
+            Bitmap raw = MediaStore.Images.Media.getBitmap(
                     context.getContentResolver(),
                     imageUri
             );
+            if (raw == null) {
+                throw new IOException("Failed to decode image");
+            }
+            Bitmap mutable = null;
+            Bitmap scaled = null;
+            try {
+                mutable = raw.copy(Bitmap.Config.ARGB_8888, true);
+                if (mutable == null) {
+                    throw new IOException("Failed to copy decoded image");
+                }
+                int targetWidth = Math.max(1, Math.round(mutable.getWidth() * scale));
+                int targetHeight = Math.max(1, Math.round(mutable.getHeight() * scale));
+                scaled = Bitmap.createScaledBitmap(
+                        mutable,
+                        targetWidth,
+                        targetHeight,
+                        true
+                );
+                return scaled;
+            } finally {
+                if (raw != mutable && raw != scaled && !raw.isRecycled()) {
+                    raw.recycle();
+                }
+                if (mutable != null && mutable != scaled && !mutable.isRecycled()) {
+                    mutable.recycle();
+                }
+            }
+        }
+    }
 
-            bitmap = bitmap.copy(Bitmap.Config.ARGB_8888, true);
+    /**
+     * Decodes {@code imageUri} sampled/scaled toward {@code targetWidth} (preserving aspect ratio)
+     * without retaining full-resolution intermediate bitmaps.
+     */
+    public static Bitmap generateBitmapForTargetWidth(Context context, Uri imageUri, int targetWidth)
+            throws IOException {
+        if (context == null) {
+            throw new IllegalArgumentException("Context cannot be null");
+        }
+        if (imageUri == null) {
+            throw new IllegalArgumentException("Image Uri cannot be null");
+        }
+        if (targetWidth <= 0) {
+            return generateBitmapFromUri(context, imageUri, 1f);
+        }
 
-            int targetWidth = Math.max(1, Math.round(bitmap.getWidth() * scale));
-            int targetHeight = Math.max(1, Math.round(bitmap.getHeight() * scale));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            ImageDecoder.Source source =
+                    ImageDecoder.createSource(context.getContentResolver(), imageUri);
+            return ImageDecoder.decodeBitmap(source, (decoder, info, src) -> {
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                decoder.setMutableRequired(true);
+                int origW = info.getSize().getWidth();
+                int origH = info.getSize().getHeight();
+                if (origW > 0 && origH > 0) {
+                    int outW = Math.min(origW, targetWidth);
+                    int outH = Math.max(1, Math.round(outW * ((float) origH / origW)));
+                    decoder.setTargetSize(outW, outH);
+                }
+            });
+        }
 
-            return Bitmap.createScaledBitmap(
-                    bitmap,
-                    targetWidth,
-                    targetHeight,
-                    true
-            );
+        Bitmap raw = MediaStore.Images.Media.getBitmap(context.getContentResolver(), imageUri);
+        if (raw == null) {
+            throw new IOException("Failed to decode image");
+        }
+        Bitmap scaled = null;
+        try {
+            if (raw.getWidth() <= targetWidth) {
+                scaled = raw.copy(Bitmap.Config.ARGB_8888, true);
+                return scaled;
+            }
+            int outH = Math.max(1, Math.round(targetWidth * ((float) raw.getHeight() / raw.getWidth())));
+            scaled = Bitmap.createScaledBitmap(raw, targetWidth, outH, true);
+            return scaled;
+        } finally {
+            if (scaled != raw && !raw.isRecycled()) {
+                raw.recycle();
+            }
         }
     }
 }

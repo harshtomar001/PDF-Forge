@@ -354,8 +354,10 @@ public class SplitPdf_Out_Frag extends Fragment {
             @Override
             public void pdfPreviewClick(Uri uri) {
                 Intent intent = new Intent(requireContext(), PdfViewerActivity.class);
-                intent.putExtra("pdf_uri",uri);
-                intent.putExtra("mode","preview");
+                intent.putExtra("pdf_uri", uri);
+                intent.putExtra("mode", "preview");
+                intent.setData(uri);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 startActivity(intent);
             }
 

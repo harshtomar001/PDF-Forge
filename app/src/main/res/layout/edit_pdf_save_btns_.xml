@@ -222,6 +222,7 @@
                         <ImageView
                             android:layout_width="30dp"
                             android:layout_height="30dp"
+                            app:tint="@color/color_text_primary"
                             android:src="@drawable/watermark" />
 
                         <TextView
@@ -280,6 +281,7 @@
                         <ImageView
                             android:layout_width="30dp"
                             android:layout_height="30dp"
+                            app:tint="@color/color_text_primary"
                             android:src="@drawable/three_dot_horizontal" />
 
                         <TextView
@@ -316,7 +318,7 @@
                     app:cornerRadius="12dp"
                     android:background="@drawable/bg_save_changes_btn"
                     app:backgroundTint="@null"
-                    android:layout_marginBottom="@dimen/margin_10dp"
+                    android:layout_marginBottom="24dp"
                     android:layout_marginTop="@dimen/margin_18dp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"

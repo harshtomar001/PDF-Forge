@@ -12,6 +12,8 @@ public class PDF_Picker {
 
         intent.setType("application/pdf");
 
+        SafUriPermissionHelper.addPersistableReadFlags(intent);
+
         return intent;
     }
 }

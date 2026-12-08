@@ -23,9 +23,11 @@ public class WatermarkRenderer {
             Bitmap pageBitmap,
             Canvas canvas,
             WatermarkOperation operation) throws IOException {
+        if (pageBitmap == null || pageBitmap.isRecycled() || canvas == null || operation == null) {
+            return;
+        }
 
         Bitmap watermarkBitmap = null;
-
 
         try {
 
@@ -41,7 +43,7 @@ public class WatermarkRenderer {
                         operation.getSize()
                 );
 
-                if (watermarkBitmap == null) {
+                if (watermarkBitmap == null || watermarkBitmap.isRecycled()) {
                     throw new IOException("Failed to decode watermark image.");
                 }
             }
@@ -73,7 +75,7 @@ public class WatermarkRenderer {
         } finally {
 
             if (watermarkBitmap != null && !watermarkBitmap.isRecycled()) {
-                // watermarkBitmap.recycle();
+                watermarkBitmap.recycle();
             }
 
         }
@@ -269,26 +271,36 @@ public class WatermarkRenderer {
                                                Uri iconImage,
                                                float originalBitmapWidth,
                                                float size) throws IOException {
+        if (context == null || iconImage == null) {
+            throw new IOException("Invalid watermark context or URI");
+        }
+        int targetWidth = Math.max(1, Math.round(originalBitmapWidth * (size / 100f)));
+        Bitmap decoded = GenerateBitmapFromImgUri.generateBitmapForTargetWidth(
+                context, iconImage, targetWidth);
+        if (decoded == null || decoded.isRecycled()
+                || decoded.getWidth() <= 0 || decoded.getHeight() <= 0) {
+            if (decoded != null && !decoded.isRecycled()) {
+                decoded.recycle();
+            }
+            throw new IOException("Failed to decode watermark image.");
+        }
 
-        Bitmap imageBitmap = null;
-        imageBitmap = GenerateBitmapFromImgUri.generateBitmapFromUri(context, iconImage, 1f);
-
-        float desiredWidth = originalBitmapWidth * (size / 100f);
-
-        float aspectRatio = (float) imageBitmap.getHeight() / imageBitmap.getWidth();
-
-        int targetWidth = Math.round(desiredWidth);
-        int targetHeight = Math.round(targetWidth * aspectRatio);
-
-        imageBitmap = Bitmap.createScaledBitmap(
-                imageBitmap,
-                targetWidth,
-                targetHeight,
-                true
-        );
-
-        return imageBitmap;
-
+        Bitmap scaled = null;
+        try {
+            float aspectRatio = (float) decoded.getHeight() / decoded.getWidth();
+            int targetHeight = Math.max(1, Math.round(targetWidth * aspectRatio));
+            scaled = Bitmap.createScaledBitmap(
+                    decoded,
+                    targetWidth,
+                    targetHeight,
+                    true
+            );
+            return scaled;
+        } finally {
+            if (scaled != decoded && !decoded.isRecycled()) {
+                decoded.recycle();
+            }
+        }
     }
 
 

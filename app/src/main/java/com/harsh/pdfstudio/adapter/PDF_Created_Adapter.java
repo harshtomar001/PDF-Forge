@@ -63,10 +63,12 @@ public class PDF_Created_Adapter extends RecyclerView.Adapter<PDF_Created_Adapte
 
         holder.filePages.setText(holder.itemView.getContext().getString(R.string.pagesCount)+" "+pageCount);
 
-        holder.fileName.setOnClickListener( v ->{
-            Intent intent=new Intent(v.getContext(), PdfViewerActivity.class);
-            intent.putExtra("pdf_uri",uri);
-            intent.putExtra("mode","preview");
+        holder.fileName.setOnClickListener(v -> {
+            Intent intent = new Intent(v.getContext(), PdfViewerActivity.class);
+            intent.putExtra("pdf_uri", uri);
+            intent.putExtra("mode", "preview");
+            intent.setData(uri);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             v.getContext().startActivity(intent);
         });
 

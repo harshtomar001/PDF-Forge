@@ -129,6 +129,14 @@ public class CropImageView extends View {
         invalidate();
     }
 
+    public int getSourceBitmapWidth() {
+        return bitmap != null ? bitmap.getWidth() : 0;
+    }
+
+    public int getSourceBitmapHeight() {
+        return bitmap != null ? bitmap.getHeight() : 0;
+    }
+
     public RectF getCropRect() {
 
         return new RectF(cropRect);

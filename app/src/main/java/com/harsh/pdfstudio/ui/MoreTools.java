@@ -113,13 +113,10 @@ public class MoreTools extends FontBaseActivity {
                                 Uri uri = result.getData().getData();
                                 if (uri == null) return;
 
-                                try {
-                                    getContentResolver().takePersistableUriPermission(
-                                            uri,
-                                            Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                    );
-                                } catch (SecurityException ignored) {
-                                }
+                                com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(
+                                        this,
+                                        result.getData()
+                                );
 
                                 String mime = getContentResolver().getType(uri);
                                 boolean isPdf = "application/pdf".equals(mime)

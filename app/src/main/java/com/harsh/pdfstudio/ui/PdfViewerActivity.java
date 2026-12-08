@@ -162,9 +162,12 @@ public class PdfViewerActivity extends FontBaseActivity {
 
         applyTopOverlayInsets(root);
 
-        sourceUri = getIntent().getParcelableExtra("pdf_uri");
-        if (sourceUri == null) {
-            sourceUri = getIntent().getData();
+        Intent launchIntent = getIntent();
+        if (launchIntent != null) {
+            sourceUri = launchIntent.getParcelableExtra("pdf_uri");
+            if (sourceUri == null) {
+                sourceUri = launchIntent.getData();
+            }
         }
         if (sourceUri == null) {
             Toast.makeText(this, "Failed to open PDF", Toast.LENGTH_SHORT).show();
@@ -182,7 +185,7 @@ public class PdfViewerActivity extends FontBaseActivity {
         resolveFileNameAsync(sourceUri);
         loadPdf(renderUri, currentPage, currentFitPolicy);
 
-        String mode = getIntent().getStringExtra("mode");
+        String mode = launchIntent != null ? launchIntent.getStringExtra("mode") : null;
         isPreviewMode = "preview".equals(mode);
         if (!isPreviewMode) {
             downloadBtn.setVisibility(View.GONE);
@@ -462,44 +465,57 @@ public class PdfViewerActivity extends FontBaseActivity {
     }
 
     private void loadPdf(Uri uri, int targetPage, FitPolicy fitPolicy) {
-        pdfView.fromUri(uri)
-                .defaultPage(Math.max(0, targetPage))
-                .enableSwipe(true)
-                .swipeHorizontal(false)
-                .enableDoubletap(true)
-                .spacing(12)
-                .nightMode(false)
-                .pageFitPolicy(fitPolicy)
-                .enableAnnotationRendering(true)
-                .onLoad(nbPages -> {
-                    totalPages = nbPages;
-                    if (currentPage >= nbPages && nbPages > 0) {
-                        currentPage = nbPages - 1;
-                    }
-                    showPageIndicatorBriefly();
-                    syncFastScrollThumbPosition();
-                })
-                .onPageChange((page, pageCount) -> {
-                    totalPages = pageCount;
-                    currentPage = resolveEffectivePage(page, pageCount, pdfView.getPositionOffset());
-                    if (!isDraggingFastScroll) {
+        if (uri == null || pdfView == null) {
+            handlePdfLoadError(new IllegalArgumentException("Missing PDF URI"));
+            return;
+        }
+        try {
+            pdfView.fromUri(uri)
+                    .defaultPage(Math.max(0, targetPage))
+                    .enableSwipe(true)
+                    .swipeHorizontal(false)
+                    .enableDoubletap(true)
+                    .spacing(12)
+                    .nightMode(false)
+                    .pageFitPolicy(fitPolicy)
+                    .enableAnnotationRendering(true)
+                    .onLoad(nbPages -> {
+                        totalPages = nbPages;
+                        if (currentPage >= nbPages && nbPages > 0) {
+                            currentPage = nbPages - 1;
+                        }
                         showPageIndicatorBriefly();
                         syncFastScrollThumbPosition();
-                    }
-                })
-                .onPageScroll((page, positionOffset) -> {
-                    currentPage = resolveEffectivePage(page, totalPages, positionOffset);
-                    if (!isDraggingFastScroll) {
-                        showPageIndicatorBriefly();
-                        syncFastScrollThumbPosition();
-                    }
-                })
-                .onError(t -> Toast.makeText(
-                        this,
-                        "Unable to render PDF",
-                        Toast.LENGTH_SHORT
-                ).show())
-                .load();
+                    })
+                    .onPageChange((page, pageCount) -> {
+                        totalPages = pageCount;
+                        currentPage = resolveEffectivePage(page, pageCount, pdfView.getPositionOffset());
+                        if (!isDraggingFastScroll) {
+                            showPageIndicatorBriefly();
+                            syncFastScrollThumbPosition();
+                        }
+                    })
+                    .onPageScroll((page, positionOffset) -> {
+                        currentPage = resolveEffectivePage(page, totalPages, positionOffset);
+                        if (!isDraggingFastScroll) {
+                            showPageIndicatorBriefly();
+                            syncFastScrollThumbPosition();
+                        }
+                    })
+                    .onError(this::handlePdfLoadError)
+                    .load();
+        } catch (Exception e) {
+            handlePdfLoadError(e);
+        }
+    }
+
+    private void handlePdfLoadError(Throwable error) {
+        android.util.Log.e("PdfViewerActivity", "Unable to render PDF", error);
+        if (isFinishing() || isDestroyed()) return;
+        Toast.makeText(this, "Unable to open PDF", Toast.LENGTH_SHORT).show();
+        if (totalPages <= 0) {
+            finish();
+        }
     }
 
     private int resolveEffectivePage(int reportedPage, int pageCount, float positionOffset) {
@@ -1086,10 +1102,25 @@ public class PdfViewerActivity extends FontBaseActivity {
         handler.removeCallbacksAndMessages(null);
         executorService.shutdownNow();
         dismissActiveBottomSheet();
+        cancelViewAnimation(topAppBarContainer);
+        cancelViewAnimation(bottomFloatingToolbar);
+        cancelViewAnimation(pageIndicatorCard);
+        cancelViewAnimation(centerPageOverlayCard);
+        cancelViewAnimation(fastScrollTrackContainer);
+        cancelViewAnimation(fastScrollTrackLine);
+        if (pdfView != null) {
+            pdfView.recycle();
+        }
         if (rotatedTempFile != null && rotatedTempFile.exists()) {
             //noinspection ResultOfMethodCallIgnored
             rotatedTempFile.delete();
         }
         super.onDestroy();
+    }
+
+    private void cancelViewAnimation(View view) {
+        if (view != null) {
+            view.animate().cancel();
+        }
     }
 }

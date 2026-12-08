@@ -16,14 +16,14 @@
         android:layout_weight="1"
         android:textSize="17sp"
         tools:text="font name"
-        android:textColor="@android:color/black"/>
+        android:textColor="@color/color_text_primary"/>
 
     <ImageView
         android:id="@+id/imgSelected"
         android:layout_width="20dp"
         android:layout_height="20dp"
         android:visibility="gone"
-        app:tint = "@color/black"
+        app:tint="@color/color_primary"
         android:src="@drawable/ic_check_white"/>
 
 </LinearLayout>

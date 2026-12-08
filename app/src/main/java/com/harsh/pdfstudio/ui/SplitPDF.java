@@ -110,42 +110,78 @@ public class SplitPDF extends FontBaseActivity {
         }
     }
 
+    public interface SplitTaskCallback {
+        void onResult(Uri outputUri, ArrayList<FileItem> multiplePdfs, boolean cancelled, boolean failed);
+    }
+
+    public static void executeSplitTask(
+            android.content.Context appContext,
+            Uri pdfUri,
+            int fromPage,
+            int toPage,
+            boolean multiplePdfs,
+            SplitTaskCallback callback) {
+        Uri outputUri = null;
+        ArrayList<FileItem> multipleList = null;
+        boolean cancelled = false;
+        boolean failed = false;
+        try {
+            if (multiplePdfs) {
+                multipleList = Spliting_PDF.getIndividualPDFs(appContext, pdfUri);
+                failed = (multipleList == null || multipleList.isEmpty());
+            } else {
+                outputUri = Spliting_PDF.getSplitPDF(appContext, pdfUri, fromPage, toPage);
+                failed = (outputUri == null);
+            }
+        } catch (RuntimeException e) {
+            if (e.getCause() instanceof java.io.InterruptedIOException
+                    || Thread.currentThread().isInterrupted()) {
+                Thread.currentThread().interrupt();
+                cancelled = true;
+            } else {
+                failed = true;
+            }
+        }
+        if (callback != null) {
+            callback.onResult(outputUri, multipleList, cancelled, failed);
+        }
+    }
+
     private void attachSplitInputListener(SplitPdf_Inp_Frag splitPdfInpFrag) {
         splitPdfInpFrag.onSplitPDFClick((pdfUri, fromPage, toPage, original_PDF_Name) -> {
             multiplePDfs = (fromPage == Integer.MIN_VALUE && toPage == Integer.MIN_VALUE);
             original_pdf_name = original_PDF_Name;
             frameLayoutProgressBar.setVisibility(View.VISIBLE);
 
-            executorService.execute(() -> {
-
-                Uri outputUri;
-
-                if (multiplePDfs) {
-                    outputUri = null;
-                    list_Of_Multiple_Pdfs = Spliting_PDF.getIndividualPDFs(getApplicationContext(), pdfUri);
-                } else {
-                    outputUri = Spliting_PDF.getSplitPDF(getApplicationContext(), pdfUri, fromPage, toPage);
-                }
-
-                final boolean failed = multiplePDfs
-                        ? (list_Of_Multiple_Pdfs == null || list_Of_Multiple_Pdfs.isEmpty())
-                        : (outputUri == null);
-
-                handler.post(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    loader.evaluateJavascript("completeAnim();", null);
-
-                    handler.postDelayed(() -> {
-                        if (isFinishing() || isDestroyed()) return;
-                        frameLayoutProgressBar.setVisibility(View.GONE);
-                        if (failed) {
-                            android.widget.Toast.makeText(this, "Failed to split PDF", android.widget.Toast.LENGTH_SHORT).show();
-                            return;
+            executorService.execute(() -> executeSplitTask(
+                    getApplicationContext(),
+                    pdfUri,
+                    fromPage,
+                    toPage,
+                    multiplePDfs,
+                    (outputUri, multipleList, cancelled, failed) -> {
+                        if (multiplePDfs && multipleList != null) {
+                            list_Of_Multiple_Pdfs = multipleList;
                         }
-                        moveOn(outputUri, fromPage, toPage);
-                    }, 1600);
-                });
-            });
+                        handler.post(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            loader.evaluateJavascript("completeAnim();", null);
+
+                            handler.postDelayed(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                frameLayoutProgressBar.setVisibility(View.GONE);
+                                if (cancelled) {
+                                    return;
+                                }
+                                if (failed) {
+                                    android.widget.Toast.makeText(this, "Failed to split PDF", android.widget.Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                moveOn(outputUri, fromPage, toPage);
+                            }, 1600);
+                        });
+                    }
+            ));
         });
     }
 

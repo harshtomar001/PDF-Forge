@@ -92,6 +92,29 @@ public class EraserView extends View {
 
 
     @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        fitBitmapToView();
+    }
+
+    private void fitBitmapToView() {
+        if (workingBitmap == null || workingBitmap.isRecycled()) {
+            return;
+        }
+        int vw = getWidth();
+        int vh = getHeight();
+        int bw = workingBitmap.getWidth();
+        int bh = workingBitmap.getHeight();
+        if (vw <= 0 || vh <= 0 || bw <= 0 || bh <= 0) {
+            return;
+        }
+        float scale = Math.min((float) vw / bw, (float) vh / bh);
+        float panX = (vw - bw * scale) / 2f;
+        float panY = (vh - bh * scale) / 2f;
+        zoomController.setBaseFit(scale, panX, panY);
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
 
         super.onDraw(canvas);
@@ -419,6 +442,7 @@ public class EraserView extends View {
         }
         workingBitmap = copy;
         eraseCanvas = new Canvas(workingBitmap);
+        fitBitmapToView();
 
         if (erasePaint == null) {
             erasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -514,6 +538,7 @@ public class EraserView extends View {
         }
 
         // 8. Redraw
+        fitBitmapToView();
         invalidate();
     }
 
@@ -570,6 +595,20 @@ public class EraserView extends View {
             oldBitmap.recycle();
         }
         invalidate();
+    }
+
+    public com.harsh.pdfstudio.operations.EraseOperation createEraseOperation() {
+        if (pageBitmap == null || pageBitmap.isRecycled() || strokeHistory.isEmpty()) {
+            return null;
+        }
+        List<com.harsh.pdfstudio.operations.EraseOperation.StrokeData> exported =
+                new ArrayList<>(strokeHistory.size());
+        for (EraseStroke stroke : strokeHistory) {
+            exported.add(new com.harsh.pdfstudio.operations.EraseOperation.StrokeData(
+                    stroke.points, stroke.size, stroke.color));
+        }
+        return com.harsh.pdfstudio.operations.EraseOperation.fromStrokes(
+                exported, pageBitmap.getWidth(), pageBitmap.getHeight());
     }
 
     public Bitmap getWorkingBitmap() {

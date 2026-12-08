@@ -375,4 +375,21 @@
     <color name="pdf_viewer_pill_bg">#E6242C37</color>
     <color name="pdf_viewer_pill_text">#F1F3F4</color>
     <color name="pdf_viewer_thumb_placeholder">#2A2A2E</color>
+
+    <!-- Export Page Dark Theme Tokens -->
+    <color name="export_sheet_bg">#1C1F26</color>
+    <color name="export_handle">#4B5563</color>
+    <color name="export_title">#F3F4F6</color>
+    <color name="export_subtitle">#9CA3AF</color>
+    <color name="export_accent">#60A5FA</color>
+    <color name="export_accent_bg">#1E293B</color>
+    <color name="export_card_border">#2E3440</color>
+    <color name="export_radio_border">#4B5563</color>
+    <color name="export_icon_card_bg">#252A34</color>
+    <color name="export_icon_card_shadow">#40000000</color>
+    <color name="export_cancel_border">#374151</color>
+    <color name="export_cancel_text">#E5E7EB</color>
+    <color name="export_input_border">#374151</color>
+    <color name="export_input_hint">#9CA3AF</color>
+    <color name="export_divider">#2E3440</color>
 </resources>

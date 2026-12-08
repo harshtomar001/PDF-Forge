@@ -83,6 +83,7 @@ public class MergePdfActivity extends FontBaseActivity
 
 
                 Intent data = result.getData();
+                com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(this, data);
 
                 if (data.getClipData() != null) {
                     // Multiple files selected.
@@ -197,6 +198,7 @@ public class MergePdfActivity extends FontBaseActivity
         intent.setType("application/pdf");
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
+        com.harsh.pdfstudio.utils.SafUriPermissionHelper.addPersistableReadFlags(intent);
         pdfPickerLauncher.launch(intent);
 
     }

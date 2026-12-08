@@ -11,13 +11,13 @@ public class File_Size {
 
     public static long getFileSize(Context context, Uri uri) {
 
-        if (uri == null) return 0;
+        if (context == null || uri == null) return 0;
 
         //  for  file:// URIs
         if ("file".equalsIgnoreCase(uri.getScheme())) {
-
-            File file = new File(uri.getPath());
-
+            String path = uri.getPath();
+            if (path == null || path.isEmpty()) return 0;
+            File file = new File(path);
             return file.exists() ? file.length() : 0;
         }
 

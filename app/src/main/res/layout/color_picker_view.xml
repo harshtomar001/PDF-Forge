@@ -71,7 +71,7 @@
         android:clipToPadding="false"
         android:scrollbars="none"
         android:layout_marginBottom="@dimen/margin_8dp"
-        app:layout_constraintBottom_toTopOf="@id/btnCancelEraser"
+        app:layout_constraintBottom_toTopOf="@id/colorPickerActionBtns"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintVertical_weight="1"
@@ -765,7 +765,7 @@
     <include
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:id="@+id/btnCancelEraser"
+        android:id="@+id/colorPickerActionBtns"
         layout="@layout/edit_pdf_opr_btns"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

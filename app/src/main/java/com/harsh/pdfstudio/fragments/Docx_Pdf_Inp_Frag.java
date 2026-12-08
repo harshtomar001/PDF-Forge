@@ -73,6 +73,7 @@ public class Docx_Pdf_Inp_Frag  extends Pptx_Pdf_Inp_Frag{
 
                         Intent data=result.getData();
                         if (data==null) return;
+                        com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(requireContext(), data);
 
                         if (data.getData()!=null){
                             handlePickedFile(data.getData(), true);

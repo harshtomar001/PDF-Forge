@@ -13,58 +13,77 @@ import java.io.InputStream;
 
 public class GenerateBitmapFromPDF {
 
-    private final Object pdfLock = new Object();
+    public Bitmap renderPage(int pageIndex, PdfRenderer pdfRenderer) {
+        Object lock = PdfRendererLock.forRenderer(pdfRenderer);
+        if (lock == null || pageIndex < 0) {
+            return null;
+        }
+        synchronized (lock) {
+            if (PdfRendererLock.isClosed(pdfRenderer)) {
+                return null;
+            }
+            try {
+                if (pageIndex >= pdfRenderer.getPageCount()) {
+                    return null;
+                }
+                try (PdfRenderer.Page page = pdfRenderer.openPage(pageIndex)) {
+                    int maxDim = Math.max(page.getWidth(), page.getHeight());
+                    float scale = maxDim > 0 ? Math.min(2.0f, 600f / maxDim) : 1.0f;
 
-    public  Bitmap renderPage(int pageIndex,PdfRenderer pdfRenderer) {
+                    int width = Math.max(1, Math.round(page.getWidth() * scale));
+                    int height = Math.max(1, Math.round(page.getHeight() * scale));
 
-        synchronized (pdfLock) {
+                    Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                    bitmap.eraseColor(android.graphics.Color.WHITE);
 
-            PdfRenderer.Page page = pdfRenderer.openPage(pageIndex);
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
 
-            float scale = 0.2f;
-
-            int width = (int)(page.getWidth() * scale);
-            int height = (int)(page.getHeight() * scale);
-
-            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-
-            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-            page.close();
-
-            return bitmap;
+                    return bitmap;
+                }
+            } catch (IllegalStateException | IllegalArgumentException e) {
+                return null;
+            }
         }
     }
 
-    public Bitmap renderHighQualPage(int pageIndex,PdfRenderer pdfRenderer,int width){
-
-        synchronized (pdfLock) {
-
-            PdfRenderer.Page page = pdfRenderer.openPage(pageIndex);
-
-            float scale = (float) width / page.getWidth();
-
-            int height = (int) (page.getHeight() * scale);
-
-
-            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-
-            Matrix matrix = new Matrix();
-
-            matrix.setScale(scale, scale);
-
-            page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-
-            page.close();
-
-            return bitmap;
+    public Bitmap renderHighQualPage(int pageIndex, PdfRenderer pdfRenderer, int width) {
+        Object lock = PdfRendererLock.forRenderer(pdfRenderer);
+        if (lock == null || pageIndex < 0 || width <= 0) {
+            return null;
         }
+        synchronized (lock) {
+            if (PdfRendererLock.isClosed(pdfRenderer)) {
+                return null;
+            }
+            try {
+                if (pageIndex >= pdfRenderer.getPageCount()) {
+                    return null;
+                }
+                try (PdfRenderer.Page page = pdfRenderer.openPage(pageIndex)) {
+                    float scale = (float) width / Math.max(1, page.getWidth());
 
+                    int height = Math.max(1, (int) (page.getHeight() * scale));
 
+                    Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                    bitmap.eraseColor(android.graphics.Color.WHITE);
+
+                    Matrix matrix = new Matrix();
+
+                    matrix.setScale(scale, scale);
+
+                    page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+
+                    return bitmap;
+                }
+            } catch (IllegalStateException | IllegalArgumentException e) {
+                return null;
+            }
+        }
     }
 
-    public  float getScaleFactor(PageItem item, PdfRenderer pdfRenderer, Context context){
+    public float getScaleFactor(PageItem item, PdfRenderer pdfRenderer, Context context) {
 
-        if(item.getSource()== PageItem.Source.IMAGE){
+        if (item.getSource() == PageItem.Source.IMAGE) {
 
             Uri imageUri = item.getImageUri();
 
@@ -72,28 +91,37 @@ public class GenerateBitmapFromPDF {
 
             if (imageUri == null) throw new IllegalArgumentException("Image Uri cannot be null");
 
+            Pair<Float, Float> pair = getImageSize(context, imageUri);
 
-            Pair<Float, Float> pair=getImageSize(context , imageUri);
+            if ((pair.first == 0) || (pair.second == 0)) return -1f;
 
-            if((pair.first == 0) || (pair.second == 0)) return -1f;
+            return pair.first.floatValue() / pair.second.floatValue();
 
-            return  pair.first.floatValue() / pair.second.floatValue() ;
-
-        }
-        else if (item.getSource() == PageItem.Source.PDF) {
-            if (pdfRenderer == null) {
+        } else if (item.getSource() == PageItem.Source.PDF) {
+            Object lock = PdfRendererLock.forRenderer(pdfRenderer);
+            if (lock == null) {
                 return -1f;
             }
-            synchronized (pdfLock) {
-                try (PdfRenderer.Page page = pdfRenderer.openPage(item.getPdfPageIndex())) {
-                    float width = page.getWidth();
-                    float height = page.getHeight();
-                    if (width == 0 || height == 0) return -1f;
-                    return width / height;
+            synchronized (lock) {
+                if (PdfRendererLock.isClosed(pdfRenderer)) {
+                    return -1f;
+                }
+                try {
+                    int pageIndex = item.getPdfPageIndex();
+                    if (pageIndex < 0 || pageIndex >= pdfRenderer.getPageCount()) {
+                        return -1f;
+                    }
+                    try (PdfRenderer.Page page = pdfRenderer.openPage(pageIndex)) {
+                        float width = page.getWidth();
+                        float height = page.getHeight();
+                        if (width == 0 || height == 0) return -1f;
+                        return width / height;
+                    }
+                } catch (IllegalStateException | IllegalArgumentException e) {
+                    return -1f;
                 }
             }
         }
-
 
         return -1f;
     }

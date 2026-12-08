@@ -255,6 +255,7 @@ public class InputFrag_Edit_Img extends Fragment {
                             return;
                         }
                         Intent data = result.getData();
+                        com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(requireContext(), data);
                         if (data.getClipData() != null) {
                             ClipData clipData = data.getClipData();
                             for (int i = 0; i < clipData.getItemCount(); i++) {

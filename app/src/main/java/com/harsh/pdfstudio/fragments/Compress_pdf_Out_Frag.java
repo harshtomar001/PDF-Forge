@@ -207,6 +207,9 @@ public class Compress_pdf_Out_Frag extends Fragment {
     private final Runnable downloadingRunnable = new Runnable() {
         @Override
         public void run() {
+            if (!isAdded() || getView() == null || textloadingBar == null) {
+                return;
+            }
             textloadingBar.setText(downloadMessages[messageIndex % downloadMessages.length]);
             messageIndex++;
 
@@ -339,6 +342,7 @@ public class Compress_pdf_Out_Frag extends Fragment {
     @Override
     public void onDestroyView() {
         handler.removeCallbacksAndMessages(null);
+        textloadingBar = null;
         super.onDestroyView();
     }
 

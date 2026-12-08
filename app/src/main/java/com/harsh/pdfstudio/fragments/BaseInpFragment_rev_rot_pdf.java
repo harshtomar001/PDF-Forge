@@ -197,6 +197,7 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
 
                         Intent data=result.getData();
                         if (data==null) return;
+                        com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(requireContext(), data);
 
                         if (data.getData()!=null){
                             Uri  uri=data.getData();

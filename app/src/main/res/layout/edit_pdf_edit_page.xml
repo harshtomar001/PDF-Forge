@@ -163,6 +163,7 @@
                 <ImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
+                    app:tint="@color/color_text_primary"
                     android:src="@drawable/extract_page"/>
 
                 <TextView

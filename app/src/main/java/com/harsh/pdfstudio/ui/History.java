@@ -22,6 +22,7 @@ public class History extends FontBaseActivity {
     View noRecentFilesImg;
     LinearLayout recentLayout;
     ArrayList<RecentFileItem> list;
+    private HistoryAdapter adapter;
 
 
     @Override
@@ -45,7 +46,7 @@ public class History extends FontBaseActivity {
 
         this.list = getRecentFiles(this);
 
-        HistoryAdapter adapter=new HistoryAdapter(this.list,this);
+        adapter=new HistoryAdapter(this.list,this);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
@@ -64,6 +65,7 @@ public class History extends FontBaseActivity {
                     if (item.getItemId() == 1) {
                         getSharedPreferences("files", MODE_PRIVATE).edit().remove("recent_files").apply();
                         if (this.list != null) this.list.clear();
+                        HistoryAdapter.clearCache();
                         adapter.notifyDataSetChanged();
                         isListEmpty();
                         return true;
@@ -122,5 +124,13 @@ public class History extends FontBaseActivity {
         }
 
 
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (adapter != null) {
+            adapter.shutdown();
+        }
     }
 }

@@ -143,6 +143,7 @@ public class CreatePDF extends FontBaseActivity implements PdfNavigationListener
                         if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
 
                         Intent data = result.getData();
+                        com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(this, data);
                         List<Uri> picked = new ArrayList<>();
 
                         if (data.getClipData() != null) {

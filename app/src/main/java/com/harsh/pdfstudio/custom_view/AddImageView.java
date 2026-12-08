@@ -1265,18 +1265,30 @@ public class AddImageView extends View {
     }
 
 
-    //  it convert the image bounds which are relative to the view bitmap  to pdf page bitmap bounds.
-    public RectF convertViewToPdfBounds(RectF viewBounds, float scaleFactor) {
-
+    /**
+     * Converts image bounds from view pixel coordinates into normalized [0..1] coordinates
+     * relative to {@link #pageBounds}.
+     */
+    public RectF convertViewToNormalizedBounds(RectF viewBounds) {
+        if (viewBounds == null || pageBounds.width() <= 0f || pageBounds.height() <= 0f) {
+            return new RectF();
+        }
         float offsetX = pageBounds.left;
         float offsetY = pageBounds.top;
+        float pageW = pageBounds.width();
+        float pageH = pageBounds.height();
 
         return new RectF(
-                (viewBounds.left - offsetX) * scaleFactor,
-                (viewBounds.top - offsetY) * scaleFactor,
-                (viewBounds.right - offsetX) * scaleFactor,
-                (viewBounds.bottom - offsetY) * scaleFactor
+                (viewBounds.left - offsetX) / pageW,
+                (viewBounds.top - offsetY) / pageH,
+                (viewBounds.right - offsetX) / pageW,
+                (viewBounds.bottom - offsetY) / pageH
         );
+    }
+
+    // Legacy wrapper retained for compatibility; delegates to normalized page-relative bounds.
+    public RectF convertViewToPdfBounds(RectF viewBounds, float scaleFactor) {
+        return convertViewToNormalizedBounds(viewBounds);
     }
 
     public  ArrayList<ImageObject> getImageList(){

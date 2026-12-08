@@ -86,6 +86,8 @@ public class ExtractPDF {
      * so pdfium rasterizes directly at the target size — this is not a
      * full-res render followed by a software downscale.
      */
+    private static final long DEFAULT_TERMINATION_TIMEOUT_MS = 10_000L;
+
     public static ArrayList<Uri> extractImages(
             Context context,
             Uri pdfUri,
@@ -95,6 +97,22 @@ public class ExtractPDF {
             String quality,
             int threadCount,
             float renderScale
+    ) throws IOException {
+        return extractImages(
+                context, pdfUri, first, last, format, quality,
+                threadCount, renderScale, DEFAULT_TERMINATION_TIMEOUT_MS);
+    }
+
+    public static ArrayList<Uri> extractImages(
+            Context context,
+            Uri pdfUri,
+            int first,
+            int last,
+            String format,
+            String quality,
+            int threadCount,
+            float renderScale,
+            long terminationTimeoutMs
     ) throws IOException {
 
         if (threadCount < 1) {
@@ -152,47 +170,101 @@ public class ExtractPDF {
         final AtomicInteger nextPage = new AtomicInteger(first);
         final AtomicBoolean cancelled = new AtomicBoolean(false);
         final AtomicReference<Throwable> firstError = new AtomicReference<>();
+        final AtomicInteger activeWorkers = new AtomicInteger(threadCount);
+        final AtomicBoolean cleanupClaimed = new AtomicBoolean(false);
 
         ExecutorService pool = Executors.newFixedThreadPool(threadCount);
         List<Future<?>> futures = new ArrayList<>(threadCount);
 
         for (int w = 0; w < threadCount; w++) {
-            futures.add(pool.submit(() -> runWorker(
-                    appContext, pdfUri, first, last, type, actualFormat, qual, scale,
-                    nextPage, cancelled, firstError, results, outputFiles
-            )));
+            futures.add(pool.submit(() -> {
+                try {
+                    runWorker(
+                            appContext, pdfUri, first, last, type, actualFormat, qual, scale,
+                            nextPage, cancelled, firstError, results, outputFiles
+                    );
+                } finally {
+                    if (activeWorkers.decrementAndGet() == 0
+                            && (cancelled.get() || firstError.get() != null)
+                            && cleanupClaimed.compareAndSet(false, true)) {
+                        deleteFiles(outputFiles);
+                    }
+                }
+            }));
         }
 
         pool.shutdown();
 
+        boolean interrupted = false;
         for (Future<?> f : futures) {
             try {
                 f.get();
             } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                interrupted = true;
+                cancelled.set(true);
+                firstError.compareAndSet(null, e);
+                pool.shutdownNow();
+                for (Future<?> pending : futures) {
+                    pending.cancel(true);
+                }
+                break;
+            } catch (java.util.concurrent.CancellationException e) {
+                cancelled.set(true);
                 firstError.compareAndSet(null, e);
             } catch (ExecutionException e) {
+                cancelled.set(true);
                 firstError.compareAndSet(null, e.getCause() != null ? e.getCause() : e);
             }
         }
 
-        if (firstError.get() != null) {
-            // Don't leave partially created files behind on failure.
-            for (File f : outputFiles) {
-                if (f != null && f.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    f.delete();
+        if (Thread.currentThread().isInterrupted() && !cancelled.get()) {
+            interrupted = true;
+            cancelled.set(true);
+            firstError.compareAndSet(null, new java.io.InterruptedIOException("PDF extraction cancelled"));
+        }
+
+        if (cancelled.get() || firstError.get() != null) {
+            pool.shutdownNow();
+            if (interrupted || Thread.currentThread().isInterrupted()) {
+                interrupted = true;
+                Thread.interrupted(); // clear temporarily so awaitTermination can wait
+            }
+            boolean allTerminated = false;
+            try {
+                long waitMs = Math.max(1L, terminationTimeoutMs);
+                long deadlineNanos = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(waitMs);
+                while (true) {
+                    long remainingNanos = deadlineNanos - System.nanoTime();
+                    if (remainingNanos <= 0L) {
+                        allTerminated = pool.isTerminated();
+                        break;
+                    }
+                    try {
+                        if (pool.awaitTermination(remainingNanos, java.util.concurrent.TimeUnit.NANOSECONDS)) {
+                            allTerminated = true;
+                            break;
+                        }
+                    } catch (InterruptedException ie) {
+                        interrupted = true;
+                    }
                 }
+            } finally {
+                if (interrupted) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+
+            // Only perform caller-side shared cleanup when all workers are confirmed terminated.
+            // If a worker is still active past the bounded timeout, the last worker to exit
+            // claims cleanup in its finally block after all writes have ceased.
+            if (allTerminated && cleanupClaimed.compareAndSet(false, true)) {
+                deleteFiles(outputFiles);
             }
 
             Throwable err = firstError.get();
             if (err instanceof IOException) {
                 throw (IOException) err;
             }
-            // Preserve your existing "throws IOException" contract for
-            // anything else (RuntimeException, OutOfMemoryError, etc.)
-            // so the Activity's existing catch block keeps working
-            // unchanged.
             throw new IOException("PDF extraction failed", err);
         }
 
@@ -203,6 +275,18 @@ public class ExtractPDF {
             }
         }
         return list;
+    }
+
+    private static void deleteFiles(File[] outputFiles) {
+        if (outputFiles == null) {
+            return;
+        }
+        for (File f : outputFiles) {
+            if (f != null && f.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+            }
+        }
     }
 
     /**
@@ -247,6 +331,7 @@ public class ExtractPDF {
                 PdfRenderer.Page page = null;
                 Bitmap bitmap = null;
                 OutputStream outputStream = null;
+                File outputFile = null;
 
                 try {
                     page = renderer.openPage(pageNum - 1);
@@ -289,7 +374,7 @@ public class ExtractPDF {
                     // threads writing at nearly the same instant: page
                     // number is unique per task, nanoTime adds
                     // sub-millisecond uniqueness on top.
-                    File outputFile = new File(
+                    outputFile = new File(
                             appContext.getCacheDir(),
                             pageNum + "_" + System.nanoTime() + actualFormat
                     );
@@ -299,6 +384,17 @@ public class ExtractPDF {
                     outputStream = new BufferedOutputStream(new FileOutputStream(outputFile));
                     bitmap.compress(type, qual, outputStream);
                     outputStream.flush();
+                    outputStream.close();
+                    outputStream = null;
+
+                    if (cancelled.get() || Thread.currentThread().isInterrupted()) {
+                        cancelled.set(true);
+                        if (outputFile.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            outputFile.delete();
+                        }
+                        break;
+                    }
 
                     Uri uri = FileProvider.getUriForFile(
                             appContext,
@@ -307,17 +403,20 @@ public class ExtractPDF {
                     );
 
                     int idx = pageNum - first;
+                    if (cancelled.get()) {
+                        if (outputFile.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            outputFile.delete();
+                        }
+                        break;
+                    }
                     outputFiles[idx] = outputFile;
                     results[idx] = uri;
 
                     // Fires once per successfully completed page, from
-                    // whichever worker thread finished it. Your existing
-                    // listener already does handler.post(...) internally,
-                    // and AtomicInteger.incrementAndGet() is thread-safe,
-                    // so this is safe to call concurrently from multiple
-                    // workers without any change on your side.
+                    // whichever worker thread finished it.
                     PageExtract l = listener;
-                    if (l != null) {
+                    if (l != null && !cancelled.get()) {
                         l.pageExtracted();
                     }
 
@@ -335,6 +434,11 @@ public class ExtractPDF {
                             outputStream.close();
                         } catch (IOException ignored) {
                         }
+                    }
+                    int idx = pageNum - first;
+                    if (cancelled.get() && outputFile != null && outputFiles[idx] == null && outputFile.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        outputFile.delete();
                     }
                     if (page != null) {
                         page.close();

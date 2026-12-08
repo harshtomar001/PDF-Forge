@@ -14,21 +14,26 @@ import java.io.IOException;
 public class SaveBitmapGetUri {
 
     public static Uri getBitmapUri(Context context, Bitmap bitmap) throws IOException {
+        if (context == null || bitmap == null || bitmap.isRecycled()) {
+            throw new IOException("Context or bitmap is invalid");
+        }
 
-
-        File outputFile=new File(context.getCacheDir(),System.currentTimeMillis()+"jpg");
-
-        FileOutputStream out=new FileOutputStream(outputFile);
-
-        bitmap.compress(Bitmap.CompressFormat.JPEG,90,out);
-
-        out.flush();
-        out.close();
-
-        Uri uri= FileProvider.getUriForFile(context,context.getPackageName()+".provider",outputFile);
-
-        return uri;
-
+        File outputFile = new File(context.getCacheDir(), System.currentTimeMillis() + "jpg");
+        boolean success = false;
+        try (FileOutputStream out = new FileOutputStream(outputFile)) {
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)) {
+                throw new IOException("Failed to compress bitmap");
+            }
+            out.flush();
+            Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", outputFile);
+            success = true;
+            return uri;
+        } finally {
+            if (!success && outputFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                outputFile.delete();
+            }
+        }
     }
 
 

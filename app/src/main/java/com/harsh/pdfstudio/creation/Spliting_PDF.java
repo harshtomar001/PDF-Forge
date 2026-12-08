@@ -8,6 +8,7 @@ import androidx.loader.content.Loader;
 
 import com.harsh.pdfstudio.model.FileItem;
 import com.harsh.pdfstudio.utils.GenerateName;
+import com.tom_roush.pdfbox.io.MemoryUsageSetting;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
 import com.tom_roush.pdfbox.pdmodel.PDPage;
 import com.vertlix.utils.file.File_Size;
@@ -18,7 +19,9 @@ import com.vertlix.utils.pdf.Page_Count;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.util.ArrayList;
+import java.util.List;
 
 public class Spliting_PDF {
 
@@ -27,89 +30,115 @@ public class Spliting_PDF {
                                   Uri pdfUri,
                                   int fromPage,
                                   int toPage ){
-
-
-        try {
-
-            InputStream stream=context.getContentResolver().openInputStream(pdfUri);
-
-        PDDocument sourceDocument = PDDocument.load(stream);
-
-        PDDocument outputDocument = new PDDocument();
-
-        for (int i = fromPage - 1; i < toPage; i++) {
-
-            PDPage page = sourceDocument.getPage(i);
-
-            outputDocument.importPage(page);
+        if (context == null || pdfUri == null) {
+            throw new IllegalArgumentException("Context and PDF Uri must not be null");
         }
 
-        File outputFile=new File(context.getCacheDir(),
-                GenerateName.generateUniqueName(String.format("pg_%d_%d_splt_",fromPage,toPage)));
+        File outputFile = null;
+        boolean success = false;
+        try (InputStream stream = context.getContentResolver().openInputStream(pdfUri)) {
+            if (stream == null) {
+                throw new IOException("Unable to open PDF input stream");
+            }
+            try (PDDocument sourceDocument = PDDocument.load(stream, MemoryUsageSetting.setupTempFileOnly());
+                 PDDocument outputDocument = new PDDocument(MemoryUsageSetting.setupTempFileOnly())) {
 
-            outputDocument.save(outputFile);
+                for (int i = fromPage - 1; i < toPage; i++) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new InterruptedIOException("PDF split cancelled");
+                    }
+                    PDPage page = sourceDocument.getPage(i);
+                    outputDocument.importPage(page);
+                }
 
-            Uri outputUri= FileProvider.getUriForFile(context, context.getPackageName()+".provider",outputFile);
+                outputFile = new File(context.getCacheDir(),
+                        GenerateName.generateUniqueName(String.format("pg_%d_%d_splt_", fromPage, toPage)));
 
-            sourceDocument.close();
-            outputDocument.close();
+                outputDocument.save(outputFile);
 
-            return  outputUri;
-
-
-
-
+                Uri outputUri = FileProvider.getUriForFile(
+                        context, context.getPackageName() + ".provider", outputFile);
+                success = true;
+                return outputUri;
+            }
         } catch (IOException e) {
             throw new RuntimeException(e);
+        } finally {
+            if (!success && outputFile != null && outputFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                outputFile.delete();
+            }
         }
-
-
     }
 
 
-    public static ArrayList<FileItem> getIndividualPDFs(Context context,Uri pdfUri){
-
-        ArrayList<FileItem> list=new ArrayList<>();
-
-        try{
-            InputStream stream=context.getContentResolver().openInputStream(pdfUri);
-            PDDocument sourcePDF=PDDocument.load(stream);
-
-            int totalPages=sourcePDF.getNumberOfPages();
-
-            for (int i=0;i<totalPages;i++){
-                PDDocument outputPDF=new PDDocument();
-
-                PDPage page=sourcePDF.getPage(i);
-                outputPDF.importPage(page);
-
-                String fileName= GenerateName.generateUniqueName(String.format("pg_%d_splt_",i+1)); // along with .pdf extension
-
-                File outputFile=new File(context.getCacheDir(),fileName);
-
-                outputPDF.save(outputFile);
-
-                Uri uri=FileProvider.getUriForFile(context,context.getPackageName()+".provider",outputFile);
-
-                FileItem item=new FileItem(
-                        GetFileName.getFileName(context,uri),
-                        uri,
-                        File_Size.getFileSize(context,uri),
-                        Page_Count.getPdfPageCount(context,uri));
-
-                list.add(item);
-                outputPDF.close();
-
-            }
-
-            sourcePDF.close();
-            return list;
-
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+    public static ArrayList<FileItem> getIndividualPDFs(Context context, Uri pdfUri){
+        if (context == null || pdfUri == null) {
+            throw new IllegalArgumentException("Context and PDF Uri must not be null");
         }
 
+        ArrayList<FileItem> list = new ArrayList<>();
+        List<File> createdFiles = new ArrayList<>();
+        boolean success = false;
+
+        try (InputStream stream = context.getContentResolver().openInputStream(pdfUri)) {
+            if (stream == null) {
+                throw new IOException("Unable to open PDF input stream");
+            }
+            try (PDDocument sourcePDF = PDDocument.load(stream, MemoryUsageSetting.setupTempFileOnly())) {
+                int totalPages = sourcePDF.getNumberOfPages();
+
+                for (int i = 0; i < totalPages; i++) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new InterruptedIOException("Individual PDF split cancelled");
+                    }
+                    File outputFile = null;
+                    boolean pageSaved = false;
+                    try (PDDocument outputPDF = new PDDocument(MemoryUsageSetting.setupTempFileOnly())) {
+                        PDPage page = sourcePDF.getPage(i);
+                        outputPDF.importPage(page);
+
+                        String fileName = GenerateName.generateUniqueName(
+                                String.format("pg_%d_splt_", i + 1)); // along with .pdf extension
+
+                        outputFile = new File(context.getCacheDir(), fileName);
+                        outputPDF.save(outputFile);
+
+                        Uri uri = FileProvider.getUriForFile(
+                                context, context.getPackageName() + ".provider", outputFile);
+
+                        FileItem item = new FileItem(
+                                GetFileName.getFileName(context, uri),
+                                uri,
+                                File_Size.getFileSize(context, uri),
+                                Page_Count.getPdfPageCount(context, uri));
+
+                        createdFiles.add(outputFile);
+                        pageSaved = true;
+                        list.add(item);
+                    } finally {
+                        if (!pageSaved && outputFile != null && outputFile.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            outputFile.delete();
+                        }
+                    }
+                }
+
+                success = true;
+                return list;
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } finally {
+            if (!success) {
+                for (File f : createdFiles) {
+                    if (f != null && f.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    }
+                }
+            }
+        }
     }
 
 

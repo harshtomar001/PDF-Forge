@@ -199,9 +199,11 @@ public class MergePdfResult  extends Fragment {
 
                     if (uri != null){
 
-                        Intent intent = new Intent(requireContext() , PdfViewerActivity.class);
-                        intent.putExtra("pdf_uri" , uri);
-                        intent.putExtra("mode" ,  "preview");
+                        Intent intent = new Intent(requireContext(), PdfViewerActivity.class);
+                        intent.putExtra("pdf_uri", uri);
+                        intent.putExtra("mode", "preview");
+                        intent.setData(uri);
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(intent);
 
                     }

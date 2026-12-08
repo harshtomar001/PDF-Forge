@@ -115,6 +115,8 @@ public class CreatePdfSuccessFragment extends Fragment {
             Intent intent = new Intent(requireContext(), PdfViewerActivity.class);
             intent.putExtra("pdf_uri", output.getUri());
             intent.putExtra("mode", "preview");
+            intent.setData(output.getUri());
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(intent);
 
         });

@@ -23,6 +23,7 @@ import com.harsh.pdfstudio.model.PageItem;
 import com.harsh.pdfstudio.operations.EditOperation;
 import com.harsh.pdfstudio.utils.Dp_to_Px;
 import com.harsh.pdfstudio.utils.GenerateBitmapFromPDF;
+import com.harsh.pdfstudio.utils.PdfRendererLock;
 import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
@@ -38,7 +39,8 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
     List<PageItem> list=new ArrayList<>();
 
-    private PdfRenderer pdfRenderer;
+    private volatile PdfRenderer pdfRenderer;
+    private volatile boolean isShutdown = false;
 
     private final GenerateBitmapFromPDF renderBitmap=new GenerateBitmapFromPDF();
 
@@ -52,7 +54,6 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
 
     HashMap<Integer, List<EditOperation>> operations_modifiedPages_map;
-    Context context;
     private  onPDFPageClicks listener;
     private  HashMap<Long,PageItem> selectedPagesMap=new HashMap<>(); //  to easily remove the selected page item O(1)
     HashMap<Long, Integer> positionMap = new HashMap<>(); //  to map the adapter position  to the page id
@@ -63,11 +64,10 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
         this.listener=listener;
     }
 
-    public EditPDF_adap(PdfRenderer pdfRenderer, Context context){
+    public EditPDF_adap(PdfRenderer pdfRenderer){
 
 
         this.pdfRenderer=pdfRenderer;
-        this.context=context;
 
         int maxMemory = (int) (Runtime.getRuntime().maxMemory() / 1024);
 
@@ -90,6 +90,31 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
         };
 
 
+    }
+
+    /**
+     * Compatibility constructor that deliberately avoids retaining the caller {@link Context}.
+     */
+    @Deprecated
+    public EditPDF_adap(PdfRenderer pdfRenderer, Context ignoredContext) {
+        this(pdfRenderer);
+    }
+
+    public void clearRenderer() {
+        this.pdfRenderer = null;
+    }
+
+    /**
+     * Shuts down this adapter's owned thumbnail executor and drops pending UI callbacks.
+     * Should only be invoked by the component owning this adapter (ViewModel onCleared or
+     * when replaced by a new adapter).
+     */
+    public void shutdown() {
+        isShutdown = true;
+        clearRenderer();
+        listener = null;
+        handler.removeCallbacksAndMessages(null);
+        executorService.shutdownNow();
     }
 
     @NonNull
@@ -115,7 +140,7 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
         Bitmap cached = bitmapCache.get(item.getId());
 
-        if (cached != null) {
+        if (cached != null && !cached.isRecycled()) {
 
             holder.pagePreview.setImageBitmap(cached);
 
@@ -129,28 +154,56 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
             if (item.getSource() == PageItem.Source.PDF) {
 
-                executorService.execute(() -> {
+                final PdfRenderer activeRenderer = this.pdfRenderer;
+                if (!isShutdown && !executorService.isShutdown()
+                        && activeRenderer != null && !PdfRendererLock.isClosed(activeRenderer)) {
+                    try {
+                        executorService.execute(() -> {
 
-                    Bitmap bitmap = renderBitmap.renderPage(item.getPdfPageIndex(), pdfRenderer);
+                            if (isShutdown || this.pdfRenderer != activeRenderer
+                                    || PdfRendererLock.isClosed(activeRenderer)) {
+                                return;
+                            }
 
-                    bitmapCache.put(itemId, bitmap);
+                            Bitmap bitmap = null;
+                            try {
+                                bitmap = renderBitmap.renderPage(item.getPdfPageIndex(), activeRenderer);
+                            } catch (Exception e) {
+                                Log.e("EditPDF_adap", "Failed to render page " + item.getPdfPageIndex(), e);
+                            }
 
-                    handler.post(() -> {
+                            if (isShutdown) {
+                                return;
+                            }
 
-                        int current = holder.getBindingAdapterPosition();
+                            if (bitmap != null && !bitmap.isRecycled()) {
+                                bitmapCache.put(itemId, bitmap);
+                            }
 
-                        if (current == RecyclerView.NO_POSITION || current >= list.size())
-                            return;
+                            final Bitmap rendered = bitmap;
+                            handler.post(() -> {
+                                if (isShutdown) {
+                                    return;
+                                }
 
-                        if (list.get(current).getId() == itemId) {
+                                int current = holder.getBindingAdapterPosition();
 
-                            holder.pagePreview.setImageBitmap(bitmap);
+                                if (current == RecyclerView.NO_POSITION || current >= list.size())
+                                    return;
 
+                                if (list.get(current).getId() == itemId) {
+                                    if (rendered != null && !rendered.isRecycled()) {
+                                        holder.pagePreview.setImageBitmap(rendered);
+                                    } else {
+                                        holder.pagePreview.setImageDrawable(null);
+                                    }
+                                }
 
-                        }
-
-                    });
-                });
+                            });
+                        });
+                    } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                    }
+                }
 
             }
 
@@ -158,7 +211,7 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
                 holder.pageNo.setText(item.getImageFakeIndex()+1+"");
 
-                Glide.with(context)
+                Glide.with(holder.pagePreview)
                         .load(item.getImageUri())
                         .thumbnail(0.3f)
                         .into(holder.pagePreview);
@@ -290,11 +343,12 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
             holder.cardView.setStrokeWidth(Dp_to_Px.dpToPx(1));
 
             holder.moreOpt.setImageResource(R.drawable.three_dot_vertical);
+            holder.moreOpt.setImageTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
             holder.moreOpt.setImageTintList(
                     ColorStateList.valueOf(
                             ContextCompat.getColor(
                                     holder.itemView.getContext(),
-                                    R.color.color_icon_secondary
+                                    R.color.color_text_primary
                             )
                     )
             );
