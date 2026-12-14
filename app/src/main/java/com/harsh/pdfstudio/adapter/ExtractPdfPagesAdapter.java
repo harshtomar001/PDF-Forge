@@ -21,6 +21,7 @@ import com.harsh.pdfstudio.R;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * Renders and caches all pages of a selected PDF document for 3-column vertical RecyclerView preview.
@@ -74,6 +75,8 @@ public class ExtractPdfPagesAdapter extends RecyclerView.Adapter<ExtractPdfPages
 
     @Override
     public void onBindViewHolder(@NonNull PageViewHolder holder, int position) {
+        long generation = ++holder.renderGeneration;
+        cancelPendingTask(holder);
         holder.boundPageIndex = position;
         holder.pageNumberText.setText(String.valueOf(position + 1));
 
@@ -97,20 +100,48 @@ public class ExtractPdfPagesAdapter extends RecyclerView.Adapter<ExtractPdfPages
         holder.loadingOverlay.setVisibility(View.VISIBLE);
 
         final int targetPage = position;
-        renderExecutor.execute(() -> {
-            if (released) return;
-            Bitmap rendered = renderPageBitmap(targetPage);
-            if (rendered != null) {
-                pageCache.put(targetPage, rendered);
-            }
-            mainHandler.post(() -> {
-                if (released || holder.boundPageIndex != targetPage) return;
+        if (!released && !renderExecutor.isShutdown()) {
+            try {
+                holder.pendingTask = renderExecutor.submit(() -> {
+                    if (released || holder.renderGeneration != generation) return;
+                    Bitmap rendered = renderPageBitmap(targetPage);
+                    if (released || holder.renderGeneration != generation) return;
+                    if (rendered != null && !rendered.isRecycled()) {
+                        pageCache.put(targetPage, rendered);
+                    }
+                    mainHandler.post(() -> {
+                        if (released || holder.renderGeneration != generation
+                                || holder.boundPageIndex != targetPage) {
+                            return;
+                        }
+                        holder.loadingOverlay.setVisibility(View.GONE);
+                        if (rendered != null && !rendered.isRecycled()) {
+                            holder.pageImage.setImageBitmap(rendered);
+                        } else {
+                            holder.pageImage.setImageDrawable(null);
+                        }
+                    });
+                });
+            } catch (java.util.concurrent.RejectedExecutionException ignored) {
                 holder.loadingOverlay.setVisibility(View.GONE);
-                if (rendered != null && !rendered.isRecycled()) {
-                    holder.pageImage.setImageBitmap(rendered);
-                }
-            });
-        });
+            }
+        }
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull PageViewHolder holder) {
+        holder.renderGeneration++;
+        cancelPendingTask(holder);
+        holder.boundPageIndex = RecyclerView.NO_POSITION;
+        holder.pageImage.setImageDrawable(null);
+        super.onViewRecycled(holder);
+    }
+
+    private void cancelPendingTask(PageViewHolder holder) {
+        if (holder.pendingTask != null) {
+            holder.pendingTask.cancel(true);
+            holder.pendingTask = null;
+        }
     }
 
     @Override
@@ -165,6 +196,8 @@ public class ExtractPdfPagesAdapter extends RecyclerView.Adapter<ExtractPdfPages
         final View loadingOverlay;
         final TextView pageNumberText;
         int boundPageIndex = RecyclerView.NO_POSITION;
+        long renderGeneration = 0L;
+        Future<?> pendingTask;
 
         PageViewHolder(@NonNull View itemView) {
             super(itemView);

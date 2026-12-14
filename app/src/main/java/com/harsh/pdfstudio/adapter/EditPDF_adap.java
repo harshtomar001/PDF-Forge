@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Stack;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 
 public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> {
@@ -110,11 +111,31 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
      * when replaced by a new adapter).
      */
     public void shutdown() {
+        if (isShutdown) {
+            return;
+        }
         isShutdown = true;
         clearRenderer();
         listener = null;
         handler.removeCallbacksAndMessages(null);
         executorService.shutdownNow();
+        bitmapCache.evictAll();
+        bitmapModfifiedPagesCache.evictAll();
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull ViewHolder holder) {
+        holder.renderGeneration++;
+        cancelPendingTask(holder);
+        holder.pagePreview.setImageDrawable(null);
+        super.onViewRecycled(holder);
+    }
+
+    private void cancelPendingTask(ViewHolder holder) {
+        if (holder.pendingTask != null) {
+            holder.pendingTask.cancel(true);
+            holder.pendingTask = null;
+        }
     }
 
     @NonNull
@@ -132,6 +153,9 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
     @Override
     public void onBindViewHolder(ViewHolder holder,int position){
 
+        long generation = ++holder.renderGeneration;
+        cancelPendingTask(holder);
+
         PageItem item=list.get(position);
 
         holder.pageNo.setText(item.getPdfPageIndex()+1+"");
@@ -148,7 +172,7 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
         else {
 
-            holder.pagePreview.setImageBitmap(null);
+            holder.pagePreview.setImageDrawable(null);
 
             long itemId = item.getId();
 
@@ -158,9 +182,10 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
                 if (!isShutdown && !executorService.isShutdown()
                         && activeRenderer != null && !PdfRendererLock.isClosed(activeRenderer)) {
                     try {
-                        executorService.execute(() -> {
+                        holder.pendingTask = executorService.submit(() -> {
 
-                            if (isShutdown || this.pdfRenderer != activeRenderer
+                            if (isShutdown || holder.renderGeneration != generation
+                                    || this.pdfRenderer != activeRenderer
                                     || PdfRendererLock.isClosed(activeRenderer)) {
                                 return;
                             }
@@ -172,7 +197,7 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
                                 Log.e("EditPDF_adap", "Failed to render page " + item.getPdfPageIndex(), e);
                             }
 
-                            if (isShutdown) {
+                            if (isShutdown || holder.renderGeneration != generation) {
                                 return;
                             }
 
@@ -182,7 +207,7 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
                             final Bitmap rendered = bitmap;
                             handler.post(() -> {
-                                if (isShutdown) {
+                                if (isShutdown || holder.renderGeneration != generation) {
                                     return;
                                 }
 
@@ -577,6 +602,8 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
         ImageView moreOpt;
         TextView pageNo;
         MaterialCardView cardView;
+        long renderGeneration = 0L;
+        Future<?> pendingTask;
 
         public ViewHolder(@NonNull View itemView){
             super(itemView);

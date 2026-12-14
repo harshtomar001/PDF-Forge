@@ -114,6 +114,24 @@ public class ExtractPDF {
             float renderScale,
             long terminationTimeoutMs
     ) throws IOException {
+        return extractImages(
+                context, pdfUri, first, last, format, quality,
+                threadCount, renderScale, terminationTimeoutMs, null);
+    }
+
+    @androidx.annotation.VisibleForTesting
+    public static ArrayList<Uri> extractImages(
+            Context context,
+            Uri pdfUri,
+            int first,
+            int last,
+            String format,
+            String quality,
+            int threadCount,
+            float renderScale,
+            long terminationTimeoutMs,
+            ExecutorService customPool
+    ) throws IOException {
 
         if (threadCount < 1) {
             threadCount = 1;
@@ -170,27 +188,51 @@ public class ExtractPDF {
         final AtomicInteger nextPage = new AtomicInteger(first);
         final AtomicBoolean cancelled = new AtomicBoolean(false);
         final AtomicReference<Throwable> firstError = new AtomicReference<>();
-        final AtomicInteger activeWorkers = new AtomicInteger(threadCount);
+        final AtomicInteger activeWorkers = new AtomicInteger(0);
         final AtomicBoolean cleanupClaimed = new AtomicBoolean(false);
+        final java.util.IdentityHashMap<Runnable, AtomicBoolean> taskAccountedMap =
+                new java.util.IdentityHashMap<>(threadCount);
 
-        ExecutorService pool = Executors.newFixedThreadPool(threadCount);
+        ExecutorService pool = customPool != null
+                ? customPool
+                : Executors.newFixedThreadPool(threadCount);
         List<Future<?>> futures = new ArrayList<>(threadCount);
 
         for (int w = 0; w < threadCount; w++) {
-            futures.add(pool.submit(() -> {
-                try {
-                    runWorker(
-                            appContext, pdfUri, first, last, type, actualFormat, qual, scale,
-                            nextPage, cancelled, firstError, results, outputFiles
-                    );
-                } finally {
-                    if (activeWorkers.decrementAndGet() == 0
-                            && (cancelled.get() || firstError.get() != null)
-                            && cleanupClaimed.compareAndSet(false, true)) {
-                        deleteFiles(outputFiles);
+            final AtomicBoolean accounted = new AtomicBoolean(false);
+            activeWorkers.incrementAndGet();
+            try {
+                Future<?> future = pool.submit(() -> {
+                    try {
+                        if (!cancelled.get()
+                                && firstError.get() == null
+                                && !Thread.currentThread().isInterrupted()) {
+                            runWorker(
+                                    appContext, pdfUri, first, last, type, actualFormat, qual, scale,
+                                    nextPage, cancelled, firstError, results, outputFiles
+                            );
+                        }
+                    } finally {
+                        if (accounted.compareAndSet(false, true)
+                                && activeWorkers.decrementAndGet() == 0
+                                && (cancelled.get() || firstError.get() != null)
+                                && cleanupClaimed.compareAndSet(false, true)) {
+                            deleteFiles(outputFiles);
+                        }
                     }
+                });
+                if (future instanceof Runnable) {
+                    taskAccountedMap.put((Runnable) future, accounted);
                 }
-            }));
+                futures.add(future);
+            } catch (RuntimeException | Error submitErr) {
+                if (accounted.compareAndSet(false, true)) {
+                    activeWorkers.decrementAndGet();
+                }
+                cancelled.set(true);
+                firstError.compareAndSet(null, submitErr);
+                break;
+            }
         }
 
         pool.shutdown();
@@ -203,10 +245,9 @@ public class ExtractPDF {
                 interrupted = true;
                 cancelled.set(true);
                 firstError.compareAndSet(null, e);
-                pool.shutdownNow();
-                for (Future<?> pending : futures) {
-                    pending.cancel(true);
-                }
+                reconcileDrainedTasks(
+                        pool.shutdownNow(), taskAccountedMap, activeWorkers,
+                        cancelled, firstError, cleanupClaimed, outputFiles);
                 break;
             } catch (java.util.concurrent.CancellationException e) {
                 cancelled.set(true);
@@ -224,7 +265,9 @@ public class ExtractPDF {
         }
 
         if (cancelled.get() || firstError.get() != null) {
-            pool.shutdownNow();
+            reconcileDrainedTasks(
+                    pool.shutdownNow(), taskAccountedMap, activeWorkers,
+                    cancelled, firstError, cleanupClaimed, outputFiles);
             if (interrupted || Thread.currentThread().isInterrupted()) {
                 interrupted = true;
                 Thread.interrupted(); // clear temporarily so awaitTermination can wait
@@ -275,6 +318,29 @@ public class ExtractPDF {
             }
         }
         return list;
+    }
+
+    private static void reconcileDrainedTasks(
+            List<Runnable> drained,
+            java.util.IdentityHashMap<Runnable, AtomicBoolean> taskAccountedMap,
+            AtomicInteger activeWorkers,
+            AtomicBoolean cancelled,
+            AtomicReference<Throwable> firstError,
+            AtomicBoolean cleanupClaimed,
+            File[] outputFiles) {
+        if (drained == null || drained.isEmpty()) {
+            return;
+        }
+        for (Runnable r : drained) {
+            AtomicBoolean accounted = taskAccountedMap.get(r);
+            if (accounted != null
+                    && accounted.compareAndSet(false, true)
+                    && activeWorkers.decrementAndGet() == 0
+                    && (cancelled.get() || firstError.get() != null)
+                    && cleanupClaimed.compareAndSet(false, true)) {
+                deleteFiles(outputFiles);
+            }
+        }
     }
 
     private static void deleteFiles(File[] outputFiles) {

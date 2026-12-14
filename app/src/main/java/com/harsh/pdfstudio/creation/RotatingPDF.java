@@ -25,11 +25,15 @@ import java.io.InputStream;
 
 public class RotatingPDF {
 
+    public interface ProgressCallback {
+        void onPageProcessed(int pagesDone, int totalPages);
+    }
+
     public static Uri rotatePDF(
             Context context,
             Uri uri
     ) throws IOException {
-        return rotatePDF(context, uri, 90);
+        return rotatePDF(context, uri, 90, null);
     }
 
     /**
@@ -40,6 +44,15 @@ public class RotatingPDF {
             Context context,
             Uri uri,
             int rotationDegrees
+    ) throws IOException {
+        return rotatePDF(context, uri, rotationDegrees, null);
+    }
+
+    public static Uri rotatePDF(
+            Context context,
+            Uri uri,
+            int rotationDegrees,
+            ProgressCallback progressCallback
     ) throws IOException {
 
         int normalizedDelta = normalizeRotationDelta(rotationDegrees);
@@ -52,11 +65,22 @@ public class RotatingPDF {
 
         try (PDDocument document = PDDocument.load(inputFile, MemoryUsageSetting.setupTempFileOnly())) {
 
+            int totalPages = document.getNumberOfPages();
+            if (progressCallback != null) {
+                progressCallback.onPageProcessed(0, totalPages);
+            }
+
+            int pagesDone = 0;
             for (PDPage page : document.getPages()) {
 
                 int rotation = page.getRotation();
 
                 page.setRotation((rotation + normalizedDelta) % 360);
+
+                pagesDone++;
+                if (progressCallback != null) {
+                    progressCallback.onPageProcessed(pagesDone, totalPages);
+                }
             }
 
             document.save(outputFile);

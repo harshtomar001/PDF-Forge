@@ -831,3 +831,162 @@ Executed on `Pixel_6_API_36` (`emulator-5554`) via `PdfEditorUiVerificationInstr
     - `Batch2H4B1BitmapOwnershipExportInstrumentedTest` (4 tests)
     - `Batch2H4A1RendererOwnershipInstrumentedTest` (6 tests)
 - **Confirmation**: Nothing staged, committed, or pushed. `ui/SplitPDF.java`, Room migrations, unrelated user work, Batch 2H-4B3, and Batch 2H-4B4 were untouched.
+
+
+### Batch 2H-4B2 Queued-Task Accounting (`PDF_FORGE_BATCH_2H_4B2_QUEUED_TASK_ACCOUNTING_CORRECTION`)
+- **Status**: `IMPLEMENTATION_COMPLETED`
+- **Repository, Branch & HEAD**: `C:\Users\harsh\AndroidStudioProjects\PDF_Formatter` | `dev_phase2` | `7b23bb1e16eb8b776f8004e5227230f599ab5847`
+- **Exact Files Modified**:
+  1. `app/src/main/java/com/harsh/pdfstudio/creation/ExtractPDF.java`
+  2. `app/src/main/java/com/harsh/pdfstudio/creation/ImageConversion.java`
+  3. `app/src/androidTest/java/com/harsh/pdfstudio/Batch2H4B2StreamsResourceCleanupInstrumentedTest.java`
+- **Accounting Correction**:
+  - Replaced `activeWorkers(threadCount)` + `pending.cancel(true)` with per-task `AtomicBoolean accounted` entries mapped in `IdentityHashMap<Runnable, AtomicBoolean>` from each submitted `Future<?>`, paired with `activeWorkers` incremented per successful `pool.submit(...)` (and decremented on `submit` exception for partial submission safety).
+  - Removed `pending.cancel(true)` (which could mark a queued `FutureTask` `CANCELLED` before `shutdownNow()` drained it, skipping both `drainQueue()` and `Runnable.finally`). Instead, `reconcileDrainedTasks(pool.shutdownNow(), ...)` atomically claims `accounted.compareAndSet(false, true)` once per unstarted task removed from the queue, decrementing `activeWorkers` and triggering cleanup only if `activeWorkers == 0`, `(cancelled || firstError != null)`, and `cleanupClaimed.compareAndSet(false, true)`.
+  - Added `@VisibleForTesting public` `ExecutorService` overloads in `ExtractPDF` and `ImageConversion` to test 2 submitted tasks on a 1-thread `ThreadPoolExecutor` deterministically.
+- **Build & Verification Results (After Final Source Edit)**:
+  - `.\gradlew.bat --no-daemon testDebugUnitTest installDebug installDebugAndroidTest`: **BUILD SUCCESSFUL** (`1m`; `testDebugUnitTest`: **17/17 passed**).
+  - `adb.exe -s emulator-5554 shell am instrument -w -e class "com.harsh.pdfstudio.Batch2H4B2StreamsResourceCleanupInstrumentedTest"`: **OK (11 tests)** in `1.253s` (9 prior + 2 new deterministic queued-task tests: `extractPdf_queuedTaskRemovedByShutdownNow_activeWorkerCleansPublishedOutputs` and `imageConversion_queuedTaskRemovedByShutdownNow_activeWorkerCleansExternalDirOutputs`).
+- **Confirmation**: Nothing staged, committed, or pushed; `SplitPDF.java`, Room migrations, Batch 2H-4B3, and Batch 2H-4B4 untouched.
+
+
+### Batch 2H-4B3 — Adapter and Custom-View Lifecycle (`PDF_FORGE_BATCH_2H_4B3_ADAPTER_CUSTOM_VIEW_LIFECYCLE_IMPLEMENTATION`)
+- **Status**: `IMPLEMENTATION_COMPLETED`
+- **Repository, Branch & HEAD**: `C:\Users\harsh\AndroidStudioProjects\PDF_Formatter` | `dev_phase2` | `7b23bb1e16eb8b776f8004e5227230f599ab5847`
+- **Files Modified & Added**:
+  - `app/src/main/java/com/harsh/pdfstudio/adapter/EditPDF_adap.java`: Added per-holder `renderGeneration` + `Future<?> pendingTask`, `onViewRecycled()` cancellation/drawable-clear, stale-callback generation checks, and idempotent `shutdown()` with `bitmapCache.evictAll()` / `bitmapModfifiedPagesCache.evictAll()` (without recycling shared/displayed bitmaps).
+  - `app/src/main/java/com/harsh/pdfstudio/adapter/Split_PDF_Adap_1.java`: Added `isShutdown`, `!cached.isRecycled()`, per-holder `renderGeneration` + `Future<?> pendingTask`, `onViewRecycled()`, idempotent `shutdown()` (`handler.removeCallbacksAndMessages(null)`, `executors.shutdownNow()`, `bitmapCache.evictAll()`).
+  - `app/src/main/java/com/harsh/pdfstudio/adapter/ExtractPdfPagesAdapter.java`: Added per-holder `renderGeneration` + `Future<?> pendingTask`, `onViewRecycled()` cancellation/drawable-clear, and strengthened stale-callback checks.
+  - `app/src/main/java/com/harsh/pdfstudio/custom_view/AddImageView.java`, `AddTextView.java`, `EraserView.java`, `CropImageView.java`, `ColorPickerView.java`, `HueSliderView.java`, `SaturationGLView.java`: Added idempotent `releaseResources()` clearing Fragment-capturing listeners and borrowed `pageBitmap` references without recycling; `EraserView.releaseResources()` recycles only its exclusively owned `workingBitmap` (`workingBitmap != pageBitmap`); `AddTextView` stores `activeShakeAnimator` and cancels/clears it in `onDetachedFromWindow()` and `releaseResources()` (using local ref before `cancel()` so `onAnimationEnd` nulling doesn't NPE).
+  - `app/src/main/java/com/harsh/pdfstudio/fragments/Edit_Pdf_Edit_Page.java`: Invoked `releaseResources()` on custom views in `onDestroyView()` and `eraserView.releaseResources()` in `closeEraserOverlay()`.
+  - `app/src/androidTest/java/com/harsh/pdfstudio/Batch2H4B3AdapterViewLifecycleInstrumentedTest.java`: **New file** (4 instrumented tests).
+- **Build & Regression Results (After Final Source Edit)**:
+  - `.\gradlew.bat --no-daemon testDebugUnitTest installDebug installDebugAndroidTest`: **BUILD SUCCESSFUL** in `1m 58s` (`testDebugUnitTest`: **17/17 passed**).
+  - `adb.exe -s emulator-5554 shell am instrument` on `Pixel_6_API_36`: **OK (33 tests)** in `182.905s`:
+    - `Batch2H4B3AdapterViewLifecycleInstrumentedTest`: **4/4 passed**
+    - `Batch2H4B2StreamsResourceCleanupInstrumentedTest`: **11/11 passed**
+    - `Batch2H4B1BitmapOwnershipExportInstrumentedTest`: **4/4 passed**
+    - `Batch2H4A2AsyncOverlayLifecycleInstrumentedTest`: **5/5 passed**
+    - `Batch2H4A1RendererOwnershipInstrumentedTest`: **6/6 passed**
+    - `HistoryThumbnailCachingInstrumentedTest`: **3/3 passed**
+- **Confirmation**: Nothing staged, committed, or pushed; prior H4B2 changes, Room migrations, Batch 2H-4B4, and Batch 2H-5 remain intact/untouched.
+
+
+### Batch 2H-4B4 — Signature Temporary-File Lifecycle (`PDF_FORGE_BATCH_2H_4B4_SIGNATURE_TEMP_FILE_LIFECYCLE_IMPLEMENTATION`)
+- **Status**: `IMPLEMENTATION_COMPLETED`
+- **Repository, Branch & HEAD**: `C:\Users\harsh\AndroidStudioProjects\PDF_Formatter` | `dev_phase2` | `7b23bb1e16eb8b776f8004e5227230f599ab5847`
+- **Files Added & Modified**:
+  - `app/src/main/java/com/harsh/pdfstudio/utils/SignatureSaveHandle.java` (**New**): Atomic state machine (`ACTIVE -> CANCELLED | PUBLISHED -> HANDED_OFF`, terminal `CLEANED`) coordinating `tryMarkPublished(File)`, `tryClaimForUiHandoff()`, idempotent `cancel()`, and `releaseRejectedHandoff(File)`.
+  - `app/src/main/java/com/harsh/pdfstudio/utils/SignatureTempFileTracker.java` (**New**): Thread-safe Activity-session-scoped tracker validating canonical paths under `cacheDir/signatures/`, tracking `staged`, `operationRefs`, `exportLeases`, and `deleting`/`deleted`, with atomic `acquireExportLease(Map<Long, List<PageOperation>>)`, idempotent `ExportLease.release()`, `reconcileOperationReferences(...)`, and `onSessionCleared()` (deferring deletion until final `ExportLease` releases).
+  - `app/src/main/java/com/harsh/pdfstudio/model/SharingPages_VM_edt_pdf.java`: Added lazy `getSignatureTracker(Context)` and `onCleared()` invoking `tracker.onSessionCleared()`.
+  - `app/src/main/java/com/harsh/pdfstudio/fragments/Edit_pdf_Inp_frag.java`: In `exportAndSavePages(...)`, acquires `ExportLease` before `executor.execute(...)` (aborting cleanly if `null`), releasing in worker `finally` and `RejectedExecutionException` `catch`.
+  - `app/src/main/java/com/harsh/pdfstudio/fragments/Edit_Pdf_Edit_Page.java`: Replaced `activeSignatureRequestId` with `SignatureSaveHandle activeSignatureHandle` + `stagedSignatureFiles`; wired `showSignatureDialog()`, `saveSignatureBitmapToCache(Context, Bitmap, SignatureSaveHandle)`, `releaseStagedSignatureFiles()`, and `reconcileSignatureReferences()`.
+  - `app/src/androidTest/java/com/harsh/pdfstudio/Batch2H4B4SignatureFileLifecycleInstrumentedTest.java` (**New**): 5 instrumented tests covering `SignatureSaveHandle`, `saveSignatureBitmapToCache`, `SignatureTempFileTracker` staged/Undo/Redo preservation, concurrent export leases + deferred `onSessionCleared()`, and end-to-end `Edit_Pdf_Edit_Page` Sign -> Cancel vs Sign -> Apply -> Undo -> Redo -> Save -> Export.
+  - `app/src/androidTest/java/com/harsh/pdfstudio/fragments/Batch2H4A2AsyncOverlayLifecycleInstrumentedTest.java`: Updated reflection from `activeSignatureRequestId` to `SignatureSaveHandle activeSignatureHandle`.
+- **Build & Regression Results**:
+  - `.\gradlew.bat --no-daemon testDebugUnitTest --rerun-tasks installDebug installDebugAndroidTest`: **BUILD SUCCESSFUL** (`testDebugUnitTest`: **17/17 passed**).
+  - `adb.exe -s emulator-5554 shell am instrument` on `Pixel_6_API_36`: **OK (39 tests)** in `33.199s` (`Batch2H4B4SignatureFileLifecycleInstrumentedTest` 5/5, `Batch2H3SignInstrumentedTest`, `Batch2H4B3AdapterViewLifecycleInstrumentedTest` 4/4, `Batch2H4B2StreamsResourceCleanupInstrumentedTest` 11/11, `Batch2H4B1BitmapOwnershipExportInstrumentedTest` 4/4, `Batch2H4A2AsyncOverlayLifecycleInstrumentedTest` 5/5, `Batch2H4A1RendererOwnershipInstrumentedTest` 6/6).
+- **Confirmation**: Nothing staged, committed, or pushed; Room migrations untouched.
+
+
+### Batch 2H-4B4-C1 — Async Signature Consumer Ownership & Reconciliation (`PDF_FORGE_BATCH_2H_4B4_C1_ASYNC_SIGNATURE_CONSUMER_OWNERSHIP_AND_RECONCILIATION`)
+- **Status**: `IMPLEMENTATION_COMPLETED`
+- **Repository, Branch & HEAD**: `C:\Users\harsh\AndroidStudioProjects\PDF_Formatter` | `dev_phase2` | `7b23bb1e16eb8b776f8004e5227230f599ab5847`
+- **Async Consumer Investigation**:
+  - `Edit_Pdf_Edit_Page.GeneratePdfBitmap(...)`: Asynchronous on `executorService`; reads `file://` signature URIs via `GenerateBitmapFromImgUri.generateBitmapFromUri(...)` and completes `CompletableFuture<Bitmap>` on the worker thread. Cancellation/UI destruction did not prevent an already-started worker from reading the file.
+  - `Edit_Pdf_Edit_Page.applyOperations(...)`: Asynchronous on `executorService`; replays `AddImageOperation` -> `AddImageRenderer.renderImagesOnPages()` -> `GenerateBitmapFromImgUri.generateBitmapFromUri(...)` on `AddImageObject` URIs.
+  - `AddImageView`: Synchronous in-memory `Bitmap` consumer only (`setImageBitmap(sigBitmap, ...)`), performs no file/URI I/O; no lease needed.
+- **Files Modified**:
+  - `app/src/main/java/com/harsh/pdfstudio/utils/SignatureTempFileTracker.java`: Added per-file `consumerLeases`, idempotent `ConsumerLease`, `acquireConsumerLeaseForUri(Uri)` / `acquireConsumerLeaseForOperations(Collection<PageOperation>)` sharing `acquireLeasesLocked(...)` under `synchronized (lock)`, `releaseLeases(...)`, `collectIfEligibleLocked` checking `consumerLeases <= 0`, `@VisibleForTesting getConsumerLeaseCount(File)`, and `@VisibleForTesting FileDeleter` seam for deterministic deletion-retry testing.
+  - `app/src/main/java/com/harsh/pdfstudio/fragments/Edit_Pdf_Edit_Page.java`: Wired `ConsumerLease` into `GeneratePdfBitmap(...)` and `applyOperations(...)` (acquire before submission, release in worker `finally` and `RejectedExecutionException` `catch`); added `reconcileSignatureReferences()` after `redoStack.clear()` in page-delete and after `modifiedPagesMap` update in watermark application (`DEF-4B4-1`).
+  - `app/src/main/java/com/harsh/pdfstudio/fragments/Edit_pdf_Inp_frag.java`: Added `reconcileInputSignatureReferences()` in `syncPagesAfterMutation()`, preserving operations for pages in `pdfPages`, `undoPagesStack`, and `redoPagesStack` while releasing unreachable deleted-page signatures (`DEF-4B4-3`).
+  - `app/src/androidTest/java/com/harsh/pdfstudio/Batch2H4B4SignatureFileLifecycleInstrumentedTest.java`: Added 5 deterministic tests (`consumerLease_sessionCleanupDefersUntilFinalConsumerReleases_andRejectsAfterSessionEnd`, `consumerLease_workerCancellationMidRead_retainsLeaseUntilWorkerExits`, `signatureTempFileTracker_deletionFailureAllowsRetryAndTransitionsToDeleted`, `signatureSaveHandle_concurrentCancelVsPublishRace_neverLeaksUnownedFile`, `editPdfEditPage_redoClearOnPageDelete_andInputPageDeletion_reconcileSignatures`).
+- **Build & Regression Results**:
+  - `git diff --check`: clean.
+  - `.\gradlew.bat --no-daemon testDebugUnitTest --rerun-tasks installDebug installDebugAndroidTest`: **BUILD SUCCESSFUL** (`testDebugUnitTest`: **17/17 passed**, `0` failures, `0` skipped).
+  - `adb.exe -s emulator-5554 shell am instrument` on `Pixel_6_API_36`: **OK (44 tests)** in `40.159s` (`Batch2H4B4SignatureFileLifecycleInstrumentedTest` 10/10, `Batch2H3SignInstrumentedTest` 4/4, `Batch2H4B3AdapterViewLifecycleInstrumentedTest` 4/4, `Batch2H4B2StreamsResourceCleanupInstrumentedTest` 11/11, `Batch2H4B1BitmapOwnershipExportInstrumentedTest` 4/4, `Batch2H4A2AsyncOverlayLifecycleInstrumentedTest` 5/5, `Batch2H4A1RendererOwnershipInstrumentedTest` 6/6).
+- **Remaining Limitations**: Process-death crash recovery for `.tmp`/`.png` files in `cacheDir/signatures/` remains out of scope.
+- **Confirmation**: Nothing staged, committed, or pushed; Room migrations and unrelated loader-progress files untouched.
+
+
+### Phase 2 — Batch 2H-5: Regression Tests and Final Verification (`PDF_FORGE_BATCH_2H_5_REGRESSION_TESTS_AND_FINAL_VERIFICATION`)
+- **Date**: 2026-12-14
+- **Repository, Branch & HEAD**: `C:\Users\harsh\AndroidStudioProjects\PDF_Formatter` | `dev_phase2` | `7b23bb1e16eb8b776f8004e5227230f599ab5847`
+- **Initial & Final Git Status**: `36` entries in `git status --short`, `0` staged files (only `report.md` appended by this task; all pre-existing H4B2, H4B3, H4B4, H4B4-C1, Room, and loader-progress files preserved identically).
+- **Environment**: `Pixel_6_API_36` (`emulator-5554`), Gradle `9.1.0`, AGP `9.0.0`, `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`, `Java 11`, `androidx.test.runner.AndroidJUnitRunner`.
+- **Optional Test Decision (`P3-LIMITATION-2`)**: `Edit_pdf_Inp_frag.reconcileInputSignatureReferences()` (`deleteSinglePage`, `undoLastPageListChange`, `redoLastPageListChange`, `pdfPages`) uses `private` fields/methods and async thumbnail setup; per Batch 2H-5 non-invasiveness rules, no reflection-heavy UI test or production visibility change was added, and `P3-LIMITATION-2` is retained as a documented P3 limitation alongside `P3-LIMITATION-1`.
+- **JVM Unit Test Results** (`.\gradlew.bat --no-daemon testDebugUnitTest --rerun-tasks`): **BUILD SUCCESSFUL** — **17/17 passed** (`0` failures, `0` skipped):
+  - `ExampleUnitTest`: 1/1
+  - `GeneratePdfLayoutTest`: 5/5
+  - `OfficeConversionValidatorTest`: 4/4
+  - `OfficePreviewExtractorTest`: 6/6
+  - `RotatingPdfAngleTest`: 1/1
+- **Instrumented Regression Results on `emulator-5554`**: **93/94 passed** (`1` pre-existing template test failure, `0` skipped):
+  - **Group A — Core Phase 2H Stabilization (`54/54` passed in `46.722s`)**:
+    - `fragments.Batch2H1RenderingSafetyInstrumentedTest`: 6/6
+    - `fragments.Batch2H2EditorCorrectnessInstrumentedTest`: 4/4
+    - `fragments.Batch2H3SignInstrumentedTest`: 4/4
+    - `fragments.Batch2H4A1RendererOwnershipInstrumentedTest`: 6/6
+    - `fragments.Batch2H4A2AsyncOverlayLifecycleInstrumentedTest`: 5/5
+    - `fragments.Batch2H4B1BitmapOwnershipExportInstrumentedTest`: 4/4
+    - `Batch2H4B2StreamsResourceCleanupInstrumentedTest`: 11/11
+    - `Batch2H4B3AdapterViewLifecycleInstrumentedTest`: 4/4
+    - `Batch2H4B4SignatureFileLifecycleInstrumentedTest`: 10/10
+  - **Group B — Earlier Phase 2A–2F, UI & Loader Progress (`39/39` passed in `51.476s`)**:
+    - `PdfViewerInstrumentedTest`: 7/7
+    - `OfficeConversionInstrumentedTest`: 3/3
+    - `CompressionMemorySafetyInstrumentedTest`: 4/4
+    - `PdfEditorSaveExtractInstrumentedTest`: 5/5
+    - `HistoryThumbnailCachingInstrumentedTest`: 3/3
+    - `SafUriPermissionInstrumentedTest`: 4/4
+    - `GeneratePdfAndOfficeInstrumentedTest`: 3/3
+    - `fragments.PdfEditorUiVerificationInstrumentedTest`: 6/6
+    - `LoaderPageProgressInstrumentedTest`: 4/4
+  - **Group C — Example Instrumentation (`0/1` passed in `0.02s`)**:
+    - `ExampleInstrumentedTest.useAppContext`: **FAILED** (`Test defect` — pre-existing template assertion `expected:<com.harsh.pdf[_formatter]> but was:<com.harsh.pdf[studio]>` vs `applicationId = "com.harsh.pdfstudio"` in `app/build.gradle.kts`).
+- **Remaining P3 Limitations**: `P3-LIMITATION-1` (latch-gated worker read simulation for `ConsumerLease` cancellation) and `P3-LIMITATION-2` (`Edit_pdf_Inp_frag.reconcileInputSignatureReferences()` verified by source inspection).
+- **Deferred Manual / Device QA**: Device-reboot SAF URI persistence with external `DocumentsProvider`/cloud providers, real deployed office-conversion backend round-trip, multi-hundred-page OOM stress testing on low-RAM physical devices, process-death recovery for orphaned `.tmp`/`.png` signature files, and user-owned Room migration verification.
+- **Preservation & Diff Check**: `git diff --check` clean; zero staging/commit/push; Room and loader-progress files untouched.
+- **Final Verdict**: `PASS_WITH_LIMITATIONS` (all `17/17` unit tests and `93/93` Phase 2 functional/stabilization instrumented tests pass; `ExampleInstrumentedTest` fails solely due to stale template package name `"com.harsh.pdf_formatter"`).
+
+
+### Phase 2 — Batch 2H-5-C1: Example Instrumentation Correction and Full Regression Rerun (`PDF_FORGE_BATCH_2H_5_C1_EXAMPLE_TEST_CORRECTION_AND_FULL_REGRESSION_RERUN`)
+- **Date**: 2026-12-14
+- **Repository, Branch & HEAD**: `C:\Users\harsh\AndroidStudioProjects\PDF_Formatter` | `dev_phase2` | `7b23bb1e16eb8b776f8004e5227230f599ab5847`
+- **Initial -> Final Git Status**: `36` entries -> `37` entries (`0` staged); only `app/src/androidTest/java/com/harsh/pdfstudio/ExampleInstrumentedTest.java` and `report.md` modified by this corrective task. All H4B2, H4B3, H4B4, H4B4-C1, Room, and loader-progress changes remain preserved.
+- **Reason for Correction**: `ExampleInstrumentedTest.useAppContext` (`L24`) asserted `"com.harsh.pdf_formatter"`, whereas `app/build.gradle.kts` (`L16`) configures `applicationId = "com.harsh.pdfstudio"`. Updated `ExampleInstrumentedTest.java:24` to `"com.harsh.pdfstudio"` without modifying `app/build.gradle.kts` or any production code.
+- **Individual Verification of Corrected Test**: `ExampleInstrumentedTest.useAppContext` on `emulator-5554` (`Pixel_6_API_36`): **OK (1 test)** in `0.017s`.
+- **Full JVM Unit-Test Rerun** (`.\gradlew.bat --no-daemon testDebugUnitTest --rerun-tasks`): **BUILD SUCCESSFUL** — **17/17 passed** (`0` failures, `0` skipped):
+  - `ExampleUnitTest`: 1/1
+  - `GeneratePdfLayoutTest`: 5/5
+  - `OfficeConversionValidatorTest`: 4/4
+  - `OfficePreviewExtractorTest`: 6/6
+  - `RotatingPdfAngleTest`: 1/1
+- **Complete Instrumented Regression Rerun (`emulator-5554`)**: **94/94 passed** (`0` failures, `0` skipped):
+  - **Group A — Core Phase 2H Stabilization (`54/54` passed in `55.764s`)**:
+    - `fragments.Batch2H1RenderingSafetyInstrumentedTest`: 6/6
+    - `fragments.Batch2H2EditorCorrectnessInstrumentedTest`: 4/4
+    - `fragments.Batch2H3SignInstrumentedTest`: 4/4
+    - `fragments.Batch2H4A1RendererOwnershipInstrumentedTest`: 6/6
+    - `fragments.Batch2H4A2AsyncOverlayLifecycleInstrumentedTest`: 5/5
+    - `fragments.Batch2H4B1BitmapOwnershipExportInstrumentedTest`: 4/4
+    - `Batch2H4B2StreamsResourceCleanupInstrumentedTest`: 11/11
+    - `Batch2H4B3AdapterViewLifecycleInstrumentedTest`: 4/4
+    - `Batch2H4B4SignatureFileLifecycleInstrumentedTest`: 10/10
+  - **Group B — Earlier Phase 2A–2F, UI & Loader Progress (`39/39` passed in `53.195s`)**:
+    - `PdfViewerInstrumentedTest`: 7/7
+    - `OfficeConversionInstrumentedTest`: 3/3
+    - `CompressionMemorySafetyInstrumentedTest`: 4/4
+    - `PdfEditorSaveExtractInstrumentedTest`: 5/5
+    - `HistoryThumbnailCachingInstrumentedTest`: 3/3
+    - `SafUriPermissionInstrumentedTest`: 4/4
+    - `GeneratePdfAndOfficeInstrumentedTest`: 3/3
+    - `fragments.PdfEditorUiVerificationInstrumentedTest`: 6/6
+    - `LoaderPageProgressInstrumentedTest`: 4/4
+  - **Group C — Example Instrumentation (`1/1` passed in `0.008s`)**:
+    - `ExampleInstrumentedTest`: 1/1
+- **Aggregate Authoritative Result**: **111/111 passed** (`17/17` unit + `94/94` instrumented, `0` failures, `0` skipped).
+- **Remaining P3 Limitations**: `P3-LIMITATION-1` (latch-gated `ConsumerLease` cancellation) and `P3-LIMITATION-2` (`Edit_pdf_Inp_frag.reconcileInputSignatureReferences()` verified by source inspection).
+- **Deferred Manual / Device QA**: Device-reboot SAF URI persistence, real backend office conversion, large-PDF OOM stress on low-RAM devices, process-death `.tmp`/`.png` recovery, and Room migration verification.
+- **Preservation & Diff Check**: `git diff --check` clean; zero staging/commit/push.
+- **Final Verdict**: `PASS_WITH_LIMITATIONS`.

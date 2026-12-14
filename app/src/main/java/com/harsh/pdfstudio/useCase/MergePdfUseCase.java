@@ -24,6 +24,15 @@ public class MergePdfUseCase {
             List<MergePdfItem> files,
             MergePdfOptions options
     ) throws Exception {
+        return execute(context, files, options, null);
+    }
+
+    public MergeResult execute(
+            Context context,
+            List<MergePdfItem> files,
+            MergePdfOptions options,
+            MergePdfRenderer.ProgressCallback progressCallback
+    ) throws Exception {
 
         if (files == null || files.isEmpty()) {
             throw new IllegalArgumentException(
@@ -34,7 +43,8 @@ public class MergePdfUseCase {
         MergeResult result = renderer.render(
                 context,
                 files,
-                options
+                options,
+                progressCallback
         );
 
 

@@ -98,6 +98,21 @@ public class ImageConversion {
             int threadCount,
             long terminationTimeoutMs
     ) throws IOException {
+        return imageConversion(
+                context, list, conversionType, quality, threadCount,
+                terminationTimeoutMs, null);
+    }
+
+    @androidx.annotation.VisibleForTesting
+    public static ArrayList<Uri> imageConversion(
+            Context context,
+            List<Uri> list,
+            String conversionType,
+            int quality,
+            int threadCount,
+            long terminationTimeoutMs,
+            ExecutorService customPool
+    ) throws IOException {
 
         if (list == null || list.isEmpty()) {
             return new ArrayList<>();
@@ -196,13 +211,16 @@ public class ImageConversion {
         final AtomicReference<Throwable> firstError =
                 new AtomicReference<>();
         final AtomicInteger activeWorkers =
-                new AtomicInteger(threadCount);
+                new AtomicInteger(0);
         final AtomicBoolean cleanupClaimed =
                 new AtomicBoolean(false);
+        final java.util.IdentityHashMap<Runnable, AtomicBoolean> taskAccountedMap =
+                new java.util.IdentityHashMap<>(threadCount);
 
 
-        ExecutorService pool =
-                Executors.newFixedThreadPool(threadCount);
+        ExecutorService pool = customPool != null
+                ? customPool
+                : Executors.newFixedThreadPool(threadCount);
 
 
         List<Future<?>> futures =
@@ -210,10 +228,14 @@ public class ImageConversion {
 
 
         for (int i = 0; i < threadCount; i++) {
-
-            futures.add(
-                    pool.submit(() -> {
-                        try {
+            final AtomicBoolean accounted = new AtomicBoolean(false);
+            activeWorkers.incrementAndGet();
+            try {
+                Future<?> future = pool.submit(() -> {
+                    try {
+                        if (!cancelled.get()
+                                && firstError.get() == null
+                                && !Thread.currentThread().isInterrupted()) {
                             runWorker(
                                     appContext,
                                     sources,
@@ -227,15 +249,28 @@ public class ImageConversion {
                                     results,
                                     outputFiles
                             );
-                        } finally {
-                            if (activeWorkers.decrementAndGet() == 0
-                                    && (cancelled.get() || firstError.get() != null)
-                                    && cleanupClaimed.compareAndSet(false, true)) {
-                                cleanupFiles(outputFiles);
-                            }
                         }
-                    })
-            );
+                    } finally {
+                        if (accounted.compareAndSet(false, true)
+                                && activeWorkers.decrementAndGet() == 0
+                                && (cancelled.get() || firstError.get() != null)
+                                && cleanupClaimed.compareAndSet(false, true)) {
+                            cleanupFiles(outputFiles);
+                        }
+                    }
+                });
+                if (future instanceof Runnable) {
+                    taskAccountedMap.put((Runnable) future, accounted);
+                }
+                futures.add(future);
+            } catch (RuntimeException | Error submitErr) {
+                if (accounted.compareAndSet(false, true)) {
+                    activeWorkers.decrementAndGet();
+                }
+                cancelled.set(true);
+                firstError.compareAndSet(null, submitErr);
+                break;
+            }
         }
 
 
@@ -250,10 +285,9 @@ public class ImageConversion {
                 interrupted = true;
                 firstError.compareAndSet(null, e);
                 cancelled.set(true);
-                pool.shutdownNow();
-                for (Future<?> pending : futures) {
-                    pending.cancel(true);
-                }
+                reconcileDrainedTasks(
+                        pool.shutdownNow(), taskAccountedMap, activeWorkers,
+                        cancelled, firstError, cleanupClaimed, outputFiles);
                 break;
             } catch (java.util.concurrent.CancellationException e) {
                 cancelled.set(true);
@@ -272,7 +306,9 @@ public class ImageConversion {
         }
 
         if (cancelled.get() || firstError.get() != null) {
-            pool.shutdownNow();
+            reconcileDrainedTasks(
+                    pool.shutdownNow(), taskAccountedMap, activeWorkers,
+                    cancelled, firstError, cleanupClaimed, outputFiles);
             if (interrupted || Thread.currentThread().isInterrupted()) {
                 interrupted = true;
                 Thread.interrupted();
@@ -637,6 +673,29 @@ public class ImageConversion {
         }
     }
 
+
+    private static void reconcileDrainedTasks(
+            List<Runnable> drained,
+            java.util.IdentityHashMap<Runnable, AtomicBoolean> taskAccountedMap,
+            AtomicInteger activeWorkers,
+            AtomicBoolean cancelled,
+            AtomicReference<Throwable> firstError,
+            AtomicBoolean cleanupClaimed,
+            File[] outputFiles) {
+        if (drained == null || drained.isEmpty()) {
+            return;
+        }
+        for (Runnable r : drained) {
+            AtomicBoolean accounted = taskAccountedMap.get(r);
+            if (accounted != null
+                    && accounted.compareAndSet(false, true)
+                    && activeWorkers.decrementAndGet() == 0
+                    && (cancelled.get() || firstError.get() != null)
+                    && cleanupClaimed.compareAndSet(false, true)) {
+                cleanupFiles(outputFiles);
+            }
+        }
+    }
 
     private static void cleanupFiles(
             File[] files

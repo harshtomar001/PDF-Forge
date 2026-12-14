@@ -694,4 +694,189 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
             ImageConversion.clearListener();
         }
     }
+
+    @Test
+    public void extractPdf_queuedTaskRemovedByShutdownNow_activeWorkerCleansPublishedOutputs()
+            throws Exception {
+        File pdfFile = createMultiPagePdf(3);
+        Uri pdfUri = FileProvider.getUriForFile(
+                context, context.getPackageName() + ".provider", pdfFile);
+
+        Set<String> cacheBefore = snapshotCacheNames("");
+        java.util.concurrent.CountDownLatch workerPaused = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch releaseWorker = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch poolTerminated = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger callbackCount = new java.util.concurrent.atomic.AtomicInteger(0);
+        Throwable[] thrown = new Throwable[1];
+        boolean[] interruptPreserved = new boolean[1];
+
+        java.util.concurrent.ExecutorService singleThreadPool =
+                new java.util.concurrent.ThreadPoolExecutor(
+                        1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
+                        new java.util.concurrent.LinkedBlockingQueue<>()) {
+                    @Override
+                    protected void terminated() {
+                        poolTerminated.countDown();
+                    }
+                };
+
+        new ExtractPDF().setOnPageExtract(() -> {
+            if (callbackCount.incrementAndGet() == 1) {
+                workerPaused.countDown();
+                long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+                while (releaseWorker.getCount() > 0 && System.nanoTime() < deadline) {
+                    try {
+                        releaseWorker.await(100, java.util.concurrent.TimeUnit.MILLISECONDS);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        });
+
+        Thread extractThread = new Thread(() -> {
+            try {
+                // 2 submitted tasks on a 1-thread pool: task #1 runs, task #2 stays queued
+                ExtractPDF.extractImages(
+                        context, pdfUri, 1, 3, "JPEG", "Medium",
+                        2, 0.5f, 50L, singleThreadPool);
+            } catch (Throwable t) {
+                thrown[0] = t;
+                interruptPreserved[0] = Thread.currentThread().isInterrupted();
+            }
+        }, "test-extract-queued");
+
+        try {
+            extractThread.start();
+            assertTrue("Active worker must reach page callback",
+                    workerPaused.await(10, java.util.concurrent.TimeUnit.SECONDS));
+
+            extractThread.interrupt();
+            extractThread.join(3000);
+            assertFalse("Caller must return after bounded 50ms timeout", extractThread.isAlive());
+            assertTrue("Cancelled extract must throw IOException", thrown[0] instanceof IOException);
+            assertTrue("Caller interrupt status must be preserved", interruptPreserved[0]);
+            assertTrue("Published file must remain until active worker finishes",
+                    snapshotCacheNames("").size() > cacheBefore.size());
+
+            releaseWorker.countDown();
+            assertTrue("Single-thread pool must terminate after active worker exits",
+                    poolTerminated.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals("No success callback may fire after cancellation", 1, callbackCount.get());
+            assertEquals("Active worker must clean published files even though queued task never ran",
+                    cacheBefore, snapshotCacheNames(""));
+        } finally {
+            releaseWorker.countDown();
+            singleThreadPool.shutdownNow();
+            new ExtractPDF().setOnPageExtract(null);
+        }
+    }
+
+    @Test
+    public void imageConversion_queuedTaskRemovedByShutdownNow_activeWorkerCleansExternalDirOutputs()
+            throws Exception {
+        File img1 = File.createTempFile("b2h4b2_q1_", ".png", context.getCacheDir());
+        File img2 = File.createTempFile("b2h4b2_q2_", ".png", context.getCacheDir());
+        File img3 = File.createTempFile("b2h4b2_q3_", ".png", context.getCacheDir());
+        tempFiles.add(img1);
+        tempFiles.add(img2);
+        tempFiles.add(img3);
+        for (File f : Arrays.asList(img1, img2, img3)) {
+            Bitmap b = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888);
+            b.eraseColor(Color.MAGENTA);
+            try (FileOutputStream fos = new FileOutputStream(f)) {
+                b.compress(Bitmap.CompressFormat.PNG, 100, fos);
+            } finally {
+                b.recycle();
+            }
+        }
+        ArrayList<Uri> inputs = new ArrayList<>(Arrays.asList(
+                FileProvider.getUriForFile(context, context.getPackageName() + ".provider", img1),
+                FileProvider.getUriForFile(context, context.getPackageName() + ".provider", img2),
+                FileProvider.getUriForFile(context, context.getPackageName() + ".provider", img3)
+        ));
+
+        File extDir = context.getExternalFilesDir(null);
+        assertNotNull("External files dir must be available", extDir);
+        File outDir = new File(extDir, "ConvertedImages");
+        Set<String> outBefore = new HashSet<>();
+        if (outDir.exists() && outDir.listFiles() != null) {
+            for (File f : outDir.listFiles()) outBefore.add(f.getName());
+        }
+
+        java.util.concurrent.CountDownLatch workerPaused = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch releaseWorker = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch poolTerminated = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger callbackCount = new java.util.concurrent.atomic.AtomicInteger(0);
+        Throwable[] thrown = new Throwable[1];
+        boolean[] interruptPreserved = new boolean[1];
+
+        java.util.concurrent.ExecutorService singleThreadPool =
+                new java.util.concurrent.ThreadPoolExecutor(
+                        1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
+                        new java.util.concurrent.LinkedBlockingQueue<>()) {
+                    @Override
+                    protected void terminated() {
+                        poolTerminated.countDown();
+                    }
+                };
+
+        new ImageConversion().setOnImageConverted(() -> {
+            if (callbackCount.incrementAndGet() == 1) {
+                workerPaused.countDown();
+                long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+                while (releaseWorker.getCount() > 0 && System.nanoTime() < deadline) {
+                    try {
+                        releaseWorker.await(100, java.util.concurrent.TimeUnit.MILLISECONDS);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        });
+
+        Thread convertThread = new Thread(() -> {
+            try {
+                // 2 submitted tasks on a 1-thread pool: task #1 runs, task #2 stays queued
+                ImageConversion.imageConversion(
+                        context, inputs, "jpeg", 80, 2, 50L, singleThreadPool);
+            } catch (Throwable t) {
+                thrown[0] = t;
+                interruptPreserved[0] = Thread.currentThread().isInterrupted();
+            }
+        }, "test-imgconv-queued");
+
+        try {
+            convertThread.start();
+            assertTrue("Active worker must reach image callback",
+                    workerPaused.await(10, java.util.concurrent.TimeUnit.SECONDS));
+
+            convertThread.interrupt();
+            convertThread.join(3000);
+            assertFalse("Caller must return after bounded 50ms timeout", convertThread.isAlive());
+            assertTrue("Cancelled conversion must throw IOException", thrown[0] instanceof IOException);
+            assertTrue("Caller interrupt status must be preserved", interruptPreserved[0]);
+
+            Set<String> outDuring = new HashSet<>();
+            if (outDir.exists() && outDir.listFiles() != null) {
+                for (File f : outDir.listFiles()) outDuring.add(f.getName());
+            }
+            assertTrue("Published ConvertedImages file must remain until active worker finishes",
+                    outDuring.size() > outBefore.size());
+
+            releaseWorker.countDown();
+            assertTrue("Single-thread pool must terminate after active worker exits",
+                    poolTerminated.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals("No success callback may fire after cancellation", 1, callbackCount.get());
+
+            Set<String> outAfter = new HashSet<>();
+            if (outDir.exists() && outDir.listFiles() != null) {
+                for (File f : outDir.listFiles()) outAfter.add(f.getName());
+            }
+            assertEquals("Active worker must clean ConvertedImages files even though queued task never ran",
+                    outBefore, outAfter);
+        } finally {
+            releaseWorker.countDown();
+            singleThreadPool.shutdownNow();
+            ImageConversion.clearListener();
+        }
+    }
 }

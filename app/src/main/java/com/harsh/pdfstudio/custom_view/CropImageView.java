@@ -64,6 +64,19 @@ public class CropImageView extends View {
 
     }
 
+    /**
+     * Clears listener and borrowed {@link #bitmap} reference without recycling it.
+     * Idempotent.
+     */
+    public void releaseResources() {
+        this.listener = null;
+        this.bitmap = null;
+        cropRect.setEmpty();
+        bitmapRect.setEmpty();
+        initialCropRect.setEmpty();
+        invalidate();
+    }
+
 
 
     public CropImageView(Context context) {

@@ -82,6 +82,11 @@ public class SaturationGLView extends GLSurfaceView {
 
     }
 
+    /** Clears the external color listener reference. Idempotent. */
+    public void releaseResources() {
+        this.listener = null;
+    }
+
     public SaturationGLView(Context context) {
         super(context);
         init();

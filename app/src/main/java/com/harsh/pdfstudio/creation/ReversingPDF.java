@@ -25,9 +25,21 @@ public class ReversingPDF {
 
     private static final String TAG = "ReversingPDF";
 
+    public interface ProgressCallback {
+        void onPageProcessed(int pagesDone, int totalPages);
+    }
+
     public static Uri reversePDF(
             Context context,
             Uri uri
+    ) {
+        return reversePDF(context, uri, null);
+    }
+
+    public static Uri reversePDF(
+            Context context,
+            Uri uri,
+            ProgressCallback progressCallback
     ) {
 
         File inputFile = null;
@@ -61,6 +73,11 @@ public class ReversingPDF {
                 int totalPages =
                         sourceDocument.getNumberOfPages();
 
+                if (progressCallback != null) {
+                    progressCallback.onPageProcessed(0, totalPages);
+                }
+
+                int pagesDone = 0;
                 for (
                         int i = totalPages - 1;
                         i >= 0;
@@ -78,6 +95,11 @@ public class ReversingPDF {
                     importedPage.setRotation(
                             sourcePage.getRotation()
                     );
+
+                    pagesDone++;
+                    if (progressCallback != null) {
+                        progressCallback.onPageProcessed(pagesDone, totalPages);
+                    }
                 }
 
 

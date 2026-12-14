@@ -615,6 +615,24 @@ public class EraserView extends View {
         return workingBitmap;
     }
 
+    /**
+     * Recycles the exclusively-owned {@link #workingBitmap} (only when distinct from borrowed
+     * {@link #pageBitmap}) and clears borrowed references without recycling {@link #pageBitmap}.
+     * Safe to invoke multiple times.
+     */
+    public void releaseResources() {
+        if (workingBitmap != null && workingBitmap != pageBitmap && !workingBitmap.isRecycled()) {
+            workingBitmap.recycle();
+        }
+        workingBitmap = null;
+        eraseCanvas = null;
+        pageBitmap = null;
+        strokeHistory.clear();
+        redoHistory.clear();
+        activeStroke = null;
+        invalidate();
+    }
+
     public boolean hasEdits() {
         return !strokeHistory.isEmpty();
     }

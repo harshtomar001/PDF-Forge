@@ -49,10 +49,23 @@ public class MergePdfRenderer {
 
     private static final String TAG = "MergePdfRenderer";
 
+    public interface ProgressCallback {
+        void onPageProcessed(int pagesDone, int totalPages);
+    }
+
     public MergeResult render(
             Context context,
             List<MergePdfItem> items,
             MergePdfOptions options
+    ) throws Exception {
+        return render(context, items, options, null);
+    }
+
+    public MergeResult render(
+            Context context,
+            List<MergePdfItem> items,
+            MergePdfOptions options,
+            ProgressCallback progressCallback
     ) throws Exception {
 
         if (items == null || items.isEmpty()) {
@@ -139,6 +152,17 @@ public class MergePdfRenderer {
 
 
 
+            int totalPages = 0;
+            if (progressCallback != null) {
+                for (MergePdfItem item : items) {
+                    totalPages += Math.max(0, Page_Count.getPdfPageCount(context, item.getUri()));
+                }
+                if (totalPages > 0) {
+                    progressCallback.onPageProcessed(0, totalPages);
+                }
+            }
+            int[] pagesDoneCounter = new int[]{0};
+
             try (
                     PDDocument outputDocument = new PDDocument(MemoryUsageSetting.setupTempFileOnly())
             ) {
@@ -149,7 +173,7 @@ public class MergePdfRenderer {
 
                     try {
 
-                        mergeDocument(outputDocument, tempFile, options, pageSizeBounds);
+                        mergeDocument(outputDocument, tempFile, options, pageSizeBounds, progressCallback, pagesDoneCounter, totalPages);
 
                     }
                     catch (InvalidPasswordException e) {
@@ -248,7 +272,10 @@ public class MergePdfRenderer {
             PDDocument outputDocument,
             File inputFile,
             MergePdfOptions options,
-            PageSizeBounds pageSizeBounds
+            PageSizeBounds pageSizeBounds,
+            ProgressCallback progressCallback,
+            int[] pagesDoneCounter,
+            int totalPages
     ) throws IOException {
 
         try (
@@ -265,6 +292,11 @@ public class MergePdfRenderer {
                         options,
                         pageSizeBounds
                 );
+                pagesDoneCounter[0]++;
+                if (progressCallback != null) {
+                    int resolvedTotal = Math.max(totalPages, pagesDoneCounter[0]);
+                    progressCallback.onPageProcessed(pagesDoneCounter[0], resolvedTotal);
+                }
             }
         }
     }

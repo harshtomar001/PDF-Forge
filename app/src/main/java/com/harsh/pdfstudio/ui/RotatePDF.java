@@ -8,6 +8,9 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 import com.harsh.pdfstudio.fragments.InputFrag_Rotate_pdf;
 import com.harsh.pdfstudio.fragments.Output_Frag_Rotate_pdf;
@@ -26,6 +29,10 @@ import java.util.concurrent.Executors;
 public class RotatePDF extends FontBaseActivity {
 
     private FrameLayout frameProgress;
+    private LinearLayout loaderLayout;
+    private ProgressBar exportProgressBar;
+    private TextView progressTitleTv;
+    private TextView progressCountTv;
 
     private final ExecutorService executor =
             Executors.newSingleThreadExecutor();
@@ -46,6 +53,10 @@ public class RotatePDF extends FontBaseActivity {
         frameProgress = findViewById(
                 R.id.frame_layout_progressBar
         );
+        loaderLayout = findViewById(R.id.loader_layout);
+        exportProgressBar = findViewById(R.id.exportProgress);
+        progressTitleTv = findViewById(R.id.extract_progress_text);
+        progressCountTv = findViewById(R.id.extract_count_text);
 
 
         if (savedInstanceState == null) {
@@ -95,7 +106,7 @@ public class RotatePDF extends FontBaseActivity {
 
             FileItem inputItem = list.get(0);
 
-            startLoading();
+            startLoading(inputItem.getPageCount());
 
             executor.execute(() -> {
 
@@ -105,7 +116,23 @@ public class RotatePDF extends FontBaseActivity {
                             RotatingPDF.rotatePDF(
                                     RotatePDF.this,
                                     inputItem.getUri(),
-                                    rotationDegrees
+                                    rotationDegrees,
+                                    (pagesDone, totalPages) -> {
+                                        int progress = (pagesDone * 100) / Math.max(1, totalPages);
+                                        handler.post(() -> {
+                                            if (isFinishing() || isDestroyed()) return;
+                                            if (exportProgressBar != null) {
+                                                exportProgressBar.setProgress(progress);
+                                            }
+                                            if (progressCountTv != null) {
+                                                progressCountTv.setText(
+                                                        pagesDone == 0
+                                                                ? String.format(getString(R.string._0_d_pages_processed), totalPages)
+                                                                : String.format(getString(R.string.d_d_pages_processed), pagesDone, totalPages)
+                                                );
+                                            }
+                                        });
+                                    }
                             );
 
 
@@ -176,7 +203,28 @@ public class RotatePDF extends FontBaseActivity {
     }
 
 
-    private void startLoading() {
+    private void startLoading(int initialTotalPages) {
+        if (loaderLayout != null) {
+            if (exportProgressBar != null) {
+                exportProgressBar.setProgress(0);
+            }
+            if (progressTitleTv != null) {
+                progressTitleTv.setText("Rotating PDF...");
+            }
+            if (progressCountTv != null) {
+                progressCountTv.setText(
+                        initialTotalPages > 0
+                                ? String.format(getString(R.string._0_d_pages_processed), initialTotalPages)
+                                : ""
+                );
+            }
+            loaderLayout.setVisibility(View.VISIBLE);
+            loaderLayout.setFocusable(true);
+            loaderLayout.setClickable(true);
+            loaderLayout.bringToFront();
+            loaderLayout.requestFocus();
+            return;
+        }
 
         frameProgress.bringToFront();
 
@@ -187,10 +235,14 @@ public class RotatePDF extends FontBaseActivity {
 
 
     private void stopLoading() {
-
-        frameProgress.setVisibility(
-                View.GONE
-        );
+        if (loaderLayout != null) {
+            loaderLayout.setVisibility(View.GONE);
+        }
+        if (frameProgress != null) {
+            frameProgress.setVisibility(
+                    View.GONE
+            );
+        }
     }
 
 

@@ -1295,6 +1295,26 @@ public class AddImageView extends View {
         return imageList;
     }
 
+    /**
+     * Releases owner-bound listeners and clears the borrowed {@link #pageBitmap} reference
+     * without recycling it. Safe to invoke multiple times.
+     */
+    public void releaseResources() {
+        selectionListener = null;
+        pageBitmap = null;
+        activeImage = null;
+        if (imageList != null) {
+            for (ImageObject obj : imageList) {
+                if (obj != null) {
+                    obj.setBitmap(null);
+                }
+            }
+            imageList.clear();
+        }
+        pageBounds.setEmpty();
+        invalidate();
+    }
+
     public interface OnImageSelectionListener {
         void onImageSelected(@Nullable ImageObject image);
     }

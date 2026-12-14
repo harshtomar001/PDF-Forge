@@ -2,9 +2,10 @@ package com.harsh.pdfstudio.fragments;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -28,6 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.harsh.pdfstudio.R;
+import com.harsh.pdfstudio.utils.SignatureSaveHandle;
 import com.harsh.pdfstudio.adapter.EditPDF_adap;
 import com.harsh.pdfstudio.custom_view.AddImageView;
 import com.harsh.pdfstudio.custom_view.SignaturePadView;
@@ -245,8 +247,8 @@ public class Batch2H4A2AsyncOverlayLifecycleInstrumentedTest {
             CountDownLatch releaseBlocker1 = new CountDownLatch(1);
             CountDownLatch blocker2Entered = new CountDownLatch(1);
             CountDownLatch releaseBlocker2 = new CountDownLatch(1);
-            final long[] req1Id = new long[1];
-            final long[] req2Id = new long[1];
+            final SignatureSaveHandle[] req1Handle = new SignatureSaveHandle[1];
+            final SignatureSaveHandle[] req2Handle = new SignatureSaveHandle[1];
             final AlertDialog[] dialog2Holder = new AlertDialog[1];
 
             try {
@@ -270,11 +272,11 @@ public class Batch2H4A2AsyncOverlayLifecycleInstrumentedTest {
                     assertNotNull(dialog1);
                     simulateStroke(dialog1.findViewById(R.id.signature_pad_view), 20f, 50f, 150f, 50f);
                     dialog1.findViewById(R.id.btn_signature_apply).performClick();
-                    req1Id[0] = getActiveSignatureRequestId(editFrag);
-                    assertTrue(req1Id[0] > 0L);
+                    req1Handle[0] = getActiveSignatureHandle(editFrag);
+                    assertNotNull(req1Handle[0]);
 
                     dialog1.findViewById(R.id.btn_signature_cancel).performClick();
-                    assertEquals(-1L, getActiveSignatureRequestId(editFrag));
+                    assertTrue(req1Handle[0].isCancelled());
                 });
 
                 // Gate between Request #1 and Request #2 so Request #1 finishes & posts before Request #2 completes
@@ -298,9 +300,9 @@ public class Batch2H4A2AsyncOverlayLifecycleInstrumentedTest {
                     dialog2Holder[0] = dialog2;
                     simulateStroke(dialog2.findViewById(R.id.signature_pad_view), 25f, 80f, 190f, 80f);
                     dialog2.findViewById(R.id.btn_signature_apply).performClick();
-                    req2Id[0] = getActiveSignatureRequestId(editFrag);
-                    assertTrue(req2Id[0] > req1Id[0]);
-                    assertNotEquals(req1Id[0], req2Id[0]);
+                    req2Handle[0] = getActiveSignatureHandle(editFrag);
+                    assertNotNull(req2Handle[0]);
+                    assertNotSame(req1Handle[0], req2Handle[0]);
                 });
 
                 // Release Blocker 1 -> Request #1 completes & posts to main looper while Request #2 is still active
@@ -308,13 +310,13 @@ public class Batch2H4A2AsyncOverlayLifecycleInstrumentedTest {
                 assertTrue("Blocker 2 did not run after Request #1", blocker2Entered.await(5, TimeUnit.SECONDS));
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-                // Verify Request #1 could NOT dismiss dialog #2, clear req2Id, or open addImageOverlay
+                // Verify Request #1 could NOT dismiss dialog #2, clear req2Handle, or open addImageOverlay
                 scenario.onActivity(activity -> {
                     Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
                     assertTrue("Superseded Request #1 must not dismiss active Request #2 dialog",
                             dialog2Holder[0].isShowing());
-                    assertEquals("Superseded Request #1 must not overwrite activeSignatureRequestId",
-                            req2Id[0], getActiveSignatureRequestId(editFrag));
+                    assertSame("Superseded Request #1 must not overwrite activeSignatureHandle",
+                            req2Handle[0], getActiveSignatureHandle(editFrag));
                     assertEquals("Superseded Request #1 must not open addImageOverlay",
                             View.GONE, editFrag.requireView().findViewById(R.id.addImageOverlay).getVisibility());
                 });
@@ -563,8 +565,8 @@ public class Batch2H4A2AsyncOverlayLifecycleInstrumentedTest {
         return (AlertDialog) getField(frag, "activeSignatureDialog");
     }
 
-    private static long getActiveSignatureRequestId(Edit_Pdf_Edit_Page frag) {
-        return (Long) getField(frag, "activeSignatureRequestId");
+    private static SignatureSaveHandle getActiveSignatureHandle(Edit_Pdf_Edit_Page frag) {
+        return (SignatureSaveHandle) getField(frag, "activeSignatureHandle");
     }
 
     private static Object getField(Object target, String name) {

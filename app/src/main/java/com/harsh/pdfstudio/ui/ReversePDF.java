@@ -5,6 +5,9 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 import com.harsh.pdfstudio.fragments.InputFrag_Rev_pdf;
 import com.harsh.pdfstudio.fragments.OutputFrag_Rev_pdf;
@@ -25,6 +28,10 @@ public class ReversePDF extends FontBaseActivity {
     private InputFrag_Rev_pdf inputFragRevPdf;
 
     private FrameLayout progressBar;
+    private LinearLayout loaderLayout;
+    private ProgressBar exportProgressBar;
+    private TextView progressTitleTv;
+    private TextView progressCountTv;
 
     private final ExecutorService executor =
             Executors.newSingleThreadExecutor();
@@ -70,6 +77,10 @@ public class ReversePDF extends FontBaseActivity {
                 findViewById(
                         R.id.frame_layout_progressBar
                 );
+        loaderLayout = findViewById(R.id.loader_layout);
+        exportProgressBar = findViewById(R.id.exportProgress);
+        progressTitleTv = findViewById(R.id.extract_progress_text);
+        progressCountTv = findViewById(R.id.extract_count_text);
     }
 
 
@@ -171,7 +182,23 @@ public class ReversePDF extends FontBaseActivity {
                 Uri outputUri =
                         ReversingPDF.reversePDF(
                                 this,
-                                inputUri
+                                inputUri,
+                                (pagesDone, totalPages) -> {
+                                    int progress = (pagesDone * 100) / Math.max(1, totalPages);
+                                    runOnUiThread(() -> {
+                                        if (isFinishing() || isDestroyed()) return;
+                                        if (exportProgressBar != null) {
+                                            exportProgressBar.setProgress(progress);
+                                        }
+                                        if (progressCountTv != null) {
+                                            progressCountTv.setText(
+                                                    pagesDone == 0
+                                                            ? String.format(getString(R.string._0_d_pages_processed), totalPages)
+                                                            : String.format(getString(R.string.d_d_pages_processed), pagesDone, totalPages)
+                                            );
+                                        }
+                                    });
+                                }
                         );
 
 
@@ -310,6 +337,23 @@ public class ReversePDF extends FontBaseActivity {
 
 
     private void showProgress() {
+        if (loaderLayout != null) {
+            if (exportProgressBar != null) {
+                exportProgressBar.setProgress(0);
+            }
+            if (progressTitleTv != null) {
+                progressTitleTv.setText("Reversing PDF...");
+            }
+            if (progressCountTv != null) {
+                progressCountTv.setText("");
+            }
+            loaderLayout.setVisibility(View.VISIBLE);
+            loaderLayout.setFocusable(true);
+            loaderLayout.setClickable(true);
+            loaderLayout.bringToFront();
+            loaderLayout.requestFocus();
+            return;
+        }
 
         progressBar.bringToFront();
 
@@ -324,10 +368,14 @@ public class ReversePDF extends FontBaseActivity {
 
 
     private void hideProgress() {
-
-        progressBar.setVisibility(
-                View.GONE
-        );
+        if (loaderLayout != null) {
+            loaderLayout.setVisibility(View.GONE);
+        }
+        if (progressBar != null) {
+            progressBar.setVisibility(
+                    View.GONE
+            );
+        }
     }
 
 

@@ -178,6 +178,21 @@ public class MergePdfInputFragment extends Fragment {
                     }
             );
 
+            viewModel.getProgressText().observe(
+                    getViewLifecycleOwner(),
+                    text -> {
+                        if (binding == null) return;
+                        if (text == null || text.isEmpty()) {
+                            binding.loaderLayout.loaderPageCount.setVisibility(View.GONE);
+                        } else {
+                            binding.loaderLayout.loaderPageCount.setText(text);
+                            if (viewModel.getState().getValue() == com.harsh.pdfstudio.ui.MergePdfActivity.MergePdfState.MERGING) {
+                                binding.loaderLayout.loaderPageCount.setVisibility(View.VISIBLE);
+                            }
+                        }
+                    }
+            );
+
 
 
         }
@@ -720,7 +735,7 @@ public class MergePdfInputFragment extends Fragment {
 
       if (binding != null){
 
-
+          binding.loaderLayout.loaderPageCount.setVisibility(View.GONE);
           binding.loaderLayout.getRoot().setVisibility(View.GONE);
 
 
@@ -737,6 +752,10 @@ public class MergePdfInputFragment extends Fragment {
 
         if (binding != null){
 
+            CharSequence countText = binding.loaderLayout.loaderPageCount.getText();
+            binding.loaderLayout.loaderPageCount.setVisibility(
+                    countText != null && countText.length() > 0 ? View.VISIBLE : View.GONE
+            );
             binding.loaderLayout.getRoot().setFocusable(true);
             binding.loaderLayout.getRoot().setClickable(true);
             binding.loaderLayout.getRoot().requestFocus();

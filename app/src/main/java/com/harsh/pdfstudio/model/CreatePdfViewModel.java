@@ -9,6 +9,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.creation.GeneratePDF;
 import com.harsh.pdfstudio.utils.File_Size;
 import com.harsh.pdfstudio.utils.Event;
@@ -30,6 +31,7 @@ public class CreatePdfViewModel extends ViewModel {
 
     private final MutableLiveData<List<Uri>> imageList = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
+    private final MutableLiveData<String> progressText = new MutableLiveData<>();
     private final MutableLiveData<Event<FileItem>> pdfResultEvent = new MutableLiveData<>();
     private final MutableLiveData<Event<String>> errorEvent = new MutableLiveData<>();
     private final MutableLiveData<FileItem> lastOutput = new MutableLiveData<>(); // persistent, for open/share/download
@@ -43,6 +45,7 @@ public class CreatePdfViewModel extends ViewModel {
 
     public LiveData<List<Uri>> getImageList() { return imageList; }
     public LiveData<Boolean> getIsLoading() { return isLoading; }
+    public LiveData<String> getProgressText() { return progressText; }
     public LiveData<Event<FileItem>> getPdfResultEvent() { return pdfResultEvent; }
     public LiveData<Event<String>> getErrorEvent() { return errorEvent; }
     public LiveData<FileItem> getLastOutput() { return lastOutput; }
@@ -110,6 +113,8 @@ public class CreatePdfViewModel extends ViewModel {
 
         String fileName = GenerateName.generateUniqueName("PDF_");
 
+        int totalPages = images.size();
+        progressText.setValue(appContext.getString(R.string._0_d_pages_processed, totalPages));
         isLoading.setValue(true);
         GeneratePDF.PageSizeOption selectedSize = pageSize.getValue();
         GeneratePDF.PageMarginOption selectedMargin = pageMargin.getValue();
@@ -122,7 +127,12 @@ public class CreatePdfViewModel extends ViewModel {
                         new ArrayList<>(images),
                         fileName,
                         selectedSize,
-                        selectedMargin
+                        selectedMargin,
+                        (pagesDone, total) -> progressText.postValue(
+                                pagesDone == 0
+                                        ? appContext.getString(R.string._0_d_pages_processed, total)
+                                        : appContext.getString(R.string.d_d_pages_processed, pagesDone, total)
+                        )
                 );
 
                 Uri pdfUri = FileProvider.getUriForFile(

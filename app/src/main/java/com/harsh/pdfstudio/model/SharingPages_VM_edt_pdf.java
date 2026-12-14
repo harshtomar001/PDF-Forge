@@ -1,9 +1,16 @@
 package com.harsh.pdfstudio.model;
 
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.harsh.pdfstudio.operations.PageOperation;
+import com.harsh.pdfstudio.utils.SignatureTempFileTracker;
+
+import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -88,5 +95,31 @@ public class SharingPages_VM_edt_pdf extends ViewModel {
         return  operations_hashmap.getValue();
     }
 
+    @Nullable
+    private volatile SignatureTempFileTracker signatureTracker;
+
+    public SignatureTempFileTracker getSignatureTracker(@NonNull Context context) {
+        SignatureTempFileTracker tracker = signatureTracker;
+        if (tracker == null) {
+            synchronized (this) {
+                tracker = signatureTracker;
+                if (tracker == null) {
+                    File sigDir = new File(context.getApplicationContext().getCacheDir(), "signatures");
+                    tracker = new SignatureTempFileTracker(sigDir);
+                    signatureTracker = tracker;
+                }
+            }
+        }
+        return tracker;
+    }
+
+    @Override
+    protected void onCleared() {
+        SignatureTempFileTracker tracker = signatureTracker;
+        if (tracker != null) {
+            tracker.onSessionCleared();
+        }
+        super.onCleared();
+    }
 
 }

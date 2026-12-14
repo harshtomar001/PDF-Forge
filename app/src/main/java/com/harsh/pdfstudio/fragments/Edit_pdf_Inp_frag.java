@@ -837,6 +837,41 @@ public class Edit_pdf_Inp_frag extends Fragment {
             modifyUiForPageSelected(false, false);
         }
         updateUndoRedoUi();
+        reconcileInputSignatureReferences();
+    }
+
+    private void reconcileInputSignatureReferences() {
+        if (sharingData_viewModel == null || getContext() == null) {
+            return;
+        }
+        java.util.Set<Long> reachablePageIds = new java.util.HashSet<>();
+        for (PageItem item : pdfPages) {
+            if (item != null) reachablePageIds.add(item.getId());
+        }
+        for (List<PageItem> snapshot : undoPagesStack) {
+            if (snapshot == null) continue;
+            for (PageItem item : snapshot) {
+                if (item != null) reachablePageIds.add(item.getId());
+            }
+        }
+        for (List<PageItem> snapshot : redoPagesStack) {
+            if (snapshot == null) continue;
+            for (PageItem item : snapshot) {
+                if (item != null) reachablePageIds.add(item.getId());
+            }
+        }
+        List<PageOperation> reachableOps = new ArrayList<>();
+        Map<Long, List<PageOperation>> opsMap = sharingData_viewModel.getModifiedPageOperationsMap();
+        if (opsMap != null) {
+            for (Map.Entry<Long, List<PageOperation>> entry : opsMap.entrySet()) {
+                if (reachablePageIds.contains(entry.getKey()) && entry.getValue() != null) {
+                    reachableOps.addAll(entry.getValue());
+                }
+            }
+        }
+        sharingData_viewModel
+                .getSignatureTracker(getContext().getApplicationContext())
+                .reconcileOperationReferences(reachableOps);
     }
 
     private void updateUndoRedoUi() {
@@ -927,6 +962,15 @@ public class Edit_pdf_Inp_frag extends Fragment {
             return;
         }
 
+        final com.harsh.pdfstudio.utils.SignatureTempFileTracker.ExportLease exportLease =
+                sharingData_viewModel != null
+                        ? sharingData_viewModel.getSignatureTracker(appContext).acquireExportLease(opsSnapshot)
+                        : null;
+        if (sharingData_viewModel != null && exportLease == null) {
+            Toast.makeText(requireContext(), "Signature file is no longer available", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         isExporting = true;
         setExportButtonsEnabled(false);
         showExportLoader(previewOnly
@@ -983,9 +1027,16 @@ public class Edit_pdf_Inp_frag extends Fragment {
                         setExportButtonsEnabled(true);
                         Toast.makeText(requireContext(), "Failed to export PDF", Toast.LENGTH_SHORT).show();
                     });
+                } finally {
+                    if (exportLease != null) {
+                        exportLease.release();
+                    }
                 }
             });
         } catch (java.util.concurrent.RejectedExecutionException e) {
+            if (exportLease != null) {
+                exportLease.release();
+            }
             isExporting = false;
             hideExportLoader();
             setExportButtonsEnabled(true);

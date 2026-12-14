@@ -17,9 +17,11 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.ui.ImageViewActivity;
 import com.harsh.pdfstudio.utils.GenerateBitmapFromPDF;
+import com.harsh.pdfstudio.utils.PdfRendererLock;
 import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 public class Split_PDF_Adap_1 extends RecyclerView.Adapter<Split_PDF_Adap_1.ViewHolder> {
 
@@ -31,6 +33,7 @@ public class Split_PDF_Adap_1 extends RecyclerView.Adapter<Split_PDF_Adap_1.View
          private final LruCache<Integer, Bitmap> bitmapCache;
          private final ExecutorService executors = Executors.newSingleThreadExecutor();
          private final Handler handler = new Handler(Looper.getMainLooper());
+         private volatile boolean isShutdown = false;
 
 
 
@@ -73,45 +76,70 @@ public class Split_PDF_Adap_1 extends RecyclerView.Adapter<Split_PDF_Adap_1.View
             int pageNumber = pages.get(position);
             int pageIndex = pageNumber - 1;
 
+            long generation = ++holder.renderGeneration;
+            cancelPendingTask(holder);
+
             Bitmap cached = bitmapCache.get(pageIndex);
 
-            if (cached != null) {
+            if (cached != null && !cached.isRecycled()) {
                 holder.pdfPage.setImageBitmap(cached);
                 holder.progressBar.setVisibility(View.GONE);
                 return;
             }
 
-            holder.pdfPage.setImageBitmap(null);
+            holder.pdfPage.setImageDrawable(null);
             holder.progressBar.setVisibility(View.VISIBLE);
             holder.progressBar.bringToFront();
 
-            executors.execute(() -> {
-
-                Bitmap imgBitmap;
+            if (!isShutdown && !executors.isShutdown()
+                    && pdfRenderer != null && !PdfRendererLock.isClosed(pdfRenderer)) {
                 try {
-                    imgBitmap = renderBitmap.renderPage(pageIndex, pdfRenderer);
-                } catch (Exception e) {
-                    imgBitmap = null;
-                }
-
-                if (imgBitmap != null) {
-                    bitmapCache.put(pageIndex, imgBitmap);
-                }
-
-                final Bitmap finalBitmap = imgBitmap;
-                handler.post(() -> {
-                    int pos = holder.getBindingAdapterPosition();
-                    if (pos == RecyclerView.NO_POSITION || pos >= pages.size()) return;
-
-                    int currentPageIndex = pages.get(pos) - 1;
-                    if (currentPageIndex == pageIndex) {
-                        if (finalBitmap != null) {
-                            holder.pdfPage.setImageBitmap(finalBitmap);
+                    holder.pendingTask = executors.submit(() -> {
+                        if (isShutdown || holder.renderGeneration != generation
+                                || PdfRendererLock.isClosed(pdfRenderer)) {
+                            return;
                         }
-                        holder.progressBar.setVisibility(View.GONE);
-                    }
-                });
-            });
+
+                        Bitmap imgBitmap;
+                        try {
+                            imgBitmap = renderBitmap.renderPage(pageIndex, pdfRenderer);
+                        } catch (Exception e) {
+                            imgBitmap = null;
+                        }
+
+                        if (isShutdown || holder.renderGeneration != generation) {
+                            return;
+                        }
+
+                        if (imgBitmap != null && !imgBitmap.isRecycled()) {
+                            bitmapCache.put(pageIndex, imgBitmap);
+                        }
+
+                        final Bitmap finalBitmap = imgBitmap;
+                        handler.post(() -> {
+                            if (isShutdown || holder.renderGeneration != generation) {
+                                return;
+                            }
+                            int pos = holder.getBindingAdapterPosition();
+                            if (pos == RecyclerView.NO_POSITION || pos >= pages.size()) return;
+
+                            int currentPageIndex = pages.get(pos) - 1;
+                            if (currentPageIndex == pageIndex) {
+                                if (finalBitmap != null && !finalBitmap.isRecycled()) {
+                                    holder.pdfPage.setImageBitmap(finalBitmap);
+                                } else {
+                                    holder.pdfPage.setImageDrawable(null);
+                                }
+                                holder.progressBar.setVisibility(View.GONE);
+                            }
+                        });
+                    });
+                } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                    holder.progressBar.setVisibility(View.GONE);
+                }
+            } else {
+                holder.progressBar.setVisibility(View.GONE);
+            }
 
 //            holder.pdfPage.setOnClickListener(v -> {
 //                Intent intent=new Intent(holder.pdfPage.getContext(), ImageViewActivity.class);
@@ -130,8 +158,30 @@ public class Split_PDF_Adap_1 extends RecyclerView.Adapter<Split_PDF_Adap_1.View
             return pages.size();
         }
 
+        @Override
+        public void onViewRecycled(@NonNull ViewHolder holder) {
+            holder.renderGeneration++;
+            cancelPendingTask(holder);
+            holder.pdfPage.setImageDrawable(null);
+            holder.progressBar.setVisibility(View.GONE);
+            super.onViewRecycled(holder);
+        }
+
+        private void cancelPendingTask(ViewHolder holder) {
+            if (holder.pendingTask != null) {
+                holder.pendingTask.cancel(true);
+                holder.pendingTask = null;
+            }
+        }
+
         public void shutdown() {
+            if (isShutdown) {
+                return;
+            }
+            isShutdown = true;
+            handler.removeCallbacksAndMessages(null);
             executors.shutdownNow();
+            bitmapCache.evictAll();
         }
 
 
@@ -142,6 +192,8 @@ public class Split_PDF_Adap_1 extends RecyclerView.Adapter<Split_PDF_Adap_1.View
             TextView  pageNo;
 
             FrameLayout progressBar;
+            long renderGeneration = 0L;
+            Future<?> pendingTask;
 
         public ViewHolder( @NonNull View v) {
 

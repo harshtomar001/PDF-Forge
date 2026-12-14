@@ -7,6 +7,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.renderer.MergePdfRenderer;
 import com.harsh.pdfstudio.ui.MergePdfActivity;
 import com.harsh.pdfstudio.ui.MergePdfActivity.MergePdfState;
@@ -26,6 +27,7 @@ public class MergePdfViewModel extends ViewModel {
     private final MutableLiveData<List<MergePdfItem>> pdfs = new MutableLiveData<>(new ArrayList<>());
 
     private final MutableLiveData<MergePdfState> state = new MutableLiveData<>(MergePdfState.IDLE);
+    private final MutableLiveData<String> progressText = new MutableLiveData<>();
 
     private final MutableLiveData<PageSizeMode> pageSizeMode = new MutableLiveData<>(PageSizeMode.ORIGINAL);
 
@@ -77,6 +79,10 @@ public class MergePdfViewModel extends ViewModel {
 
     public LiveData<MergePdfState> getState() {
         return state;
+    }
+
+    public LiveData<String> getProgressText() {
+        return progressText;
     }
 
 
@@ -210,6 +216,8 @@ public class MergePdfViewModel extends ViewModel {
             return;
         }
 
+        progressText.setValue(null);
+
         state.setValue(
                 MergePdfState.MERGING
         );
@@ -221,7 +229,12 @@ public class MergePdfViewModel extends ViewModel {
                 MergeResult output = mergePdfUseCase.execute(
                                 context,
                                 new ArrayList<>(current),
-                                options
+                                options,
+                                (pagesDone, totalPages) -> progressText.postValue(
+                                        pagesDone == 0
+                                                ? context.getString(R.string._0_d_pages_processed, totalPages)
+                                                : context.getString(R.string.d_d_pages_processed, pagesDone, totalPages)
+                                )
                 );
 
 

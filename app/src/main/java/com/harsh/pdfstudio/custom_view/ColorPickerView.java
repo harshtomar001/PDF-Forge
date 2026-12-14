@@ -548,6 +548,18 @@ public class ColorPickerView extends FrameLayout {
         return  selectedColor;
     }
 
+    /**
+     * Releases listener references held by this color picker and its child sliders.
+     * Safe to invoke multiple times.
+     */
+    public void releaseResources() {
+        this.listener = null;
+        if (binding != null) {
+            binding.hueSlider.releaseResources();
+            binding.saturationSlider.releaseResources();
+        }
+    }
+
     private abstract static class SimpleTextWatcher implements TextWatcher {
 
         @Override

@@ -180,19 +180,32 @@ public class CreatePDF_Inp_Frag extends Fragment {
                 binding.loaderLayout.setVisibility(View.VISIBLE);
                 binding.loaderLayout.setFocusable(true);
                 binding.loaderLayout.setClickable(true);
+                binding.loaderPageCount.setVisibility(View.VISIBLE);
 
             }
             else {
 
                 loaderController.hideLoader();
 
-
+                binding.loaderPageCount.setVisibility(View.GONE);
                 binding.loaderLayout.setVisibility(View.GONE);
                 binding.loaderLayout.setFocusable(false);
                 binding.loaderLayout.setClickable(false);
 
             }
 
+        });
+
+        viewModel.getProgressText().observe(getViewLifecycleOwner(), text -> {
+            if (binding == null) return;
+            if (text == null || text.isEmpty()) {
+                binding.loaderPageCount.setVisibility(View.GONE);
+            } else {
+                binding.loaderPageCount.setText(text);
+                if (Boolean.TRUE.equals(viewModel.getIsLoading().getValue())) {
+                    binding.loaderPageCount.setVisibility(View.VISIBLE);
+                }
+            }
         });
 
     }

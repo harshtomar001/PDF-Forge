@@ -54,6 +54,7 @@ public class AddTextView extends View {
     }
 
     private addTextObjectListener listener;
+    private ValueAnimator activeShakeAnimator;
 
     private final  int ORIGINAL_TEXT_SIZE = Dp_to_Px.dpToPx(24);
 
@@ -1647,10 +1648,15 @@ public class AddTextView extends View {
         final float originalLeft = bounds.left;
         final float originalRight = bounds.right;
 
+        if (activeShakeAnimator != null) {
+            activeShakeAnimator.cancel();
+            activeShakeAnimator = null;
+        }
         ValueAnimator animator =
                 ValueAnimator.ofFloat(
                         0f, 2f, -2f, 2f, -2f, 0f
                 );
+        activeShakeAnimator = animator;
 
         animator.setDuration(180);
 
@@ -1672,6 +1678,9 @@ public class AddTextView extends View {
             public void onAnimationEnd(Animator animation) {
                 bounds.left = originalLeft;
                 bounds.right = originalRight;
+                if (activeShakeAnimator == animation) {
+                    activeShakeAnimator = null;
+                }
                 invalidate();
             }
         });
@@ -1867,6 +1876,35 @@ public class AddTextView extends View {
         Log.d("scale",  scale+"");
 
         return Math.max(0.45f, Math.min(1.0f, scale));
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        cancelActiveAnimator();
+        super.onDetachedFromWindow();
+    }
+
+    private void cancelActiveAnimator() {
+        ValueAnimator anim = activeShakeAnimator;
+        if (anim != null) {
+            activeShakeAnimator = null;
+            anim.cancel();
+            anim.removeAllUpdateListeners();
+            anim.removeAllListeners();
+        }
+    }
+
+    /**
+     * Cancels active animations, clears Fragment-capturing listeners, and drops the borrowed
+     * {@link #pageBitmap} reference without recycling it. Safe to call multiple times.
+     */
+    public void releaseResources() {
+        cancelActiveAnimator();
+        listener = null;
+        pageBitmap = null;
+        selectedTextObject = null;
+        textObjects.clear();
+        invalidate();
     }
 
 }

@@ -69,6 +69,11 @@ public class HueSliderView extends View {
         this.listener = listener;
     }
 
+    /** Clears the external hue listener reference. Idempotent. */
+    public void releaseResources() {
+        this.listener = null;
+    }
+
     public HueSliderView(Context context) {
         super(context);
         init();

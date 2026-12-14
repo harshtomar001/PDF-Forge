@@ -107,8 +107,12 @@ public class GeneratePDF {
         return new PageLayout(rectW, rectH, drawX, drawY, drawW, drawH);
     }
 
+    public interface ProgressCallback {
+        void onPageProcessed(int pagesDone, int totalPages);
+    }
+
     public static File createPdf(Context context, ArrayList<Uri> imageUris, String fileName) throws IOException {
-        return createPdf(context, imageUris, fileName, PageSizeOption.ORIGINAL, PageMarginOption.NONE);
+        return createPdf(context, imageUris, fileName, PageSizeOption.ORIGINAL, PageMarginOption.NONE, null);
     }
 
     public static File createPdf(
@@ -118,10 +122,25 @@ public class GeneratePDF {
             PageSizeOption pageSize,
             PageMarginOption pageMargin
     ) throws IOException {
+        return createPdf(context, imageUris, fileName, pageSize, pageMargin, null);
+    }
+
+    public static File createPdf(
+            Context context,
+            ArrayList<Uri> imageUris,
+            String fileName,
+            PageSizeOption pageSize,
+            PageMarginOption pageMargin,
+            ProgressCallback progressCallback
+    ) throws IOException {
 
         File pdfFile = new File(context.getCacheDir(), fileName);
 
         int pagesAdded = 0;
+        int totalImages = imageUris != null ? imageUris.size() : 0;
+        if (progressCallback != null) {
+            progressCallback.onPageProcessed(0, totalImages);
+        }
 
         try (PDDocument document = new PDDocument(MemoryUsageSetting.setupTempFileOnly())) {
 
@@ -154,6 +173,9 @@ public class GeneratePDF {
                             content.drawImage(image, layout.drawX, layout.drawY, layout.drawWidth, layout.drawHeight);
                         }
                         pagesAdded++;
+                        if (progressCallback != null) {
+                            progressCallback.onPageProcessed(pagesAdded, totalImages);
+                        }
                     } finally {
                         if (bitmap != null && !bitmap.isRecycled()) {
                             bitmap.recycle();
