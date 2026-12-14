@@ -91,7 +91,7 @@
         android:layout_gravity="center"
         android:layout_marginEnd="@dimen/margin_5dp"
         android:textColor="@color/edit_pdf_preview_btn_text"
-        android:fontFamily="@font/iosevka_charonmono_mediumitalic"
+        android:fontFamily="@font/inter_medium"
         android:text="Preview"
         android:background="@drawable/rounder_blue_outline"
         />

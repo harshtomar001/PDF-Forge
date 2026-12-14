@@ -90,6 +90,35 @@ public class GeneratePdfLayoutTest {
         assertArrayEquals(new float[]{270f, 1f}, GeneratePDF.exifTransformParams(ExifInterface.ORIENTATION_ROTATE_270), EPS);
     }
 
+    @Test
+    public void fitSmallestModes_preserveAspectRatioWithoutDistortion() {
+        // FIT_SMALLEST_WIDTH: 1200x1800 image fitted to smallestWidth=800 -> 800x1200
+        GeneratePDF.PageLayout fitW = GeneratePDF.computePageLayout(
+                1200f, 1800f, GeneratePDF.PageSizeOption.FIT_SMALLEST_WIDTH,
+                GeneratePDF.PageMarginOption.NONE, 800f, 1000f);
+        assertEquals(800f, fitW.pageWidth, EPS);
+        assertEquals(1200f, fitW.pageHeight, EPS);
+        assertEquals(1200f / 1800f, fitW.drawWidth / fitW.drawHeight, 0.001f);
+
+        // FIT_SMALLEST_HEIGHT: 1200x1800 image fitted to smallestHeight=900 -> 600x900
+        GeneratePDF.PageLayout fitH = GeneratePDF.computePageLayout(
+                1200f, 1800f, GeneratePDF.PageSizeOption.FIT_SMALLEST_HEIGHT,
+                GeneratePDF.PageMarginOption.NONE, 800f, 900f);
+        assertEquals(600f, fitH.pageWidth, EPS);
+        assertEquals(900f, fitH.pageHeight, EPS);
+        assertEquals(1200f / 1800f, fitH.drawWidth / fitH.drawHeight, 0.001f);
+
+        // FIT_BOTH: 1200x1800 image fitted inside common 800x1000 -> ~666.67x1000 centered
+        GeneratePDF.PageLayout fitBoth = GeneratePDF.computePageLayout(
+                1200f, 1800f, GeneratePDF.PageSizeOption.FIT_BOTH,
+                GeneratePDF.PageMarginOption.SMALL, 800f, 1000f);
+        float m = GeneratePDF.PageMarginOption.SMALL.points;
+        assertEquals(800f + 2f * m, fitBoth.pageWidth, EPS);
+        assertEquals(1000f + 2f * m, fitBoth.pageHeight, EPS);
+        assertFitsCenteredWithMargin(fitBoth, m);
+        assertEquals(1200f / 1800f, fitBoth.drawWidth / fitBoth.drawHeight, 0.001f);
+    }
+
     private void assertFitsCenteredWithMargin(GeneratePDF.PageLayout layout, float margin) {
         assertTrue(layout.drawX >= margin - EPS);
         assertTrue(layout.drawY >= margin - EPS);

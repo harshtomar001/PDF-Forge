@@ -121,6 +121,15 @@ public class AddTextView extends View {
 
     private static FontManager fontManager;
 
+    private final FontManager.FontUpdatedCallback fontUpdatedCallback = (family, weight) -> {
+        for (AddTextObject obj : textObjects) {
+            if (family.equals(obj.getFontFamily())) {
+                updateTextObject(obj);
+            }
+        }
+        invalidate();
+    };
+
 
     public AddTextView(Context context) {
         super(context);
@@ -169,6 +178,12 @@ public class AddTextView extends View {
 
         initGestureDetector(getContext());
 
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        FontManager.registerFontUpdatedCallback(fontUpdatedCallback);
     }
 
     public void setPageBitmap(Bitmap pageBitmap) {
@@ -1880,6 +1895,7 @@ public class AddTextView extends View {
 
     @Override
     protected void onDetachedFromWindow() {
+        FontManager.unregisterFontUpdatedCallback(fontUpdatedCallback);
         cancelActiveAnimator();
         super.onDetachedFromWindow();
     }

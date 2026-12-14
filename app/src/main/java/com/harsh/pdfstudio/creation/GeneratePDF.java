@@ -36,7 +36,25 @@ public class GeneratePDF {
     public enum PageSizeOption {
         ORIGINAL,
         A4,
-        LETTER
+        LETTER,
+        FIT_SMALLEST_WIDTH,
+        FIT_SMALLEST_HEIGHT,
+        FIT_BOTH
+    }
+
+    public enum QualityOption {
+        HIGH(3000, 0.95f),
+        BALANCED(2000, 0.85f),
+        COMPACT(1200, 0.70f),
+        ORIGINAL(4096, 1.0f);
+
+        public final int maxDimension;
+        public final float jpegQuality;
+
+        QualityOption(int maxDimension, float jpegQuality) {
+            this.maxDimension = maxDimension;
+            this.jpegQuality = jpegQuality;
+        }
     }
 
     public enum PageMarginOption {
@@ -75,10 +93,23 @@ public class GeneratePDF {
             PageSizeOption pageSize,
             PageMarginOption pageMargin
     ) {
+        return computePageLayout(imgW, imgH, pageSize, pageMargin, imgW, imgH);
+    }
+
+    public static PageLayout computePageLayout(
+            float imgW,
+            float imgH,
+            PageSizeOption pageSize,
+            PageMarginOption pageMargin,
+            float targetSmallestWidth,
+            float targetSmallestHeight
+    ) {
         PageSizeOption resolvedSize = pageSize != null ? pageSize : PageSizeOption.ORIGINAL;
         PageMarginOption resolvedMargin = pageMargin != null ? pageMargin : PageMarginOption.NONE;
         float safeW = Math.max(1f, imgW);
         float safeH = Math.max(1f, imgH);
+        float margin = resolvedMargin.points;
+        float m2 = margin * 2f;
 
         float rectW;
         float rectH;
@@ -90,15 +121,26 @@ public class GeneratePDF {
             boolean landscape = safeW > safeH;
             rectW = landscape ? PDRectangle.LETTER.getHeight() : PDRectangle.LETTER.getWidth();
             rectH = landscape ? PDRectangle.LETTER.getWidth() : PDRectangle.LETTER.getHeight();
+        } else if (resolvedSize == PageSizeOption.FIT_SMALLEST_WIDTH) {
+            float commonContentW = Math.max(1f, targetSmallestWidth);
+            float scale = commonContentW / safeW;
+            rectW = commonContentW + m2;
+            rectH = (safeH * scale) + m2;
+        } else if (resolvedSize == PageSizeOption.FIT_SMALLEST_HEIGHT) {
+            float commonContentH = Math.max(1f, targetSmallestHeight);
+            float scale = commonContentH / safeH;
+            rectW = (safeW * scale) + m2;
+            rectH = commonContentH + m2;
+        } else if (resolvedSize == PageSizeOption.FIT_BOTH) {
+            rectW = Math.max(1f, targetSmallestWidth) + m2;
+            rectH = Math.max(1f, targetSmallestHeight) + m2;
         } else {
-            float m2 = resolvedMargin.points * 2f;
             rectW = safeW + m2;
             rectH = safeH + m2;
         }
 
-        float margin = resolvedMargin.points;
-        float availW = Math.max(1f, rectW - (margin * 2f));
-        float availH = Math.max(1f, rectH - (margin * 2f));
+        float availW = Math.max(1f, rectW - m2);
+        float availH = Math.max(1f, rectH - m2);
         float scale = Math.min(availW / safeW, availH / safeH);
         float drawW = safeW * scale;
         float drawH = safeH * scale;
@@ -133,14 +175,44 @@ public class GeneratePDF {
             PageMarginOption pageMargin,
             ProgressCallback progressCallback
     ) throws IOException {
+        return createPdf(context, imageUris, fileName, pageSize, pageMargin, QualityOption.BALANCED, progressCallback);
+    }
+
+    public static File createPdf(
+            Context context,
+            ArrayList<Uri> imageUris,
+            String fileName,
+            PageSizeOption pageSize,
+            PageMarginOption pageMargin,
+            QualityOption qualityOption,
+            ProgressCallback progressCallback
+    ) throws IOException {
 
         File pdfFile = new File(context.getCacheDir(), fileName);
+        QualityOption resolvedQuality = qualityOption != null ? qualityOption : QualityOption.BALANCED;
 
         int pagesAdded = 0;
         int totalImages = imageUris != null ? imageUris.size() : 0;
         if (progressCallback != null) {
             progressCallback.onPageProcessed(0, totalImages);
         }
+
+        float smallestW = Float.MAX_VALUE;
+        float smallestH = Float.MAX_VALUE;
+        if ((pageSize == PageSizeOption.FIT_SMALLEST_WIDTH
+                || pageSize == PageSizeOption.FIT_SMALLEST_HEIGHT
+                || pageSize == PageSizeOption.FIT_BOTH) && imageUris != null) {
+            for (Uri uri : imageUris) {
+                if (uri == null) continue;
+                int[] dims = probeImageDimensions(context, uri, resolvedQuality.maxDimension);
+                if (dims != null) {
+                    smallestW = Math.min(smallestW, dims[0]);
+                    smallestH = Math.min(smallestH, dims[1]);
+                }
+            }
+        }
+        if (smallestW == Float.MAX_VALUE) smallestW = 595f;
+        if (smallestH == Float.MAX_VALUE) smallestH = 842f;
 
         try (PDDocument document = new PDDocument(MemoryUsageSetting.setupTempFileOnly())) {
 
@@ -150,7 +222,7 @@ public class GeneratePDF {
                         throw new java.io.InterruptedIOException("PDF generation cancelled");
                     }
                     if (uri == null) continue;
-                    Bitmap bitmap = decodeBitmap(context, uri, MAX_IMAGE_DIMENSION);
+                    Bitmap bitmap = decodeBitmap(context, uri, resolvedQuality.maxDimension);
 
                     if (bitmap == null) {
                         continue; // bad/unreadable image — skip, don't abort the whole batch
@@ -162,12 +234,20 @@ public class GeneratePDF {
                             continue;
                         }
 
-                        PageLayout layout = computePageLayout(bitmap.getWidth(), bitmap.getHeight(), pageSize, pageMargin);
+                        PageLayout layout = computePageLayout(
+                                bitmap.getWidth(),
+                                bitmap.getHeight(),
+                                pageSize,
+                                pageMargin,
+                                smallestW,
+                                smallestH
+                        );
                         PDPage page = new PDPage(new PDRectangle(layout.pageWidth, layout.pageHeight));
                         document.addPage(page);
 
-                        // JPEG instead of lossless PNG: much smaller output, cheaper to encode
-                        PDImageXObject image = JPEGFactory.createFromImage(document, bitmap, JPEG_QUALITY);
+                        PDImageXObject image = (resolvedQuality == QualityOption.ORIGINAL)
+                                ? LosslessFactory.createFromImage(document, bitmap)
+                                : JPEGFactory.createFromImage(document, bitmap, resolvedQuality.jpegQuality);
 
                         try (PDPageContentStream content = new PDPageContentStream(document, page)) {
                             content.drawImage(image, layout.drawX, layout.drawY, layout.drawWidth, layout.drawHeight);
@@ -200,6 +280,27 @@ public class GeneratePDF {
         }
 
         return pdfFile;
+    }
+
+    private static int[] probeImageDimensions(Context context, Uri uri, int maxDimension) {
+        try (InputStream is = context.getContentResolver().openInputStream(uri)) {
+            if (is == null) return null;
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeStream(is, null, opts);
+            if (opts.outWidth <= 0 || opts.outHeight <= 0) return null;
+            int w = opts.outWidth;
+            int h = opts.outHeight;
+            int maxSide = Math.max(w, h);
+            if (maxSide > maxDimension && maxDimension > 0) {
+                float ratio = (float) maxDimension / maxSide;
+                w = Math.max(1, Math.round(w * ratio));
+                h = Math.max(1, Math.round(h * ratio));
+            }
+            return new int[]{w, h};
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
     }
 
     private static Bitmap ensureOpaqueSoftwareBitmap(Bitmap source) {

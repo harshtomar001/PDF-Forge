@@ -34,13 +34,15 @@ public class Spliting_PDF {
             throw new IllegalArgumentException("Context and PDF Uri must not be null");
         }
 
+        File inputFile = null;
         File outputFile = null;
         boolean success = false;
-        try (InputStream stream = context.getContentResolver().openInputStream(pdfUri)) {
-            if (stream == null) {
-                throw new IOException("Unable to open PDF input stream");
+        try {
+            inputFile = com.harsh.pdfstudio.utils.FileCacheUtils.copyUriToCache(context, pdfUri);
+            if (inputFile == null) {
+                throw new IOException("Unable to open PDF input file");
             }
-            try (PDDocument sourceDocument = PDDocument.load(stream, MemoryUsageSetting.setupTempFileOnly());
+            try (PDDocument sourceDocument = PDDocument.load(inputFile, MemoryUsageSetting.setupTempFileOnly());
                  PDDocument outputDocument = new PDDocument(MemoryUsageSetting.setupTempFileOnly())) {
 
                 for (int i = fromPage - 1; i < toPage; i++) {
@@ -64,6 +66,10 @@ public class Spliting_PDF {
         } catch (IOException e) {
             throw new RuntimeException(e);
         } finally {
+            if (inputFile != null && inputFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                inputFile.delete();
+            }
             if (!success && outputFile != null && outputFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 outputFile.delete();
@@ -79,13 +85,15 @@ public class Spliting_PDF {
 
         ArrayList<FileItem> list = new ArrayList<>();
         List<File> createdFiles = new ArrayList<>();
+        File inputFile = null;
         boolean success = false;
 
-        try (InputStream stream = context.getContentResolver().openInputStream(pdfUri)) {
-            if (stream == null) {
-                throw new IOException("Unable to open PDF input stream");
+        try {
+            inputFile = com.harsh.pdfstudio.utils.FileCacheUtils.copyUriToCache(context, pdfUri);
+            if (inputFile == null) {
+                throw new IOException("Unable to open PDF input file");
             }
-            try (PDDocument sourcePDF = PDDocument.load(stream, MemoryUsageSetting.setupTempFileOnly())) {
+            try (PDDocument sourcePDF = PDDocument.load(inputFile, MemoryUsageSetting.setupTempFileOnly())) {
                 int totalPages = sourcePDF.getNumberOfPages();
 
                 for (int i = 0; i < totalPages; i++) {
@@ -130,6 +138,10 @@ public class Spliting_PDF {
         } catch (IOException e) {
             throw new RuntimeException(e);
         } finally {
+            if (inputFile != null && inputFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                inputFile.delete();
+            }
             if (!success) {
                 for (File f : createdFiles) {
                     if (f != null && f.exists()) {

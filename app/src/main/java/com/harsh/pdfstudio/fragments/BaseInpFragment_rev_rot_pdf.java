@@ -25,6 +25,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.RotatedAdapter;
+import com.harsh.pdfstudio.controllers.PdfLoaderController;
 import com.harsh.pdfstudio.model.FileItem;
 import com.harsh.pdfstudio.ui.PdfViewerActivity;
 import com.harsh.pdfstudio.utils.Byte_MB;
@@ -54,6 +55,7 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
     protected RecyclerView recyclerView;
     protected RotatedAdapter adapter;
     protected FrameLayout progressBar;
+    protected PdfLoaderController previewLoaderController;
     protected ExecutorService executor= Executors.newSingleThreadExecutor();
     protected  Handler handler=new Handler(Looper.getMainLooper());
     protected  MaterialButton _0_degree;
@@ -102,6 +104,10 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
         btn_layout=view.findViewById(R.id.layout);
         recyclerView=view.findViewById(R.id.rotate_pdf_recyclerView);
         progressBar=view.findViewById(R.id.progress_indicator_rotate_pdf);
+        ImageView previewLoaderRing = view.findViewById(R.id.preview_loader_ring);
+        if (previewLoaderRing != null) {
+            previewLoaderController = new PdfLoaderController(previewLoaderRing);
+        }
         _0_degree=view.findViewById(R.id.btn_0_degree);
         _90_degree=view.findViewById(R.id.btn_90_degree);
         btnRotateAngle=view.findViewById(R.id.btn_rotate_angle);
@@ -296,11 +302,29 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
     }
 
 
+    protected void showPreviewLoader() {
+        if (progressBar != null) {
+            progressBar.bringToFront();
+            progressBar.setVisibility(View.VISIBLE);
+            progressBar.setElevation(100f);
+        }
+        if (previewLoaderController != null) {
+            previewLoaderController.showLoader();
+        }
+    }
+
+    protected void hidePreviewLoader() {
+        if (previewLoaderController != null) {
+            previewLoaderController.hideLoader();
+        }
+        if (progressBar != null) {
+            progressBar.setVisibility(View.GONE);
+        }
+    }
+
     protected void loadData(ArrayList<Integer> indexes_images){
 
-        progressBar.bringToFront();
-        progressBar.setVisibility(View.VISIBLE);
-        progressBar.setElevation(100f);
+        showPreviewLoader();
 
         executor.execute(() -> {
 
@@ -319,7 +343,7 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
             handler.post(() -> {
                 if (!isAdded()) return;
 
-                progressBar.setVisibility(View.GONE);
+                hidePreviewLoader();
 
                 adapter = new RotatedAdapter(prev_imagesUri);
 

@@ -35,7 +35,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -66,15 +68,12 @@ dependencies {
     implementation(libs.navigation.ui)
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation(libs.recyclerview)
-    implementation(libs.screenshot.test.gradle.plugin)
     implementation("com.github.DImuthuUpe:AndroidPdfViewer:3.1.0-beta.1")
-    implementation("androidx.legacy:legacy-support-v4:1.0.0")
     implementation(libs.cardview)
     implementation(libs.collection.jvm)
     annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
     implementation("com.github.chrisbanes:PhotoView:2.3.0")
     implementation("androidx.viewpager2:viewpager2:1.0.0")
-    implementation("com.google.android.material:material:1.11.0")
     implementation(platform("com.google.firebase:firebase-bom:34.12.0"))
     implementation("com.google.firebase:firebase-database")
     implementation("com.google.firebase:firebase-analytics")
@@ -97,8 +96,4 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
-    testImplementation(libs.junit)
-    androidTestImplementation(libs.ext.junit)
-    androidTestImplementation(libs.espresso.core)
-
 }

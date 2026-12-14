@@ -117,21 +117,41 @@ public class RotatePDF extends FontBaseActivity {
                                     RotatePDF.this,
                                     inputItem.getUri(),
                                     rotationDegrees,
-                                    (pagesDone, totalPages) -> {
-                                        int progress = (pagesDone * 100) / Math.max(1, totalPages);
-                                        handler.post(() -> {
-                                            if (isFinishing() || isDestroyed()) return;
-                                            if (exportProgressBar != null) {
-                                                exportProgressBar.setProgress(progress);
+                                    new RotatingPDF.ProgressCallback() {
+                                        private long lastUiPostMs = 0L;
+
+                                        @Override
+                                        public void onPageProcessed(int pagesDone, int totalPages) {
+                                            long now = android.os.SystemClock.uptimeMillis();
+                                            if (pagesDone != 0 && pagesDone != totalPages && now - lastUiPostMs < 60L) {
+                                                return;
                                             }
-                                            if (progressCountTv != null) {
-                                                progressCountTv.setText(
-                                                        pagesDone == 0
-                                                                ? String.format(getString(R.string._0_d_pages_processed), totalPages)
-                                                                : String.format(getString(R.string.d_d_pages_processed), pagesDone, totalPages)
-                                                );
-                                            }
-                                        });
+                                            lastUiPostMs = now;
+                                            int progress = (pagesDone * 100) / Math.max(1, totalPages);
+                                            handler.post(() -> {
+                                                if (isFinishing() || isDestroyed()) return;
+                                                if (exportProgressBar != null) {
+                                                    exportProgressBar.setProgress(progress);
+                                                }
+                                                if (progressCountTv != null) {
+                                                    progressCountTv.setText(
+                                                            pagesDone == 0
+                                                                    ? String.format(getString(R.string._0_d_pages_processed), totalPages)
+                                                                    : String.format(getString(R.string.d_d_pages_processed), pagesDone, totalPages)
+                                                    );
+                                                }
+                                            });
+                                        }
+
+                                        @Override
+                                        public void onSaving() {
+                                            handler.post(() -> {
+                                                if (isFinishing() || isDestroyed()) return;
+                                                if (progressTitleTv != null) {
+                                                    progressTitleTv.setText("Saving rotated PDF...");
+                                                }
+                                            });
+                                        }
                                     }
                             );
 
@@ -183,7 +203,7 @@ public class RotatePDF extends FontBaseActivity {
                     });
 
 
-                } catch (Exception e) {
+                } catch (Exception | OutOfMemoryError e) {
 
                     Log.e(
                             "ROTATE_PDF",

@@ -87,7 +87,6 @@ public class RotatedAdapter extends RecyclerView.Adapter<RotatedAdapter.VH> {
 
         Glide.with(holder.imagePreview.getContext())
                 .load(uri)
-                .thumbnail(0.2f)
                 .diskCacheStrategy(DiskCacheStrategy.NONE)
                 .skipMemoryCache(true)
                 .into(holder.imagePreview);

@@ -27,6 +27,7 @@ public class ReversingPDF {
 
     public interface ProgressCallback {
         void onPageProcessed(int pagesDone, int totalPages);
+        default void onSaving() {}
     }
 
     public static Uri reversePDF(
@@ -44,6 +45,7 @@ public class ReversingPDF {
 
         File inputFile = null;
         File outputFile = null;
+        boolean success = false;
 
         try {
 
@@ -64,10 +66,10 @@ public class ReversingPDF {
 
             try (
                     PDDocument sourceDocument =
-                            PDDocument.load(inputFile);
+                            PDDocument.load(inputFile, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly());
 
                     PDDocument outputDocument =
-                            new PDDocument()
+                            new PDDocument(com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly())
             ) {
 
                 int totalPages =
@@ -83,6 +85,9 @@ public class ReversingPDF {
                         i >= 0;
                         i--
                 ) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new java.io.InterruptedIOException("PDF reversal cancelled");
+                    }
 
                     PDPage sourcePage =
                             sourceDocument.getPage(i);
@@ -102,7 +107,9 @@ public class ReversingPDF {
                     }
                 }
 
-
+                if (progressCallback != null) {
+                    progressCallback.onSaving();
+                }
 
                 outputDocument.save(
                         outputFile
@@ -123,13 +130,7 @@ public class ReversingPDF {
                 return null;
             }
 
-
-
-            if (inputFile.exists()) {
-                inputFile.delete();
-            }
-
-
+            success = true;
             return FileProvider.getUriForFile(
                     context,
                     context.getPackageName()
@@ -138,7 +139,7 @@ public class ReversingPDF {
             );
 
 
-        } catch (Exception e) {
+        } catch (Exception | OutOfMemoryError e) {
 
             Log.e(
                     TAG,
@@ -146,31 +147,14 @@ public class ReversingPDF {
                     e
             );
 
-
-            // Cleanup input file
-
-            if (
-                    inputFile != null
-                            && inputFile.exists()
-            ) {
-
+            return null;
+        } finally {
+            if (inputFile != null && inputFile.exists()) {
                 inputFile.delete();
             }
-
-
-            // Cleanup incomplete output
-
-            if (
-                    outputFile != null
-                            && outputFile.exists()
-                            && outputFile.length() == 0
-            ) {
-
+            if (!success && outputFile != null && outputFile.exists()) {
                 outputFile.delete();
             }
-
-
-            return null;
         }
     }
 }

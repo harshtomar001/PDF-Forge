@@ -226,7 +226,7 @@ public class CreatePDF_Inp_Frag extends Fragment {
                 Toast.makeText(requireContext(), "Select Images", Toast.LENGTH_SHORT).show();
                 return;
             }
-            viewModel.generatePdf(requireContext().getApplicationContext());
+            showQualityPickerBottomSheet();
         });
 
         binding.clearAll.setOnClickListener(v -> viewModel.clearAll());
@@ -236,12 +236,80 @@ public class CreatePDF_Inp_Frag extends Fragment {
         binding.rowPageMargin.setOnClickListener(v -> showMarginDialog());
     }
 
+    private void showQualityPickerBottomSheet() {
+        com.google.android.material.bottomsheet.BottomSheetDialog sheet =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(requireContext());
+        View content = LayoutInflater.from(requireContext())
+                .inflate(R.layout.dialog_create_pdf_quality, null, false);
+        sheet.setContentView(content);
+
+        com.google.android.material.card.MaterialCardView cardHigh = content.findViewById(R.id.card_quality_high);
+        com.google.android.material.card.MaterialCardView cardBalanced = content.findViewById(R.id.card_quality_balanced);
+        com.google.android.material.card.MaterialCardView cardCompact = content.findViewById(R.id.card_quality_compact);
+        com.google.android.material.card.MaterialCardView cardOriginal = content.findViewById(R.id.card_quality_original);
+
+        View checkHigh = content.findViewById(R.id.check_quality_high);
+        View checkBalanced = content.findViewById(R.id.check_quality_balanced);
+        View checkCompact = content.findViewById(R.id.check_quality_compact);
+        View checkOriginal = content.findViewById(R.id.check_quality_original);
+
+        final GeneratePDF.QualityOption[] selected = new GeneratePDF.QualityOption[]{
+                viewModel.getQualityOption().getValue() != null
+                        ? viewModel.getQualityOption().getValue()
+                        : GeneratePDF.QualityOption.BALANCED
+        };
+
+        Runnable renderSelection = () -> {
+            int activeStroke = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.rgb_red);
+            int inactiveStroke = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.color_border);
+            int activeBg = android.graphics.Color.argb(20, 239, 68, 68);
+            int inactiveBg = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.color_surface);
+            int strokeActivePx = Math.round(2f * getResources().getDisplayMetrics().density);
+            int strokeInactivePx = Math.round(1f * getResources().getDisplayMetrics().density);
+
+            com.google.android.material.card.MaterialCardView[] cards = {cardHigh, cardBalanced, cardCompact, cardOriginal};
+            View[] checks = {checkHigh, checkBalanced, checkCompact, checkOriginal};
+            GeneratePDF.QualityOption[] opts = {
+                    GeneratePDF.QualityOption.HIGH,
+                    GeneratePDF.QualityOption.BALANCED,
+                    GeneratePDF.QualityOption.COMPACT,
+                    GeneratePDF.QualityOption.ORIGINAL
+            };
+
+            for (int i = 0; i < cards.length; i++) {
+                boolean isSelected = selected[0] == opts[i];
+                cards[i].setStrokeColor(isSelected ? activeStroke : inactiveStroke);
+                cards[i].setStrokeWidth(isSelected ? strokeActivePx : strokeInactivePx);
+                cards[i].setCardBackgroundColor(isSelected ? activeBg : inactiveBg);
+                checks[i].setVisibility(isSelected ? View.VISIBLE : View.INVISIBLE);
+            }
+        };
+
+        renderSelection.run();
+
+        cardHigh.setOnClickListener(v -> { selected[0] = GeneratePDF.QualityOption.HIGH; renderSelection.run(); });
+        cardBalanced.setOnClickListener(v -> { selected[0] = GeneratePDF.QualityOption.BALANCED; renderSelection.run(); });
+        cardCompact.setOnClickListener(v -> { selected[0] = GeneratePDF.QualityOption.COMPACT; renderSelection.run(); });
+        cardOriginal.setOnClickListener(v -> { selected[0] = GeneratePDF.QualityOption.ORIGINAL; renderSelection.run(); });
+
+        content.findViewById(R.id.btn_confirm_generate_pdf).setOnClickListener(v -> {
+            viewModel.setQualityOption(selected[0]);
+            sheet.dismiss();
+            viewModel.generatePdf(requireContext().getApplicationContext());
+        });
+
+        sheet.show();
+    }
+
     private void showPageSizeDialog() {
         final GeneratePDF.PageSizeOption[] options = GeneratePDF.PageSizeOption.values();
         final String[] labels = new String[]{
                 getString(R.string.create_page_size_original),
                 getString(R.string.create_page_size_a4),
-                getString(R.string.create_page_size_letter)
+                getString(R.string.create_page_size_letter),
+                getString(R.string.create_page_size_fit_smallest_width),
+                getString(R.string.create_page_size_fit_smallest_height),
+                getString(R.string.create_page_size_fit_both)
         };
         GeneratePDF.PageSizeOption current = viewModel.getPageSize().getValue();
         int checked = current != null ? current.ordinal() : 0;
@@ -275,6 +343,9 @@ public class CreatePDF_Inp_Frag extends Fragment {
     private String labelForPageSize(GeneratePDF.PageSizeOption size) {
         if (size == GeneratePDF.PageSizeOption.A4) return getString(R.string.create_page_size_a4);
         if (size == GeneratePDF.PageSizeOption.LETTER) return getString(R.string.create_page_size_letter);
+        if (size == GeneratePDF.PageSizeOption.FIT_SMALLEST_WIDTH) return getString(R.string.create_page_size_fit_smallest_width);
+        if (size == GeneratePDF.PageSizeOption.FIT_SMALLEST_HEIGHT) return getString(R.string.create_page_size_fit_smallest_height);
+        if (size == GeneratePDF.PageSizeOption.FIT_BOTH) return getString(R.string.create_page_size_fit_both);
         return getString(R.string.create_page_size_original);
     }
 

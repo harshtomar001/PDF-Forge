@@ -954,4 +954,25 @@
     <string name="pdf_fast_scroll_enabled">Fast scroll enabled</string>
     <string name="pdf_fast_scroll_disabled">Fast scroll disabled</string>
 
+    <string name="create_page_size_fit_smallest_width">Fit to Smallest Width</string>
+    <string name="create_page_size_fit_smallest_height">Fit to Smallest Height</string>
+    <string name="create_page_size_fit_both">Fit Both</string>
+    <string name="create_quality_title">Choose PDF quality</string>
+    <string name="create_quality_subtitle">Select how images should be optimized in your PDF.</string>
+    <string name="create_quality_high_title">High quality</string>
+    <string name="create_quality_high_badge">Best detail</string>
+    <string name="create_quality_high_specs">300 DPI · JPEG quality 95%</string>
+    <string name="create_quality_high_desc">Original-looking images, larger PDF size.</string>
+    <string name="create_quality_balanced_title">Balanced</string>
+    <string name="create_quality_balanced_badge">Recommended</string>
+    <string name="create_quality_balanced_specs">200 DPI · JPEG quality 85%</string>
+    <string name="create_quality_balanced_desc">Good visual quality with moderate file size.</string>
+    <string name="create_quality_compact_title">Compact</string>
+    <string name="create_quality_compact_specs">120 DPI · JPEG quality 70%</string>
+    <string name="create_quality_compact_desc">Smaller PDFs, with visible compression.</string>
+    <string name="create_quality_original_title">Original</string>
+    <string name="create_quality_original_specs">Source resolution · Lossless</string>
+    <string name="create_quality_original_desc">Preserves source image resolution without JPEG recompression.</string>
+    <string name="create_quality_generate_cta">Generate PDF</string>
+
 </resources>

@@ -73,6 +73,7 @@ import com.harsh.pdfstudio.custom_view.ColorPickerView;
 import com.harsh.pdfstudio.custom_view.CropImageView;
 import com.harsh.pdfstudio.custom_view.EraserView;
 import com.harsh.pdfstudio.custom_view.SignaturePadView;
+import com.harsh.pdfstudio.managers.FontManager;
 import com.harsh.pdfstudio.model.AddImageObject;
 import com.harsh.pdfstudio.model.AddTextObject;
 import com.harsh.pdfstudio.model.EditPdfViewModel;
@@ -254,6 +255,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
     HashMap<Long, List<PageOperation>> modifiedPagesMap = new HashMap<Long, List<PageOperation>>();
 
     private List<FontItem> fonts;
+    private FontManager fontManager;
 
     CircularProgressIndicator progressBar;
     TextView stylePreview , styleTitle;
@@ -3590,115 +3592,91 @@ public class Edit_Pdf_Edit_Page extends Fragment {
     }
 
     private void initializeFontAdapter() {
+        if (fontManager == null) {
+            fontManager = new FontManager(requireContext());
+        }
 
         fonts = new ArrayList<>();
-
-        fonts.add(new FontItem(
+        String[] supportedFonts = new String[]{
                 "Poppins",
-                loadFont("Poppins/poppins_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Inter",
-                loadFont("Inter/inter_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Roboto",
-                loadFont("Roboto/roboto_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Montserrat",
-                loadFont("Montserrat/montserrat_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Lato",
-                loadFont("Lato/lato_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Nunito",
-                loadFont("Nunito/nunito_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Merriweather",
-                loadFont("Merriweather/merriweather_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Playfair Display",
-                loadFont("PlayfairDisplay/playfairdisplay_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "JetBrains Mono",
-                loadFont("JetBrainsMono/jetbrainsmono_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Roboto Mono",
-                loadFont("RobotoMono/robotomono_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Pacifico",
-                loadFont("Pacifico/pacifico_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Inconsolata",
-                loadFont("Inconsolata/inconsolata_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Source Code Pro",
-                loadFont("SourceCodePro/sourcecodepro_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Asul",
-                loadFont("Asul/asul_regular.ttf")
-        ));
-
-        fonts.add(new FontItem(
                 "Bitcount Prop Double",
-                loadFont("BitcountPropDouble/bitcountpropdouble_regular.ttf")
-        ));
+                "Sekuya"
+        };
 
-        fonts.add(new FontItem(
-                "Sekuya",
-                loadFont("Sekuya/sekuya_regular.ttf")
-        ));
+        for (String name : supportedFonts) {
+            boolean local = fontManager.isFontAvailableLocally(name, 400);
+            Typeface tf = local
+                    ? fontManager.getFont(name, 400, false).getTypeface()
+                    : Typeface.DEFAULT;
+            fonts.add(new FontItem(name, tf, local));
+        }
 
         fontAdapter = new FontAdapter(fonts, null);
 
         fontAdapter.setOnFontClickListener(item -> {
-
-            addTextFontSelected = item.getFontName();
-
-            AddTextObject object =
-                    addTextView.getSelectedTextObject();
-
-            if (object != null) {
-
-                addTextView.changeFont(
-                        object,
-                        addTextFontSelected
-                );
-
-                addTextView.updateTextObject(object);
+            if (item.isDownloaded()) {
+                applySelectedFont(item.getFontName());
+                if (fontPopup != null && fontPopup.isShowing()) {
+                    fontPopup.dismiss();
+                }
+                return;
             }
 
-            fontName.setText(
-                    item.getFontName()
-            );
+            if (item.isDownloading()) {
+                return;
+            }
 
-            fontPopup.dismiss();
+            item.setDownloading(true);
+            fontAdapter.notifyFontUpdated(item.getFontName());
 
+            fontManager.ensureFontDownloaded(item.getFontName(), 400, new FontManager.FontDownloadListener() {
+                @Override
+                public void onFontLoaded(String family, int weight, Typeface typeface) {
+                    if (!isAdded()) return;
+                    item.setDownloading(false);
+                    item.setDownloaded(true);
+                    item.setTypeface(typeface != null ? typeface : Typeface.DEFAULT);
+                    fontAdapter.notifyFontUpdated(family);
+                    applySelectedFont(family);
+                    if (fontPopup != null && fontPopup.isShowing()) {
+                        fontPopup.dismiss();
+                    }
+                }
+
+                @Override
+                public void onFontFailed(String family, int weight, String error) {
+                    if (!isAdded()) return;
+                    item.setDownloading(false);
+                    fontAdapter.notifyFontUpdated(family);
+                    Toast.makeText(requireContext(),
+                            "Could not download " + family + ". Check internet connection.",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
         });
+    }
+
+    private void applySelectedFont(String fontFamilyName) {
+        addTextFontSelected = fontFamilyName;
+        AddTextObject object = addTextView.getSelectedTextObject();
+        if (object != null) {
+            addTextView.changeFont(object, addTextFontSelected);
+            addTextView.updateTextObject(object);
+        }
+        fontName.setText(fontFamilyName);
     }
 
     private void showStylesPopup(View anchor) {
@@ -4221,11 +4199,14 @@ public class Edit_Pdf_Edit_Page extends Fragment {
     }
 
     private Typeface loadFont(String path) {
-
-        return Typeface.createFromAsset(
-                requireContext().getAssets(),
-                "fonts/" + path
-        );
+        try {
+            return Typeface.createFromAsset(
+                    requireContext().getAssets(),
+                    "fonts/" + path
+            );
+        } catch (Exception e) {
+            return Typeface.DEFAULT;
+        }
     }
 
 

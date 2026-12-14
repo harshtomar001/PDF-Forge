@@ -276,14 +276,18 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="@drawable/bg_create_steps_card"
+            android:elevation="6dp"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingHorizontal="28dp"
+            android:paddingVertical="22dp">
 
-            <ProgressBar
-                style="?android:attr/progressBarStyleLarge"
-                android:layout_width="48dp"
-                android:layout_height="48dp" />
+            <ImageView
+                android:id="@+id/preview_loader_ring"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:contentDescription="@null"
+                android:src="@drawable/loader_ring_animated" />
 
             <TextView
                 android:layout_width="wrap_content"

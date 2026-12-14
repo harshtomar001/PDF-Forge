@@ -82,9 +82,7 @@ public class InputFrag_Rev_pdf extends BaseInpFragment_rev_rot_pdf {
 
     protected void loadData(ArrayList<Integer> indexes){
 
-        progressBar.bringToFront();
-        progressBar.setVisibility(View.VISIBLE);
-        progressBar.setElevation(400f);
+        showPreviewLoader();
 
         boolean threeDotAdded=false;
 
@@ -141,8 +139,9 @@ public class InputFrag_Rev_pdf extends BaseInpFragment_rev_rot_pdf {
 
 
             handler.post(() -> {
+                if (!isAdded()) return;
 
-                progressBar.setVisibility(View.GONE);
+                hidePreviewLoader();
 
                 adapter = new RotatedAdapter(prev_imagesUri,"REVERSE", finalAddedThreeDot,finalIndex);
                 adapter.rotation(0f);

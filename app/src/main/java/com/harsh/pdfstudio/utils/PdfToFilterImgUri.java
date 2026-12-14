@@ -31,7 +31,15 @@ public class PdfToFilterImgUri {
                     }
                     Bitmap bitmap = null;
                     try (PdfRenderer.Page page = renderer.openPage(i - 1)) {
-                        bitmap = Bitmap.createBitmap(page.getWidth(), page.getHeight(), Bitmap.Config.ARGB_4444);
+                        int srcW = Math.max(1, page.getWidth());
+                        int srcH = Math.max(1, page.getHeight());
+                        int targetW = Math.min(600, Math.max(srcW, 480));
+                        int targetH = Math.max(1, Math.round((float) srcH * targetW / srcW));
+                        if (targetH > 1000) {
+                            targetW = Math.max(1, Math.round((float) targetW * 1000f / targetH));
+                            targetH = 1000;
+                        }
+                        bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888);
                         Canvas canvas = new Canvas(bitmap);
                         canvas.drawColor(Color.WHITE);
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);

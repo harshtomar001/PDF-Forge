@@ -54,7 +54,7 @@
                 android:maxLines="2"
                 android:ellipsize="end"
                 android:textSize="@dimen/margin_12dp"
-                android:fontFamily="@font/iosevka_charonmono_mediumitalic"
+                android:fontFamily="@font/inter_medium"
                 android:text="2,4,6,8,19" />
 
 

@@ -133,7 +133,7 @@ public class SplitPDF extends FontBaseActivity {
                 outputUri = Spliting_PDF.getSplitPDF(appContext, pdfUri, fromPage, toPage);
                 failed = (outputUri == null);
             }
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | OutOfMemoryError e) {
             if (e.getCause() instanceof java.io.InterruptedIOException
                     || Thread.currentThread().isInterrupted()) {
                 Thread.currentThread().interrupt();

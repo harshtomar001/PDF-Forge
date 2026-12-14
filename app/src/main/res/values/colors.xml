@@ -613,4 +613,17 @@
     <color name="pdf_viewer_pill_bg">#E61F2937</color>
     <color name="pdf_viewer_pill_text">#FFFFFF</color>
     <color name="pdf_viewer_thumb_placeholder">#E2E8F0</color>
+
+    <!-- Default light-mode fallbacks for values-night colors -->
+    <color name="drawer_section_text">#2563EB</color>
+    <color name="drawer_icon_background">#EEF4FF</color>
+    <color name="drawer_icon_tint">#2563EB</color>
+    <color name="drawer_chevron">#687386</color>
+    <color name="drawer_avatar_background">#E8F0FE</color>
+    <color name="drawer_avatar_icon">#2563EB</color>
+    <color name="drawer_header_start">#2563EB</color>
+    <color name="drawer_header_end">#3B82F6</color>
+    <color name="drawer_item_ripple">#1F000000</color>
+    <color name="upgrade_blue_ban">#2563EB</color>
+    <color name="history_preview_border">#DCE3EC</color>
 </resources>

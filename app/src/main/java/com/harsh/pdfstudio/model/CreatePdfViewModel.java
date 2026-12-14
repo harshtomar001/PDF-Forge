@@ -40,6 +40,8 @@ public class CreatePdfViewModel extends ViewModel {
             new MutableLiveData<>(GeneratePDF.PageSizeOption.ORIGINAL);
     private final MutableLiveData<GeneratePDF.PageMarginOption> pageMargin =
             new MutableLiveData<>(GeneratePDF.PageMarginOption.NONE);
+    private final MutableLiveData<GeneratePDF.QualityOption> qualityOption =
+            new MutableLiveData<>(GeneratePDF.QualityOption.BALANCED);
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -52,6 +54,7 @@ public class CreatePdfViewModel extends ViewModel {
     public LiveData<Bitmap> getPdfThumbnail() { return pdfThumbnail; }
     public LiveData<GeneratePDF.PageSizeOption> getPageSize() { return pageSize; }
     public LiveData<GeneratePDF.PageMarginOption> getPageMargin() { return pageMargin; }
+    public LiveData<GeneratePDF.QualityOption> getQualityOption() { return qualityOption; }
 
     public void setPageSize(GeneratePDF.PageSizeOption option) {
         pageSize.setValue(option != null ? option : GeneratePDF.PageSizeOption.ORIGINAL);
@@ -59,6 +62,10 @@ public class CreatePdfViewModel extends ViewModel {
 
     public void setPageMargin(GeneratePDF.PageMarginOption option) {
         pageMargin.setValue(option != null ? option : GeneratePDF.PageMarginOption.NONE);
+    }
+
+    public void setQualityOption(GeneratePDF.QualityOption option) {
+        qualityOption.setValue(option != null ? option : GeneratePDF.QualityOption.BALANCED);
     }
 
     public void moveImage(int fromPos, int toPos) {
@@ -118,6 +125,7 @@ public class CreatePdfViewModel extends ViewModel {
         isLoading.setValue(true);
         GeneratePDF.PageSizeOption selectedSize = pageSize.getValue();
         GeneratePDF.PageMarginOption selectedMargin = pageMargin.getValue();
+        GeneratePDF.QualityOption selectedQuality = qualityOption.getValue();
 
         executor.execute(() -> {
 
@@ -128,6 +136,7 @@ public class CreatePdfViewModel extends ViewModel {
                         fileName,
                         selectedSize,
                         selectedMargin,
+                        selectedQuality,
                         (pagesDone, total) -> progressText.postValue(
                                 pagesDone == 0
                                         ? appContext.getString(R.string._0_d_pages_processed, total)

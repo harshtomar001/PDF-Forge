@@ -27,6 +27,7 @@ public class RotatingPDF {
 
     public interface ProgressCallback {
         void onPageProcessed(int pagesDone, int totalPages);
+        default void onSaving() {}
     }
 
     public static Uri rotatePDF(
@@ -63,6 +64,7 @@ public class RotatingPDF {
                 "rotated_" + System.currentTimeMillis() + ".pdf"
         );
 
+        boolean success = false;
         try (PDDocument document = PDDocument.load(inputFile, MemoryUsageSetting.setupTempFileOnly())) {
 
             int totalPages = document.getNumberOfPages();
@@ -72,6 +74,9 @@ public class RotatingPDF {
 
             int pagesDone = 0;
             for (PDPage page : document.getPages()) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new java.io.InterruptedIOException("PDF rotation cancelled");
+                }
 
                 int rotation = page.getRotation();
 
@@ -83,10 +88,18 @@ public class RotatingPDF {
                 }
             }
 
+            if (progressCallback != null) {
+                progressCallback.onSaving();
+            }
+
             document.save(outputFile);
+            success = true;
         } finally {
             if (inputFile.exists()) {
                 inputFile.delete();
+            }
+            if (!success && outputFile.exists()) {
+                outputFile.delete();
             }
         }
 

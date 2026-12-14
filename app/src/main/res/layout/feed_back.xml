@@ -62,7 +62,7 @@
         android:paddingRight="@dimen/margin_40dp"
         android:paddingLeft="@dimen/margin_40dp"
         android:textColor="@color/color_text_secondary"
-        android:fontFamily="@font/iosevka_charonmono_mediumitalic"
+        android:fontFamily="@font/inter_medium"
         />
 
 
