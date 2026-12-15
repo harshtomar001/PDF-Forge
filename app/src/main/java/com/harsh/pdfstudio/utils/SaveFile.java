@@ -3,15 +3,14 @@ package com.harsh.pdfstudio.utils;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.widget.Toast;
-import com.google.common.reflect.TypeToken;
-import com.google.gson.Gson;
+
+import com.harsh.pdfstudio.data.repository.HistoryRepository;
 import com.harsh.pdfstudio.model.RecentFileItem;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -74,31 +73,39 @@ public class SaveFile {
                 }
             }
 
-            // to store the list of created file in the app storage
-            SharedPreferences prefs = context.getSharedPreferences("files", Context.MODE_PRIVATE);
-            SharedPreferences.Editor editor = prefs.edit();
+            // Save the successfully created PDF to Room history.
+            String pdfDate = FormattedDate.date();
 
-            Gson gson = new Gson();
+            RecentFileItem newFile = new RecentFileItem(
+                    fileName,
+                    fileSize,
+                    pdfDate,
+                    pageCount,
+                    downloadUri.toString()
+            );
 
-            String json = prefs.getString("recent_files", null);
-            Type type = new TypeToken<ArrayList<RecentFileItem>>(){}.getType();
+            HistoryRepository.getInstance(context).saveRecentFile(
+                    newFile,
+                    new HistoryRepository.ResultCallback<Long>() {
 
-            ArrayList<RecentFileItem> list = gson.fromJson(json, type);
+                        @Override
+                        public void onSuccess(Long id) {
+                            android.util.Log.d(
+                                    "SaveFile",
+                                    "PDF added to Room history. ID: " + id
+                            );
+                        }
 
-            if (list == null) list = new ArrayList<>();
-
-            String pdfDate= FormattedDate.date();
-
-            RecentFileItem newFile = new RecentFileItem(fileName, fileSize, pdfDate, pageCount, downloadUri.toString());
-
-
-            list.add(0, newFile);
-            if (list.size()>200){
-                list.remove(list.size()-1);
-            }
-
-            editor.putString("recent_files", gson.toJson(list));
-            editor.apply();
+                        @Override
+                        public void onError(Exception exception) {
+                            android.util.Log.e(
+                                    "SaveFile",
+                                    "PDF saved, but history insertion failed.",
+                                    exception
+                            );
+                        }
+                    }
+            );
 
 
             if (!makeToast) return;

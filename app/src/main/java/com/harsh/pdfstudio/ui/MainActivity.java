@@ -2,7 +2,6 @@ package com.harsh.pdfstudio.ui;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
@@ -22,15 +21,12 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.common.reflect.TypeToken;
-import com.google.gson.Gson;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.MainPagerAdapter;
+import com.harsh.pdfstudio.data.repository.HistoryRepository;
 import com.harsh.pdfstudio.fragments.HomeFragment;
 import com.harsh.pdfstudio.model.RecentFileItem;
 import com.harsh.pdfstudio.notifications.NotificationActivity;
-
-import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -216,6 +212,7 @@ public class MainActivity extends FontBaseActivity implements HomeFragment.homeA
     }
 
     private void showQuickSearchDialog() {
+
         final List<String> labels = new ArrayList<>();
         final List<Runnable> actions = new ArrayList<>();
 
@@ -231,78 +228,159 @@ public class MainActivity extends FontBaseActivity implements HomeFragment.homeA
         addToolTarget(labels, actions, "Tool: DOC to PDF", Docx_to_Pdf.class);
         addToolTarget(labels, actions, "Tool: Convert Image Format", EditImage.class);
 
-        SharedPreferences prefs = getSharedPreferences("files", MODE_PRIVATE);
-        String json = prefs.getString("recent_files", null);
-        if (json != null && !json.isEmpty()) {
-            Type type = new TypeToken<ArrayList<RecentFileItem>>() {}.getType();
-            ArrayList<RecentFileItem> recent = new Gson().fromJson(json, type);
-            if (recent != null) {
-                for (RecentFileItem item : recent) {
-                    if (item == null || item.getPdfName() == null || item.getPdfUri() == null) continue;
-                    final Uri uri = Uri.parse(item.getPdfUri());
-                    labels.add("Recent: " + item.getPdfName());
-                    actions.add(() -> {
-                        Intent intent = new Intent(this, PdfViewerActivity.class);
-                        intent.putExtra("pdf_uri", uri);
-                        intent.putExtra("mode", "view");
-                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivity(intent);
-                    });
-                }
-            }
-        }
+        HistoryRepository.getInstance(getApplicationContext())
+                .getRecentFiles(
+                        new HistoryRepository.ResultCallback<ArrayList<RecentFileItem>>() {
+
+                            @Override
+                            public void onSuccess(ArrayList<RecentFileItem> recent) {
+
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
+
+                                if (recent != null) {
+
+                                    for (RecentFileItem item : recent) {
+
+                                        if (item == null ||
+                                                item.getPdfName() == null ||
+                                                item.getPdfUri() == null ||
+                                                item.getPdfUri().trim().isEmpty()) {
+                                            continue;
+                                        }
+
+                                        final Uri uri = Uri.parse(item.getPdfUri());
+
+                                        labels.add("Recent: " + item.getPdfName());
+
+                                        actions.add(() -> {
+
+                                            Intent intent = new Intent(
+                                                    MainActivity.this,
+                                                    PdfViewerActivity.class
+                                            );
+
+                                            intent.putExtra("pdf_uri", uri);
+                                            intent.putExtra("mode", "view");
+                                            intent.setData(uri);
+                                            intent.addFlags(
+                                                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                            );
+
+                                            startActivity(intent);
+                                        });
+                                    }
+                                }
+
+                                showQuickSearchResults(labels, actions);
+                            }
+
+                            @Override
+                            public void onError(Exception exception) {
+
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
+
+                                showQuickSearchResults(labels, actions);
+                            }
+                        }
+                );
+    }
+
+    private void showQuickSearchResults(
+            List<String> labels,
+            List<Runnable> actions
+    ) {
 
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+
+        int pad = (int) (
+                16 * getResources().getDisplayMetrics().density
+        );
+
         container.setPadding(pad, pad / 2, pad, 0);
 
         EditText searchInput = new EditText(this);
         searchInput.setHint("Search PDFs or tools...");
         searchInput.setSingleLine(true);
+
         container.addView(searchInput);
 
         List<String> filteredLabels = new ArrayList<>(labels);
         List<Runnable> filteredActions = new ArrayList<>(actions);
+
         ArrayAdapter<String> listAdapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_list_item_1, filteredLabels
+                this,
+                android.R.layout.simple_list_item_1,
+                filteredLabels
         );
 
         ListView listView = new ListView(this);
         listView.setAdapter(listAdapter);
+
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 (int) (260 * getResources().getDisplayMetrics().density)
         );
+
         lp.topMargin = pad / 2;
+
         container.addView(listView, lp);
 
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle("Search PDF Studio")
-                .setView(container)
-                .setNegativeButton("Close", null)
-                .create();
+        androidx.appcompat.app.AlertDialog dialog =
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle("Search PDF Studio")
+                        .setView(container)
+                        .setNegativeButton("Close", null)
+                        .create();
 
         searchInput.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void beforeTextChanged(
+                    CharSequence s,
+                    int start,
+                    int count,
+                    int after
+            ) {}
+
+            @Override
+            public void onTextChanged(
+                    CharSequence s,
+                    int start,
+                    int before,
+                    int count
+            ) {}
+
             @Override
             public void afterTextChanged(Editable s) {
+
                 String q = s.toString().trim().toLowerCase(Locale.ROOT);
+
                 filteredLabels.clear();
                 filteredActions.clear();
+
                 for (int i = 0; i < labels.size(); i++) {
-                    if (q.isEmpty() || labels.get(i).toLowerCase(Locale.ROOT).contains(q)) {
+
+                    if (q.isEmpty() ||
+                            labels.get(i).toLowerCase(Locale.ROOT).contains(q)) {
+
                         filteredLabels.add(labels.get(i));
                         filteredActions.add(actions.get(i));
                     }
                 }
+
                 listAdapter.notifyDataSetChanged();
             }
         });
 
         listView.setOnItemClickListener((parent, view, position, id) -> {
+
             if (position >= 0 && position < filteredActions.size()) {
+
                 dialog.dismiss();
                 filteredActions.get(position).run();
             }

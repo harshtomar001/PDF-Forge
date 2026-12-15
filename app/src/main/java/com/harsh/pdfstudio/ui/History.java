@@ -1,136 +1,241 @@
 package com.harsh.pdfstudio.ui;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
-import androidx.appcompat.app.AppCompatActivity;
+import android.widget.PopupMenu;
+import android.widget.Toast;
+
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.common.reflect.TypeToken;
-import com.google.gson.Gson;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.HistoryAdapter;
+import com.harsh.pdfstudio.data.repository.HistoryRepository;
 import com.harsh.pdfstudio.model.RecentFileItem;
-import java.lang.reflect.Type;
+
 import java.util.ArrayList;
 
 public class History extends FontBaseActivity {
 
-    View noRecentFilesImg;
-    LinearLayout recentLayout;
-    ArrayList<RecentFileItem> list;
+    private View noRecentFilesImg;
+    private LinearLayout recentLayout;
+
+    private ArrayList<RecentFileItem> list;
     private HistoryAdapter adapter;
 
+    private HistoryRepository historyRepository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.history_page);
 
+        historyRepository =
+                HistoryRepository.getInstance(getApplicationContext());
 
-        MaterialToolbar toolbar1=findViewById(R.id.toolbar_home_page);
+        MaterialToolbar toolbar1 =
+                findViewById(R.id.toolbar_home_page);
+
         toolbar1.setNavigationIcon(R.drawable.ic_arrow_back);
         toolbar1.setNavigationIconTint(
-                androidx.core.content.ContextCompat.getColor(this, R.color.history_toolbar_icon)
+                androidx.core.content.ContextCompat.getColor(
+                        this,
+                        R.color.history_toolbar_icon
+                )
         );
+
         toolbar1.setNavigationOnClickListener(v -> finish());
 
-        noRecentFilesImg=findViewById(R.id.no_recentFileImg);
+        noRecentFilesImg =
+                findViewById(R.id.no_recentFileImg);
 
-        recentLayout=findViewById(R.id.history_layout);
+        recentLayout =
+                findViewById(R.id.history_layout);
 
-        RecyclerView recyclerView=findViewById(R.id.recycler_view_recent_files);
+        RecyclerView recyclerView =
+                findViewById(R.id.recycler_view_recent_files);
 
-        this.list = getRecentFiles(this);
+        list = new ArrayList<>();
 
-        adapter=new HistoryAdapter(this.list,this);
+        adapter = new HistoryAdapter(list, this);
 
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView.setLayoutManager(
+                new LinearLayoutManager(this)
+        );
 
         recyclerView.setAdapter(adapter);
 
-        adapter.setOnRemoveFile(() -> {
-            isListEmpty();
-        });
+        adapter.setOnRemoveFile(this::isListEmpty);
 
         View historyMenu = findViewById(R.id.historyMenu);
+
         if (historyMenu != null) {
-            historyMenu.setOnClickListener(v -> {
-                android.widget.PopupMenu popupMenu = new android.widget.PopupMenu(this, v);
-                popupMenu.getMenu().add(0, 1, 0, "Clear all history");
-                popupMenu.setOnMenuItemClickListener(item -> {
-                    if (item.getItemId() == 1) {
-                        getSharedPreferences("files", MODE_PRIVATE).edit().remove("recent_files").apply();
-                        if (this.list != null) this.list.clear();
-                        HistoryAdapter.clearCache();
-                        adapter.notifyDataSetChanged();
-                        isListEmpty();
-                        return true;
+            historyMenu.setOnClickListener(this::showHistoryMenu);
+        }
+
+        updateEmptyState(list);
+
+        refreshHistory();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshHistory();
+    }
+
+    private void refreshHistory() {
+
+        if (historyRepository == null || adapter == null) {
+            return;
+        }
+
+        historyRepository.getRecentFiles(
+                new HistoryRepository.ResultCallback<ArrayList<RecentFileItem>>() {
+
+                    @Override
+                    public void onSuccess(ArrayList<RecentFileItem> updated) {
+
+                        if (isFinishing() || isDestroyed() || adapter == null) {
+                            return;
+                        }
+
+                        if (updated == null) {
+                            updated = new ArrayList<>();
+                        }
+
+                        list = updated;
+
+                        adapter.updateList(list);
+
+                        updateEmptyState(list);
                     }
-                    return false;
-                });
-                popupMenu.show();
-            });
-        }
 
-//        clearAll.setOnClickListener(v ->{
-//            SharedPreferences prefs=getSharedPreferences("files",MODE_PRIVATE);
-//            SharedPreferences.Editor editor=prefs.edit();
-//            editor.putString("recent_files",null);
-//            editor.apply();
-//            list.clear();
-//            isListEmpty();
-//            adapter.notifyDataSetChanged();
-//
-//        });
+                    @Override
+                    public void onError(Exception exception) {
 
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+
+                        Toast.makeText(
+                                History.this,
+                                "Unable to load PDF history.",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                }
+        );
     }
 
+    private void showHistoryMenu(View anchor) {
 
-    private  ArrayList<RecentFileItem> getRecentFiles(Context context) {
+        PopupMenu popupMenu =
+                new PopupMenu(this, anchor);
 
-        SharedPreferences prefs=context.getSharedPreferences("files",MODE_PRIVATE);
+        popupMenu.getMenu().add(0, 1, 0, "Clear all history");
 
-        Gson gson=new Gson();
-        String json=prefs.getString("recent_files",null);
-        Type type=new TypeToken<ArrayList<RecentFileItem>>(){}.getType();
+        popupMenu.setOnMenuItemClickListener(item -> {
 
-        if(json!=null) {
+            if (item.getItemId() == 1) {
 
-             this.list=gson.fromJson(json,type);
-             if (this.list == null) {
-                 this.list = new ArrayList<>();
-             }
+                if (list == null || list.isEmpty()) {
+                    return true;
+                }
 
-           isListEmpty();
-            return this.list;
-        }
+                historyRepository.clearHistory(
+                        new HistoryRepository.ResultCallback<Integer>() {
 
-        noRecentFilesImg.setVisibility(View.VISIBLE);
-        recentLayout.setVisibility(View.GONE);
-        return new ArrayList<>();
+                            @Override
+                            public void onSuccess(Integer deletedCount) {
 
+                                if (isFinishing() || isDestroyed() ||
+                                        adapter == null) {
+                                    return;
+                                }
+
+                                list.clear();
+
+                                HistoryAdapter.clearCache();
+
+                                adapter.updateList(list);
+
+                                updateEmptyState(list);
+
+                                Toast.makeText(
+                                        History.this,
+                                        "History cleared.",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+
+                            @Override
+                            public void onError(Exception exception) {
+
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
+
+                                Toast.makeText(
+                                        History.this,
+                                        "Unable to clear history.",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+                        }
+                );
+
+                return true;
+            }
+
+            return false;
+        });
+
+        popupMenu.show();
     }
 
+    public void isListEmpty() {
 
-    public void isListEmpty(){
+        if (list == null) {
+            return;
+        }
 
-        if (list == null || list.isEmpty()){
+        updateEmptyState(list);
+    }
+
+    private void updateEmptyState(ArrayList<RecentFileItem> files) {
+
+        if (noRecentFilesImg == null || recentLayout == null ||
+                files == null) {
+            return;
+        }
+
+        if (files.isEmpty()) {
+
             noRecentFilesImg.setVisibility(View.VISIBLE);
             recentLayout.setVisibility(View.GONE);
+
+        } else {
+
+            noRecentFilesImg.setVisibility(View.GONE);
+            recentLayout.setVisibility(View.VISIBLE);
         }
-
-
     }
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
+
         if (adapter != null) {
             adapter.shutdown();
+            adapter = null;
         }
+
+        noRecentFilesImg = null;
+        recentLayout = null;
+        list = null;
+
+        super.onDestroy();
     }
 }

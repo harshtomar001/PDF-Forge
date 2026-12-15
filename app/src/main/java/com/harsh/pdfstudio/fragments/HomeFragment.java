@@ -1,11 +1,8 @@
 package com.harsh.pdfstudio.fragments;
 
-import static android.content.Context.MODE_PRIVATE;
-
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
@@ -36,8 +33,6 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
-import com.google.common.reflect.TypeToken;
-import com.google.gson.Gson;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.CardAdapter;
 import com.harsh.pdfstudio.adapter.SlideAdapter;
@@ -54,10 +49,8 @@ import com.harsh.pdfstudio.ui.PdfViewerActivity;
 import com.harsh.pdfstudio.ui.PrivacyPolicy;
 import com.harsh.pdfstudio.ui.RotatePDF;
 import com.harsh.pdfstudio.ui.UpgradeActivity;
-import com.harsh.pdfstudio.utils.DeletePDF;
 import com.harsh.pdfstudio.utils.GetFirstPage;
 
-import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -67,9 +60,11 @@ import java.util.concurrent.Executors;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
-import org.w3c.dom.Text;
+import com.harsh.pdfstudio.data.repository.HistoryRepository;
 
 public class HomeFragment extends Fragment {
+
+    private int recentFilesLoadGeneration = 0;
 
     ImageView no_history_img;
     TextView no_history_text;
@@ -505,112 +500,249 @@ public class HomeFragment extends Fragment {
 
     private void loadRecentFiles(View view) {
 
-        LinearLayout container = view.findViewById(R.id.linearLayout_recent_files);
-        container.removeAllViews();
-
-        SharedPreferences prefs = requireContext().getSharedPreferences("files", MODE_PRIVATE);
-
-        Gson gson = new Gson();
-        String json = prefs.getString("recent_files", null);
-
-        Type type = new TypeToken<ArrayList<RecentFileItem>>(){}.getType();
-
-        ArrayList<RecentFileItem> list;
-
-        try {
-            list = gson.fromJson(json, type);
-        } catch (Exception e) {
-            list = new ArrayList<>();
-
-            prefs.edit().remove("recent_files").apply();
+        if (!isAdded() || getView() != view) {
+            return;
         }
 
-        if (list == null) list = new ArrayList<>();
+        LinearLayout container =
+                view.findViewById(R.id.linearLayout_recent_files);
 
-        int count = Math.min(2, list.size());
-
-        if (count==0){
-            no_history_img.setVisibility(View.VISIBLE);
-            no_history_text.setVisibility(View.VISIBLE);
-        }
-        else{
-            no_history_img.setVisibility(View.GONE);
-            no_history_text.setVisibility(View.GONE);
+        if (container == null) {
+            return;
         }
 
+        final int requestGeneration = ++recentFilesLoadGeneration;
 
+        HistoryRepository.getInstance(requireContext())
+                .getRecentFiles(
+                        new HistoryRepository.ResultCallback<ArrayList<RecentFileItem>>() {
 
-        for (int i = 0; i < count; i++) {
-            int index=i;
+                            @Override
+                            public void onSuccess(ArrayList<RecentFileItem> files) {
 
-            RecentFileItem file = list.get(i);
+                                if (!isAdded() ||
+                                        getView() != view ||
+                                        requestGeneration != recentFilesLoadGeneration) {
+                                    return;
+                                }
 
-            Uri uri = Uri.parse(file.getPdfUri());
+                                if (files == null) {
+                                    files = new ArrayList<>();
+                                }
 
-            View view_file = LayoutInflater.from(requireContext())
-                    .inflate(R.layout.pdf_item_file, container, false);
+                                container.removeAllViews();
 
+                                int count = Math.min(2, files.size());
 
-            ((TextView) view_file.findViewById(R.id.pdfName)).setText(file.getPdfName());
-            ((TextView) view_file.findViewById(R.id.pdfSize)).setText(file.getPdfSize());
-            ((TextView) view_file.findViewById(R.id.pdfDate)).setText(file.getPdfDate());
-            ((TextView) view_file.findViewById(R.id.pdfPages)).setText(file.getPdfPages()+" Pages");
+                                if (count == 0) {
+                                    no_history_img.setVisibility(View.VISIBLE);
+                                    no_history_text.setVisibility(View.VISIBLE);
+                                } else {
+                                    no_history_img.setVisibility(View.GONE);
+                                    no_history_text.setVisibility(View.GONE);
+                                }
 
-            ImageView pdfView=view_file.findViewById(R.id.viewPDF);
+                                for (int i = 0; i < count; i++) {
 
-            ImageView delete=view_file.findViewById(R.id.deletePDF);
+                                    RecentFileItem file = files.get(i);
 
+                                    if (file.getPdfUri() == null ||
+                                            file.getPdfUri().trim().isEmpty()) {
+                                        continue;
+                                    }
 
-            pdfView.setOnClickListener(v -> {
-                if (!com.harsh.pdfstudio.utils.SafUriPermissionHelper.isUriReadable(v.getContext(), uri)) {
-                    android.widget.Toast.makeText(
-                            v.getContext(),
-                            "File is no longer accessible or permission was revoked",
-                            android.widget.Toast.LENGTH_SHORT
-                    ).show();
-                    return;
-                }
-                Intent intent = new Intent(v.getContext(), PdfViewerActivity.class);
-                intent.putExtra("pdf_uri", uri);
-                intent.putExtra("mode", "view");
-                intent.setData(uri);
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                v.getContext().startActivity(intent);
-            });
+                                    Uri uri = Uri.parse(file.getPdfUri());
 
-            delete.setOnClickListener(v -> {
+                                    View viewFile = LayoutInflater.from(requireContext())
+                                            .inflate(
+                                                    R.layout.pdf_item_file,
+                                                    container,
+                                                    false
+                                            );
 
-                DeletePDF.Remove_PDF_From_Storage(requireContext(),index);
-                loadRecentFiles(view);
+                                    ((TextView) viewFile.findViewById(R.id.pdfName))
+                                            .setText(file.getPdfName());
 
+                                    ((TextView) viewFile.findViewById(R.id.pdfSize))
+                                            .setText(file.getPdfSize());
 
-            });
+                                    ((TextView) viewFile.findViewById(R.id.pdfDate))
+                                            .setText(file.getPdfDate());
 
+                                    ((TextView) viewFile.findViewById(R.id.pdfPages))
+                                            .setText(file.getPdfPages() + " Pages");
 
-            final Context appContext = requireContext().getApplicationContext();
-            executors.execute(() ->{
+                                    ImageView pdfView =
+                                            viewFile.findViewById(R.id.viewPDF);
 
-                Bitmap firstPage= GetFirstPage.getFirstPageBitmap(appContext, uri);
+                                    ImageView delete =
+                                            viewFile.findViewById(R.id.deletePDF);
 
-                handler.post( () -> {
-                    if (!isAdded()) {
-                        if (firstPage != null && !firstPage.isRecycled()) firstPage.recycle();
-                        return;
-                    }
-                    ImageView previewImg = view_file.findViewById(R.id.pagePreview);
-                    if (firstPage != null) {
-                        previewImg.setImageBitmap(firstPage);
-                        ((TextView) view_file.findViewById(R.id.textPDF)).setVisibility(View.VISIBLE);
-                    } else {
-                        previewImg.setImageResource(R.drawable.pdf_icon_2);
-                    }
+                                    pdfView.setOnClickListener(v -> {
 
-                });
+                                        if (!com.harsh.pdfstudio.utils.SafUriPermissionHelper
+                                                .isUriReadable(v.getContext(), uri)) {
 
-            });
+                                            Toast.makeText(
+                                                    v.getContext(),
+                                                    "File is no longer accessible or permission was revoked",
+                                                    Toast.LENGTH_SHORT
+                                            ).show();
 
-            container.addView(view_file);
-        }
+                                            return;
+                                        }
+
+                                        Intent intent = new Intent(
+                                                v.getContext(),
+                                                PdfViewerActivity.class
+                                        );
+
+                                        intent.putExtra("pdf_uri", uri);
+                                        intent.putExtra("mode", "view");
+                                        intent.setData(uri);
+                                        intent.addFlags(
+                                                Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                        );
+
+                                        v.getContext().startActivity(intent);
+                                    });
+
+                                    delete.setOnClickListener(v -> {
+
+                                        long recordId = file.getId();
+
+                                        if (recordId <= 0) {
+                                            Toast.makeText(
+                                                    requireContext(),
+                                                    "Unable to identify this history record.",
+                                                    Toast.LENGTH_SHORT
+                                            ).show();
+
+                                            return;
+                                        }
+
+                                        delete.setEnabled(false);
+
+                                        HistoryRepository.getInstance(requireContext())
+                                                .deleteRecentFile(
+                                                        recordId,
+                                                        new HistoryRepository.ResultCallback<Integer>() {
+
+                                                            @Override
+                                                            public void onSuccess(Integer deletedCount) {
+
+                                                                if (!isAdded() ||
+                                                                        getView() != view) {
+                                                                    return;
+                                                                }
+
+                                                                if (deletedCount == null ||
+                                                                        deletedCount == 0) {
+
+                                                                    Toast.makeText(
+                                                                            requireContext(),
+                                                                            "History record was not found.",
+                                                                            Toast.LENGTH_SHORT
+                                                                    ).show();
+
+                                                                    delete.setEnabled(true);
+                                                                    return;
+                                                                }
+
+                                                                loadRecentFiles(view);
+                                                            }
+
+                                                            @Override
+                                                            public void onError(Exception exception) {
+
+                                                                if (!isAdded() ||
+                                                                        getView() != view) {
+                                                                    return;
+                                                                }
+
+                                                                delete.setEnabled(true);
+
+                                                                Toast.makeText(
+                                                                        requireContext(),
+                                                                        "Unable to remove history record.",
+                                                                        Toast.LENGTH_SHORT
+                                                                ).show();
+                                                            }
+                                                        }
+                                                );
+                                    });
+
+                                    final Context appContext =
+                                            requireContext().getApplicationContext();
+
+                                    executors.execute(() -> {
+
+                                        Bitmap firstPage =
+                                                GetFirstPage.getFirstPageBitmap(
+                                                        appContext,
+                                                        uri
+                                                );
+
+                                        handler.post(() -> {
+
+                                            if (!isAdded() ||
+                                                    getView() != view ||
+                                                    viewFile.getParent() != container) {
+
+                                                if (firstPage != null &&
+                                                        !firstPage.isRecycled()) {
+                                                    firstPage.recycle();
+                                                }
+
+                                                return;
+                                            }
+
+                                            ImageView previewImg =
+                                                    viewFile.findViewById(R.id.pagePreview);
+
+                                            if (firstPage != null) {
+
+                                                previewImg.setImageBitmap(firstPage);
+
+                                                ((TextView) viewFile.findViewById(R.id.textPDF))
+                                                        .setVisibility(View.VISIBLE);
+
+                                            } else {
+
+                                                previewImg.setImageResource(
+                                                        R.drawable.pdf_icon_2
+                                                );
+                                            }
+                                        });
+                                    });
+
+                                    container.addView(viewFile);
+                                }
+                            }
+
+                            @Override
+                            public void onError(Exception exception) {
+
+                                if (!isAdded() ||
+                                        getView() != view ||
+                                        requestGeneration != recentFilesLoadGeneration) {
+                                    return;
+                                }
+
+                                Log.e(
+                                        "HomeFragment",
+                                        "Unable to load recent PDF history.",
+                                        exception
+                                );
+
+                                Toast.makeText(
+                                        requireContext(),
+                                        "Unable to load recent files.",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+                        }
+                );
     }
 
     @Override
@@ -628,9 +760,6 @@ public class HomeFragment extends Fragment {
         return  user == null ? false : true;
 
     }
-
-
-
 
     public interface  homeActionListener{
 

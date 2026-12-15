@@ -13,6 +13,7 @@ screenshotTestGradlePlugin = "0.0.1-alpha13"
 playServicesAds = "25.1.0"
 cardview = "1.0.0"
 collectionJvm = "1.6.0"
+room = "2.8.5"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -28,7 +29,9 @@ screenshot-test-gradle-plugin = { group = "com.android.compose.screenshot", name
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
 cardview = { group = "androidx.cardview", name = "cardview", version.ref = "cardview" }
 collection-jvm = { group = "androidx.collection", name = "collection-jvm", version.ref = "collectionJvm" }
+androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 
+androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }

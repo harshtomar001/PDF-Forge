@@ -1,3 +1,4 @@
+
 # Keep line numbers for crash stack traces
 -keepattributes SourceFile,LineNumberTable
 
@@ -5,6 +6,9 @@
 -keepattributes Signature,InnerClasses,EnclosingMethod
 -keep class com.google.gson.reflect.TypeToken { *; }
 -keep class * extends com.google.gson.reflect.TypeToken
+-keep class com.google.common.reflect.TypeCapture { *; }
+-keep class com.google.common.reflect.TypeToken { *; }
+-keep class com.google.common.reflect.TypeToken$* { *; }
 -keep class * extends com.google.common.reflect.TypeToken
 -keepclassmembers class * {
     @com.google.gson.annotations.SerializedName <fields>;

@@ -86,6 +86,8 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("com.google.android.flexbox:flexbox:3.0.0")
     implementation("com.github.Dimezis:BlurView:version-2.0.6")
+    implementation(libs.androidx.room.runtime)
+    annotationProcessor(libs.androidx.room.compiler)
 
 
 

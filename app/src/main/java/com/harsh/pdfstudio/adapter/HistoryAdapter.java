@@ -17,7 +17,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.model.RecentFileItem;
 import com.harsh.pdfstudio.ui.PdfViewerActivity;
-import com.harsh.pdfstudio.utils.DeletePDF;
 import com.harsh.pdfstudio.utils.GetFirstPage;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -28,6 +27,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import com.harsh.pdfstudio.data.repository.HistoryRepository;
+import android.widget.Toast;
 
 public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHolder> {
 
@@ -152,19 +153,77 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         });
 
         holder.deletePdf.setOnClickListener(v -> {
-            int pos = holder.getAdapterPosition();
-            if (pos == RecyclerView.NO_POSITION || pos < 0 || pos >= recentFileItems.size()) {
+
+            int pos = holder.getBindingAdapterPosition();
+
+            if (pos == RecyclerView.NO_POSITION
+                    || pos < 0
+                    || pos >= recentFileItems.size()) {
                 return;
             }
-            RecentFileItem removed = recentFileItems.remove(pos);
-            invalidateCacheKey(buildCacheKey(removed));
-            notifyItemRemoved(pos);
-            notifyItemRangeChanged(pos, recentFileItems.size());
-            DeletePDF.Remove_PDF_From_Storage(v.getContext(), pos);
-            if (listener != null) {
-                listener.onRemove();
+
+            RecentFileItem item = recentFileItems.get(pos);
+            long recordId = item.getId();
+
+            if (recordId <= 0) {
+                Toast.makeText(
+                        v.getContext(),
+                        "Unable to identify this history record.",
+                        Toast.LENGTH_SHORT
+                ).show();
+                return;
             }
+
+            HistoryRepository.getInstance(appContext).deleteRecentFile(
+                    recordId,
+                    new HistoryRepository.ResultCallback<Integer>() {
+
+                        @Override
+                        public void onSuccess(Integer deletedCount) {
+
+                            if (deletedCount == null || deletedCount == 0) {
+                                Toast.makeText(
+                                        appContext,
+                                        "History record was not found.",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                                return;
+                            }
+
+                            int currentPosition = recentFileItems.indexOf(item);
+
+                            if (currentPosition == -1) {
+                                return;
+                            }
+
+                            recentFileItems.remove(currentPosition);
+
+                            invalidateCacheKey(buildCacheKey(item));
+
+                            notifyItemRemoved(currentPosition);
+                            notifyItemRangeChanged(
+                                    currentPosition,
+                                    recentFileItems.size()
+                            );
+
+                            if (listener != null) {
+                                listener.onRemove();
+                            }
+                        }
+
+                        @Override
+                        public void onError(Exception exception) {
+
+                            Toast.makeText(
+                                    appContext,
+                                    "Unable to delete history record.",
+                                    Toast.LENGTH_SHORT
+                            ).show();
+                        }
+                    }
+            );
         });
+
     }
 
     @Override

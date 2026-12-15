@@ -109,17 +109,13 @@ public class ImgFromPDF extends FontBaseActivity {
                     );
 
 
-                    ExtractPDF extractPDF = new ExtractPDF();
-
                     AtomicInteger processedPages = new AtomicInteger(0);
 
-
-
-                    extractPDF.setOnPageExtract(() -> {
+                    ExtractPDF.PageExtract pageListener = () -> {
 
                         int page = processedPages.incrementAndGet();
 
-                        int progress = (page * 100) / totalPages;
+                        int progress = Math.min(100, (page * 100) / totalPages);
 
 
                         handler.post(() -> {
@@ -128,17 +124,21 @@ public class ImgFromPDF extends FontBaseActivity {
                                 return;
                             }
 
-                            progressBar.setProgress(progress);
+                            if (progressBar != null) {
+                                progressBar.setProgress(progress);
+                            }
 
-                            countImgExtracted.setText(
-                                    page + " / " +
-                                            totalPages +
-                                            " pages processed"
-                            );
+                            if (countImgExtracted != null) {
+                                countImgExtracted.setText(
+                                        page + " / " +
+                                                totalPages +
+                                                " pages processed"
+                                );
+                            }
 
                         });
 
-                    });
+                    };
 
 
 
@@ -148,14 +148,15 @@ public class ImgFromPDF extends FontBaseActivity {
 
                         try {
 
-                            list = extractPDF.extractImages(
+                            list = ExtractPDF.extractImages(
                                     getApplicationContext(),
                                     uri,
                                     first,
                                     last,
                                     format,
                                     quality,
-                                    1
+                                    1,
+                                    pageListener
                             );
 
                         }
@@ -250,27 +251,20 @@ public class ImgFromPDF extends FontBaseActivity {
     }
 
     public void  showProgressBar(){
-
-
-        if (progressBar == null && loader_layout == null) return;
-
-
+        if (loader_layout == null) return;
         loader_layout.setVisibility(View.VISIBLE);
-
-
     }
 
     public void hideProgressBar(){
-
-        if (progressBar == null && loader_layout == null) return;
-
+        if (loader_layout == null) return;
         loader_layout.setVisibility(View.GONE);
-
-
     }
 
 
     private void  openOutputFragment(ArrayList<Uri> list,String format, String fileName){
+        if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) {
+            return;
+        }
 
         OutFrag_ImgFromPDF outputFragment=new OutFrag_ImgFromPDF();
 
@@ -300,6 +294,9 @@ public class ImgFromPDF extends FontBaseActivity {
     }
 
     private void conversionFailed(){
+        if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) {
+            return;
+        }
 
         getSupportFragmentManager()
                 .beginTransaction()

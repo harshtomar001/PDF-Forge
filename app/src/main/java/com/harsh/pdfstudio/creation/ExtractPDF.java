@@ -116,7 +116,22 @@ public class ExtractPDF {
     ) throws IOException {
         return extractImages(
                 context, pdfUri, first, last, format, quality,
-                threadCount, renderScale, terminationTimeoutMs, null);
+                threadCount, renderScale, terminationTimeoutMs, null, null);
+    }
+
+    public static ArrayList<Uri> extractImages(
+            Context context,
+            Uri pdfUri,
+            int first,
+            int last,
+            String format,
+            String quality,
+            int threadCount,
+            PageExtract pageListener
+    ) throws IOException {
+        return extractImages(
+                context, pdfUri, first, last, format, quality,
+                threadCount, 1.0f, DEFAULT_TERMINATION_TIMEOUT_MS, null, pageListener);
     }
 
     @androidx.annotation.VisibleForTesting
@@ -132,6 +147,34 @@ public class ExtractPDF {
             long terminationTimeoutMs,
             ExecutorService customPool
     ) throws IOException {
+        return extractImages(
+                context, pdfUri, first, last, format, quality,
+                threadCount, renderScale, terminationTimeoutMs, customPool, null);
+    }
+
+    public static ArrayList<Uri> extractImages(
+            Context context,
+            Uri pdfUri,
+            int first,
+            int last,
+            String format,
+            String quality,
+            int threadCount,
+            float renderScale,
+            long terminationTimeoutMs,
+            ExecutorService customPool,
+            PageExtract pageListener
+    ) throws IOException {
+
+        if (context == null) {
+            throw new IOException("Context is null");
+        }
+        if (pdfUri == null) {
+            throw new IOException("PDF URI is null");
+        }
+        if (first < 1 || last < first) {
+            throw new IOException("Invalid page range: " + first + ".." + last);
+        }
 
         if (threadCount < 1) {
             threadCount = 1;
@@ -209,7 +252,7 @@ public class ExtractPDF {
                                 && !Thread.currentThread().isInterrupted()) {
                             runWorker(
                                     appContext, pdfUri, first, last, type, actualFormat, qual, scale,
-                                    nextPage, cancelled, firstError, results, outputFiles
+                                    nextPage, cancelled, firstError, results, outputFiles, pageListener
                             );
                         }
                     } finally {
@@ -374,7 +417,8 @@ public class ExtractPDF {
             AtomicBoolean cancelled,
             AtomicReference<Throwable> firstError,
             Uri[] results,
-            File[] outputFiles
+            File[] outputFiles,
+            PageExtract pageListener
     ) {
         ParcelFileDescriptor pfd = null;
         PdfRenderer renderer = null;
@@ -481,7 +525,7 @@ public class ExtractPDF {
 
                     // Fires once per successfully completed page, from
                     // whichever worker thread finished it.
-                    PageExtract l = listener;
+                    PageExtract l = pageListener != null ? pageListener : listener;
                     if (l != null && !cancelled.get()) {
                         l.pageExtracted();
                     }
