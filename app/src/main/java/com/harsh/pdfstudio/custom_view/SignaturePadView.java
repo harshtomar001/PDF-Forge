@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PointF;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -22,16 +23,36 @@ import java.util.List;
  */
 public class SignaturePadView extends View {
 
-    private static final float DEFAULT_STROKE_DP = 3.5f;
+    private static final float DEFAULT_STROKE_DP = 4.0f;
     private static final float DEFAULT_PADDING_DP = 12f;
+
+    public static final class VectorSignature {
+        public final List<List<PointF>> strokes;
+        public final float strokeWidthRatio;
+        public final int color;
+        public final float aspectRatio;
+
+        public VectorSignature(
+                List<List<PointF>> strokes,
+                float strokeWidthRatio,
+                int color,
+                float aspectRatio) {
+            this.strokes = strokes;
+            this.strokeWidthRatio = strokeWidthRatio;
+            this.color = color;
+            this.aspectRatio = aspectRatio;
+        }
+    }
 
     private static final class Stroke {
         final Path path;
+        final List<PointF> points;
         final int color;
         final float strokeWidth;
 
-        Stroke(Path path, int color, float strokeWidth) {
+        Stroke(Path path, List<PointF> points, int color, float strokeWidth) {
             this.path = path;
+            this.points = points;
             this.color = color;
             this.strokeWidth = strokeWidth;
         }
@@ -137,7 +158,9 @@ public class SignaturePadView extends View {
                 path.moveTo(x, y);
                 // Tiny segment ensures a tap still renders a visible ink dot
                 path.lineTo(x + 0.1f, y + 0.1f);
-                currentStroke = new Stroke(path, inkColor, strokeWidthPx);
+                List<PointF> pts = new ArrayList<>();
+                pts.add(new PointF(x, y));
+                currentStroke = new Stroke(path, pts, inkColor, strokeWidthPx);
                 strokes.add(currentStroke);
                 lastX = x;
                 lastY = y;
@@ -149,6 +172,9 @@ public class SignaturePadView extends View {
                     float midX = (lastX + x) / 2f;
                     float midY = (lastY + y) / 2f;
                     currentStroke.path.quadTo(lastX, lastY, midX, midY);
+                    if (Math.hypot(x - lastX, y - lastY) >= 2f) {
+                        currentStroke.points.add(new PointF(x, y));
+                    }
                     lastX = x;
                     lastY = y;
                     invalidate();
@@ -158,6 +184,12 @@ public class SignaturePadView extends View {
             case MotionEvent.ACTION_UP:
                 if (currentStroke != null) {
                     currentStroke.path.lineTo(x, y);
+                    PointF lastPt = currentStroke.points.isEmpty()
+                            ? null
+                            : currentStroke.points.get(currentStroke.points.size() - 1);
+                    if (lastPt == null || Math.hypot(x - lastPt.x, y - lastPt.y) >= 0.5f) {
+                        currentStroke.points.add(new PointF(x, y));
+                    }
                     currentStroke = null;
                     invalidate();
                 }
@@ -252,5 +284,59 @@ public class SignaturePadView extends View {
         } catch (OutOfMemoryError | IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /**
+     * Exports all drawn strokes as normalized [0..1] vector point lists relative to the
+     * signature's tight bounding box, preserving proportional stroke width and aspect ratio.
+     */
+    @Nullable
+    public VectorSignature exportVectorSignature() {
+        if (strokes.isEmpty()) {
+            return null;
+        }
+        RectF union = new RectF();
+        RectF strokeBounds = new RectF();
+        boolean hasBounds = false;
+        float maxStrokeWidth = strokeWidthPx;
+        int sigColor = inkColor;
+
+        for (Stroke stroke : strokes) {
+            stroke.path.computeBounds(strokeBounds, true);
+            float halfStroke = stroke.strokeWidth / 2f + 1f;
+            strokeBounds.inset(-halfStroke, -halfStroke);
+            if (!hasBounds) {
+                union.set(strokeBounds);
+                hasBounds = true;
+            } else {
+                union.union(strokeBounds);
+            }
+            maxStrokeWidth = Math.max(maxStrokeWidth, stroke.strokeWidth);
+            sigColor = stroke.color;
+        }
+
+        if (!hasBounds) {
+            return null;
+        }
+
+        float boxW = Math.max(12f, union.width());
+        float boxH = Math.max(12f, union.height());
+        List<List<PointF>> normalized = new ArrayList<>(strokes.size());
+        for (Stroke stroke : strokes) {
+            if (stroke.points == null || stroke.points.isEmpty()) continue;
+            List<PointF> pts = new ArrayList<>(stroke.points.size());
+            for (PointF p : stroke.points) {
+                float nx = Math.max(0f, Math.min(1f, (p.x - union.left) / boxW));
+                float ny = Math.max(0f, Math.min(1f, (p.y - union.top) / boxH));
+                pts.add(new PointF(nx, ny));
+            }
+            normalized.add(pts);
+        }
+        if (normalized.isEmpty()) {
+            return null;
+        }
+        float strokeWidthRatio = Math.max(0.004f, maxStrokeWidth / boxW);
+        float aspectRatio = Math.max(0.1f, boxW / boxH);
+        return new VectorSignature(normalized, strokeWidthRatio, sigColor, aspectRatio);
     }
 }

@@ -53,4 +53,14 @@ public class OfficeConversionValidatorTest {
         assertTrue(OfficeApiConfig.buildEndpointUrl(OfficeApiConfig.DocumentType.PPTX).endsWith("/PdfStudio/pptx-to-pdf"));
         assertTrue(OfficeApiConfig.buildEndpointUrl(OfficeApiConfig.DocumentType.DOCX).endsWith("/PdfStudio/docx-to-pdf"));
     }
+
+    @Test
+    public void releaseBuildDisablesMockAndPlaceholderEndpoints() {
+        assertTrue(OfficeApiConfig.isConversionEnabled(true, OfficeApiConfig.Mode.MOCK, "https://api.pdfstudio.example"));
+        assertFalse(OfficeApiConfig.isConversionEnabled(false, OfficeApiConfig.Mode.MOCK, "https://api.pdfstudio.example"));
+        assertFalse(OfficeApiConfig.isConversionEnabled(false, OfficeApiConfig.Mode.MOCK, "https://real.example.com"));
+        assertFalse(OfficeApiConfig.isConversionEnabled(false, OfficeApiConfig.Mode.REMOTE, "https://api.pdfstudio.example"));
+        assertFalse(OfficeApiConfig.isConversionEnabled(false, OfficeApiConfig.Mode.REMOTE, "http://insecure.example.com"));
+        assertTrue(OfficeApiConfig.isConversionEnabled(false, OfficeApiConfig.Mode.REMOTE, "https://real.example.com"));
+    }
 }

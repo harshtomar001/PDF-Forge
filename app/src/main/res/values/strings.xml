@@ -642,7 +642,8 @@
     <string name="divider_sign_up_with">or sign up with</string>
     <string name="link_log_in">Log in</string>
     <string name="drawer_default_user_name">Guest</string>
-    <string name="drawer_default_user_email">guest@email.com</string>
+    <string name="drawer_default_user_email">Sign in to sync your profile &amp; preferences</string>
+    <string name="drawer_sign_in_cta">Sign In / Sign Up</string>
     <string name="drawer_cd_profile_avatar">Profile picture</string>
     <string name="drawer_section_application">Application</string>
     <string name="drawer_section_legal">Legal</string>

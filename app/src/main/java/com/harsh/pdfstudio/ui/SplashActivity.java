@@ -1,13 +1,12 @@
 package com.harsh.pdfstudio.ui;
 
-
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
-
 
 public class SplashActivity extends AppCompatActivity {
 
@@ -17,24 +16,26 @@ public class SplashActivity extends AppCompatActivity {
 
     private SplashView splashView;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean navigated = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
 
-        // Full-screen, no action bar
         if (getSupportActionBar() != null) getSupportActionBar().hide();
 
         splashView = new SplashView(this);
         setContentView(splashView);
 
-        // Navigate to main screen after animation completes
         handler.postDelayed(() -> {
+            if (isFinishing() || isDestroyed() || navigated) {
+                return;
+            }
+            navigated = true;
             Intent intent = new Intent(SplashActivity.this, MainActivity.class);
             startActivity(intent);
             finish();
-            // Fade transition — matches the logo fade-in at end of animation
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         }, NAV_DELAY_MS);
     }

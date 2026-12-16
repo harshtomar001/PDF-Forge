@@ -1,18 +1,30 @@
 package com.harsh.pdfstudio.repository;
 
+import com.harsh.pdfstudio.BuildConfig;
+
 import java.util.Calendar;
-
-
 
 public class SubscriptionRepository {
 
     /**
-     * Flip this flag to test both UI states until real Billing data is wired up.
+     * Debug-only toggle for testing Premium UI states until Play Billing is integrated.
+     * Release builds never grant mock Premium entitlement regardless of this flag.
      */
     private static final boolean MOCK_IS_PREMIUM = true;
 
+    public SubscriptionData getSubscriptionData() {
+        return getSubscriptionData(BuildConfig.DEBUG);
+    }
+
+    /**
+     * Alias retained for compatibility; enforces the same debug-only mock guard.
+     */
     public SubscriptionData getMockSubscriptionData() {
-        if (MOCK_IS_PREMIUM) {
+        return getSubscriptionData();
+    }
+
+    public static SubscriptionData getSubscriptionData(boolean isDebugBuild) {
+        if (isDebugBuild && MOCK_IS_PREMIUM) {
             Calendar started = Calendar.getInstance();
             started.set(2026, Calendar.AUGUST, 30);
 

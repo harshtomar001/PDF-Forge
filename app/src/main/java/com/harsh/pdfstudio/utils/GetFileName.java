@@ -17,7 +17,7 @@ public class GetFileName {
             cursor = context.getContentResolver()
                     .query(uri, null, null, null, null);
         } catch (Exception e) {
-            android.util.Log.w("GetFileName", "Unable to query display name for URI: " + uri, e);
+            SafeLog.w("GetFileName", "Unable to query display name for URI: " + SafeLog.redactUri(uri), e);
         }
 
         if (cursor != null) {

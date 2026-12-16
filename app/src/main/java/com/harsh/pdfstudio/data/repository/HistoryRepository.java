@@ -293,28 +293,27 @@ public class HistoryRepository {
     public void getRecentFiles(
             @NonNull ResultCallback<ArrayList<RecentFileItem>> callback
     ) {
+        getRecentFiles(0, callback);
+    }
+
+    /**
+     * Retrieves up to {@code limit} newest history records (or all if {@code limit <= 0}).
+     */
+    public void getRecentFiles(
+            int limit,
+            @NonNull ResultCallback<ArrayList<RecentFileItem>> callback
+    ) {
 
         executor.execute(() -> {
 
             try {
                 ensureLegacyMigrated();
 
-                List<RecentFileEntity> entities =
-                        recentFileDao.getAllNewestFirst();
+                List<RecentFileEntity> entities = limit > 0
+                        ? recentFileDao.getRecentNewestFirst(limit)
+                        : recentFileDao.getAllNewestFirst();
 
-                ArrayList<RecentFileItem> items = new ArrayList<>();
-
-                for (RecentFileEntity entity : entities) {
-
-                    items.add(new RecentFileItem(
-                            entity.getId(),
-                            entity.getPdfName(),
-                            entity.getPdfSize(),
-                            entity.getPdfDate(),
-                            entity.getPdfPages(),
-                            entity.getPdfUri()
-                    ));
-                }
+                ArrayList<RecentFileItem> items = mapEntitiesToItems(entities);
 
                 mainHandler.post(() -> callback.onSuccess(items));
 
@@ -325,6 +324,24 @@ public class HistoryRepository {
                 mainHandler.post(() -> callback.onError(exception));
             }
         });
+    }
+
+    private static ArrayList<RecentFileItem> mapEntitiesToItems(List<RecentFileEntity> entities) {
+        ArrayList<RecentFileItem> items = new ArrayList<>();
+        if (entities == null) {
+            return items;
+        }
+        for (RecentFileEntity entity : entities) {
+            items.add(new RecentFileItem(
+                    entity.getId(),
+                    entity.getPdfName(),
+                    entity.getPdfSize(),
+                    entity.getPdfDate(),
+                    entity.getPdfPages(),
+                    entity.getPdfUri()
+            ));
+        }
+        return items;
     }
 
     /**

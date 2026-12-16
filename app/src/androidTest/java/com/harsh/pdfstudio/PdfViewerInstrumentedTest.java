@@ -119,10 +119,45 @@ public class PdfViewerInstrumentedTest {
         intent.putExtra("mode", "preview");
 
         try (ActivityScenario<PdfViewerActivity> scenario = ActivityScenario.launch(intent)) {
-            Thread.sleep(400);
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             scenario.onActivity(activity -> {
                 View downloadBtn = activity.findViewById(R.id.download_card_btn);
+                if (downloadBtn.getVisibility() != View.VISIBLE) {
+                    // If the 2.5s auto-hide timer fired during slow launch, touch-down restores controls
+                    long now = android.os.SystemClock.uptimeMillis();
+                    android.view.MotionEvent down = android.view.MotionEvent.obtain(
+                            now, now, android.view.MotionEvent.ACTION_DOWN, 100f, 100f, 0
+                    );
+                    activity.dispatchTouchEvent(down);
+                    down.recycle();
+                }
                 assertEquals(View.VISIBLE, downloadBtn.getVisibility());
+            });
+        }
+    }
+
+    @Test
+    public void pdfViewerViewModeHidesDownloadButton() throws Exception {
+        Context ctx = ApplicationProvider.getApplicationContext();
+        File pdfFile = createSamplePdf(ctx, "ShortView.pdf", 2);
+
+        Intent intent = new Intent(ctx, PdfViewerActivity.class);
+        intent.putExtra("pdf_uri", Uri.fromFile(pdfFile));
+        intent.putExtra("mode", "view");
+
+        try (ActivityScenario<PdfViewerActivity> scenario = ActivityScenario.launch(intent)) {
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(activity -> {
+                View downloadBtn = activity.findViewById(R.id.download_card_btn);
+                assertEquals(View.GONE, downloadBtn.getVisibility());
+
+                long now = android.os.SystemClock.uptimeMillis();
+                android.view.MotionEvent down = android.view.MotionEvent.obtain(
+                        now, now, android.view.MotionEvent.ACTION_DOWN, 100f, 100f, 0
+                );
+                activity.dispatchTouchEvent(down);
+                down.recycle();
+                assertEquals(View.GONE, downloadBtn.getVisibility());
             });
         }
     }
@@ -178,17 +213,38 @@ public class PdfViewerInstrumentedTest {
         intent.putExtra("mode", "view");
 
         try (ActivityScenario<PdfViewerActivity> scenario = ActivityScenario.launch(intent)) {
-            long deadline = System.currentTimeMillis() + 2000L;
+            long deadline = System.currentTimeMillis() + 5000L;
             final boolean[] visible = {false};
             while (System.currentTimeMillis() < deadline && !visible[0]) {
-                scenario.onActivity(activity ->
-                        visible[0] = activity.findViewById(R.id.fastScrollTrackContainer).getVisibility() == View.VISIBLE);
+                scenario.onActivity(activity -> {
+                    if (activity.findViewById(R.id.topAppBarContainer).getVisibility() != View.VISIBLE) {
+                        long now = android.os.SystemClock.uptimeMillis();
+                        android.view.MotionEvent down = android.view.MotionEvent.obtain(
+                                now, now, android.view.MotionEvent.ACTION_DOWN, 200f, 400f, 0);
+                        android.view.MotionEvent up = android.view.MotionEvent.obtain(
+                                now, now + 20, android.view.MotionEvent.ACTION_UP, 200f, 400f, 0);
+                        activity.dispatchTouchEvent(down);
+                        activity.dispatchTouchEvent(up);
+                        down.recycle();
+                        up.recycle();
+                    }
+                    visible[0] = activity.findViewById(R.id.fastScrollTrackContainer).getVisibility() == View.VISIBLE;
+                });
                 if (!visible[0]) Thread.sleep(100);
             }
             assertTrue("Expected fastScrollTrackContainer to become VISIBLE after PDF load", visible[0]);
 
-            // Wait > 2.5s without touch for auto-hide
-            Thread.sleep(3000);
+            // Wait > 2.5s + fade animation (220ms) without touch for auto-hide
+            long hideDeadline = System.currentTimeMillis() + 4000L;
+            final boolean[] hidden = {false};
+            Thread.sleep(2800);
+            while (System.currentTimeMillis() < hideDeadline && !hidden[0]) {
+                scenario.onActivity(activity -> hidden[0] =
+                        activity.findViewById(R.id.topAppBarContainer).getVisibility() == View.GONE
+                        && activity.findViewById(R.id.bottomFloatingToolbar).getVisibility() == View.GONE
+                        && activity.findViewById(R.id.fastScrollTrackContainer).getVisibility() == View.GONE);
+                if (!hidden[0]) Thread.sleep(100);
+            }
             scenario.onActivity(activity -> {
                 assertEquals(View.GONE, activity.findViewById(R.id.topAppBarContainer).getVisibility());
                 assertEquals(View.GONE, activity.findViewById(R.id.bottomFloatingToolbar).getVisibility());

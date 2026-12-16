@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
 
+    <!-- Narrowed to generated_pdfs (MergePdfRenderer / AppStorageManager) to avoid exposing filesDir root -->
     <files-path
-        name="internal_files"
-        path="." />
+        name="generated_pdfs"
+        path="generated_pdfs/" />
 
+    <!-- Required by ImageConversion, CompressPDF, OfficeConversionClient, PDF_Merging -->
     <external-files-path
         name="external_files"
         path="." />
 
+    <!-- Required by ExtractPDF, GeneratePDF, PDF_Compression, ReversingPDF, RotatingPDF, Spliting_PDF, PdfToImageUri, SaveBitmapGetUri -->
     <cache-path
         name="cache"
         path="." />
-
-
 
 </paths>

@@ -27,7 +27,7 @@ public class AddImageView extends View {
 
     private ImageObject activeImage=null;
 
-    private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
 
     private final Paint activeHandlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -68,6 +68,65 @@ public class AddImageView extends View {
     private float lastTouchY;
 
     private boolean isDragging = false;
+    private boolean signatureMode = false;
+    @Nullable
+    private SignaturePadView.VectorSignature vectorSignature;
+
+    public void setSignatureMode(boolean signatureMode) {
+        this.signatureMode = signatureMode;
+    }
+
+    public void setVectorSignature(SignaturePadView.VectorSignature sig, long id) {
+        if (sig == null) return;
+        this.signatureMode = true;
+        this.vectorSignature = sig;
+
+        ImageObject image = new ImageObject();
+        image.setId(id);
+        image.setSelected(true);
+        for (ImageObject img : imageList) {
+            img.setSelected(false);
+        }
+        if (pageBounds.isEmpty()) {
+            calculatePageBounds();
+        }
+        if (pageBitmap != null) {
+            float aspectRatio = Math.max(0.1f, sig.aspectRatio);
+            image.setAspectRation(aspectRatio);
+            float maxW = pageBounds.width() * DEFAULT_IMAGE_SCALE;
+            float maxH = pageBounds.height() * DEFAULT_IMAGE_SCALE;
+            float drawW = maxW;
+            float drawH = drawW / aspectRatio;
+            if (drawH > maxH) {
+                drawH = maxH;
+                drawW = drawH * aspectRatio;
+            }
+            float left = pageBounds.centerX() - drawW / 2f;
+            float top = pageBounds.centerY() - drawH / 2f;
+            image.setBounds(left, top, left + drawW, top + drawH);
+        }
+        activeImage = image;
+        imageList.add(image);
+        notifySelectionChanged();
+        invalidate();
+    }
+
+    @Nullable
+    public com.harsh.pdfstudio.operations.SignatureOperation buildVectorSignatureOperation() {
+        if (vectorSignature == null || activeImage == null) {
+            return null;
+        }
+        RectF normBounds = convertViewToNormalizedBounds(activeImage.getBounds());
+        if (normBounds.width() <= 0f || normBounds.height() <= 0f) {
+            return null;
+        }
+        return new com.harsh.pdfstudio.operations.SignatureOperation(
+                vectorSignature.strokes,
+                normBounds,
+                vectorSignature.strokeWidthRatio,
+                vectorSignature.color
+        );
+    }
 
     private enum TouchMode {
         NONE,
@@ -242,13 +301,13 @@ public class AddImageView extends View {
 
         if(pageBitmap!=null){
 
-            canvas.drawBitmap(pageBitmap,null,pageBounds,null);
+            canvas.drawBitmap(pageBitmap,null,pageBounds,bitmapPaint);
         }
 
 
         for(ImageObject image:imageList){
 
-            if (image != null && image.getBitmap() != null) {
+            if (image != null && (image.getBitmap() != null || vectorSignature != null)) {
 
                 canvas.save();
 
@@ -264,13 +323,22 @@ public class AddImageView extends View {
 
                 canvas.scale(sx, sy, cx, cy);
 
-
-                canvas.drawBitmap(
-                        image.getBitmap(),
-                        null,
-                        bounds,
-                        bitmapPaint
-                );
+                if (vectorSignature != null && image.getBitmap() == null) {
+                    new com.harsh.pdfstudio.operations.SignatureOperation(
+                            vectorSignature.strokes,
+                            new RectF(0f, 0f, 1f, 1f),
+                            vectorSignature.strokeWidthRatio,
+                            vectorSignature.color
+                    ).drawOnCanvas(canvas, bounds);
+                } else {
+                    com.harsh.pdfstudio.renderer.AddImageRenderer.drawBitmapHighQuality(
+                            canvas,
+                            image.getBitmap(),
+                            bounds,
+                            bitmapPaint,
+                            signatureMode
+                    );
+                }
 
 
                 if(image.isSelected()){
@@ -1243,6 +1311,40 @@ public class AddImageView extends View {
         invalidate();
     }
 
+    public void nudgeActiveImage(float dx, float dy) {
+        if (activeImage == null) return;
+        RectF bounds = new RectF(activeImage.getBounds());
+        bounds.offset(dx, dy);
+        if (pageBounds.width() > 0f && pageBounds.height() > 0f) {
+            if (bounds.left < pageBounds.left) bounds.offset(pageBounds.left - bounds.left, 0f);
+            if (bounds.top < pageBounds.top) bounds.offset(0f, pageBounds.top - bounds.top);
+            if (bounds.right > pageBounds.right) bounds.offset(pageBounds.right - bounds.right, 0f);
+            if (bounds.bottom > pageBounds.bottom) bounds.offset(0f, pageBounds.bottom - bounds.bottom);
+        }
+        activeImage.setBounds(bounds.left, bounds.top, bounds.right, bounds.bottom);
+        invalidate();
+    }
+
+    public void resizeActiveImageByDelta(float deltaPx) {
+        if (activeImage == null) return;
+        RectF bounds = new RectF(activeImage.getBounds());
+        float curW = bounds.width();
+        float curH = bounds.height();
+        if (curW <= 0f || curH <= 0f) return;
+        float aspect = curW / curH;
+        float newW = Math.max(40f, curW + deltaPx);
+        float newH = Math.max(40f / Math.max(0.1f, aspect), newW / aspect);
+        if (pageBounds.width() > 0f && pageBounds.height() > 0f) {
+            newW = Math.min(newW, pageBounds.width());
+            newH = Math.min(newH, pageBounds.height());
+        }
+        float cx = bounds.centerX();
+        float cy = bounds.centerY();
+        bounds.set(cx - newW / 2f, cy - newH / 2f, cx + newW / 2f, cy + newH / 2f);
+        activeImage.setBounds(bounds.left, bounds.top, bounds.right, bounds.bottom);
+        invalidate();
+    }
+
     private void notifySelectionChanged() {
 
         if (selectionListener != null) {
@@ -1253,6 +1355,8 @@ public class AddImageView extends View {
     public  void  clearTrash(){
 
         setPageBitmap(null);
+        vectorSignature = null;
+        signatureMode = false;
         imageList.clear();
         invalidate();
 
@@ -1303,6 +1407,8 @@ public class AddImageView extends View {
         selectionListener = null;
         pageBitmap = null;
         activeImage = null;
+        vectorSignature = null;
+        signatureMode = false;
         if (imageList != null) {
             for (ImageObject obj : imageList) {
                 if (obj != null) {

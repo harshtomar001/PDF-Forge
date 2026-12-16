@@ -29,6 +29,7 @@
             android:scaleY="1.2"
             android:clickable="false"
             android:focusable="false"
+            android:saveEnabled="false"
             app:buttonTint="@color/radio_selector"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"

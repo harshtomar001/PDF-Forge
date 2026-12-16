@@ -249,9 +249,9 @@ public class ReversePDF extends FontBaseActivity {
                 }
 
 
-                Log.d(
+                com.harsh.pdfstudio.utils.SafeLog.d(
                         TAG,
-                        "Output URI: " + outputUri
+                        "Output URI ready: " + com.harsh.pdfstudio.utils.SafeLog.redactUri(outputUri)
                 );
 
 

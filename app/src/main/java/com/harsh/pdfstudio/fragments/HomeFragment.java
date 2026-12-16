@@ -55,12 +55,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
 import com.harsh.pdfstudio.data.repository.HistoryRepository;
+import com.harsh.pdfstudio.utils.HistoryThumbnailCache;
 
 public class HomeFragment extends Fragment {
 
@@ -70,12 +69,9 @@ public class HomeFragment extends Fragment {
     TextView no_history_text;
     TextView title;
     ImageView menuBtn;
-
-
-
     private View rateApp;
-
     private  homeActionListener listener;
+
 
     @Override
     public void onAttach(@NonNull android.content.Context context) {
@@ -97,7 +93,7 @@ public class HomeFragment extends Fragment {
 
     }
 
-    ExecutorService executors= Executors.newSingleThreadExecutor();
+    private final ExecutorService executors = com.harsh.pdfstudio.utils.AppExecutors.diskIo();
     Handler handler = new Handler(Looper.getMainLooper());
 
     Class<?> destinatedActivityForViewPager = CreatePDF.class;
@@ -172,18 +168,6 @@ public class HomeFragment extends Fragment {
 
         }
 
-        ImageView notificationBtn = view.findViewById(R.id.notificationBtn);
-
-        if (notificationBtn != null) {
-
-            notificationBtn.setOnClickListener(v -> {
-                if (listener != null) {
-                    listener.onNotificationClicked();
-                }
-            });
-
-        }
-
 
         View profile  = view.findViewById(R.id.profileBtn);
 
@@ -199,7 +183,7 @@ public class HomeFragment extends Fragment {
 
 
 
-        SpannableString text = new SpannableString("PDF Studio");
+        SpannableString text = new SpannableString("PDF Forge");
 
         text.setSpan(
                 new ForegroundColorSpan(Color.WHITE),
@@ -212,15 +196,15 @@ public class HomeFragment extends Fragment {
                         ContextCompat
                                 .getColor(
                                         requireContext(),
-                                        R.color.gold)
+                                        R.color.gold
+                                )
                 ),
                 4,
-                10,                    // STUDIO
+                9,                    // Forge
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         );
 
         title.setText(text);
-
 
         no_history_text=view.findViewById(R.id.no_recent_fileText);
         no_history_img=view.findViewById(R.id.no_recentFile_Img);
@@ -257,8 +241,10 @@ public class HomeFragment extends Fragment {
         );
 
         SlideAdapter adapter = new SlideAdapter(images, item -> {
+
             if (getContext() == null) return;
             startActivity(new Intent(requireContext(), destinatedActivityForViewPager));
+
         });
 
         viewPager.setAdapter(adapter);
@@ -328,7 +314,6 @@ public class HomeFragment extends Fragment {
         });
 
 
-
         TextView versionText=view.findViewById(R.id.versionText);
 
         loadRecentFiles(view);
@@ -358,8 +343,8 @@ public class HomeFragment extends Fragment {
         LinearLayout feedback = requireActivity().findViewById(R.id.item_feedback);
         TextView userName = requireActivity().findViewById(R.id.tv_user_name);
         TextView userEmail = requireActivity().findViewById(R.id.tv_user_email);
-        updateDrawerHeader(userName, userEmail);
-        updateNotificationBadge(view);
+        View btnSignIn = requireActivity().findViewById(R.id.btn_drawer_sign_in);
+        updateDrawerHeader(userName, userEmail, btnSignIn);
 
 
         menuBtn.setOnClickListener(v -> {
@@ -458,33 +443,39 @@ public class HomeFragment extends Fragment {
         View root = getView();
         if (root != null) {
             loadRecentFiles(root);
-            updateNotificationBadge(root);
         }
         if (getActivity() != null) {
             TextView userName = getActivity().findViewById(R.id.tv_user_name);
             TextView userEmail = getActivity().findViewById(R.id.tv_user_email);
-            updateDrawerHeader(userName, userEmail);
+            View btnSignIn = getActivity().findViewById(R.id.btn_drawer_sign_in);
+            updateDrawerHeader(userName, userEmail, btnSignIn);
         }
     }
 
-    private void updateDrawerHeader(TextView userName, TextView userEmail) {
+    private void updateDrawerHeader(TextView userName, TextView userEmail, View btnSignIn) {
         if (userName == null || userEmail == null) return;
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user != null) {
             String name = user.getDisplayName();
-            userName.setText(name != null && !name.trim().isEmpty() ? name : "PDF Studio User");
-            userEmail.setText(user.getEmail() != null ? user.getEmail() : "guest@email.com");
+            userName.setText(name != null && !name.trim().isEmpty() ? name : "PDF Forge User");
+            userEmail.setText(user.getEmail() != null ? user.getEmail() : "");
+            if (btnSignIn != null) {
+                btnSignIn.setVisibility(View.GONE);
+            }
         } else {
-            userName.setText("Guest");
-            userEmail.setText("guest@email.com");
+            userName.setText(R.string.drawer_default_user_name);
+            userEmail.setText(R.string.drawer_default_user_email);
+            if (btnSignIn != null) {
+                btnSignIn.setVisibility(View.VISIBLE);
+                btnSignIn.setOnClickListener(v -> {
+                    DrawerLayout dl = getActivity() != null ? getActivity().findViewById(R.id.drawerLayout) : null;
+                    if (dl != null) {
+                        dl.closeDrawer(GravityCompat.START);
+                    }
+                    startActivity(new Intent(requireContext(), com.harsh.pdfstudio.ui.AuthActivity.class));
+                });
+            }
         }
-    }
-
-    private void updateNotificationBadge(View root) {
-        View badge = root.findViewById(R.id.notificationBadge);
-        if (badge == null || getContext() == null) return;
-        int unread = com.harsh.pdfstudio.notifications.NotificationRepository.getUnreadCount(requireContext());
-        badge.setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
     }
 
     private void openExternalUrl(String url) {
@@ -515,6 +506,7 @@ public class HomeFragment extends Fragment {
 
         HistoryRepository.getInstance(requireContext())
                 .getRecentFiles(
+                        2,
                         new HistoryRepository.ResultCallback<ArrayList<RecentFileItem>>() {
 
                             @Override
@@ -649,6 +641,10 @@ public class HomeFragment extends Fragment {
                                                                     return;
                                                                 }
 
+                                                                HistoryThumbnailCache.invalidate(
+                                                                        HistoryThumbnailCache.buildCacheKey(file)
+                                                                );
+
                                                                 loadRecentFiles(view);
                                                             }
 
@@ -672,49 +668,57 @@ public class HomeFragment extends Fragment {
                                                 );
                                     });
 
-                                    final Context appContext =
-                                            requireContext().getApplicationContext();
+                                    final String cacheKey = HistoryThumbnailCache.buildCacheKey(file);
+                                    final ImageView previewImg = viewFile.findViewById(R.id.pagePreview);
+                                    final TextView waterMark = viewFile.findViewById(R.id.textPDF);
 
-                                    executors.execute(() -> {
+                                    Bitmap cachedThumb = HistoryThumbnailCache.get(cacheKey);
+                                    if (cachedThumb != null && !cachedThumb.isRecycled()) {
+                                        previewImg.setImageBitmap(cachedThumb);
+                                        waterMark.setVisibility(View.VISIBLE);
+                                    } else {
+                                        previewImg.setImageResource(R.drawable.pdf_icon_2);
+                                        waterMark.setVisibility(View.GONE);
 
-                                        Bitmap firstPage =
-                                                GetFirstPage.getFirstPageBitmap(
-                                                        appContext,
-                                                        uri
-                                                );
+                                        final Context appContext =
+                                                requireContext().getApplicationContext();
 
-                                        handler.post(() -> {
+                                        executors.execute(() -> {
 
-                                            if (!isAdded() ||
-                                                    getView() != view ||
-                                                    viewFile.getParent() != container) {
+                                            Bitmap firstPage =
+                                                    GetFirstPage.getFirstPageThumbnail(
+                                                            appContext,
+                                                            uri,
+                                                            HistoryThumbnailCache.THUMBNAIL_MAX_DIM_PX
+                                                    );
 
-                                                if (firstPage != null &&
-                                                        !firstPage.isRecycled()) {
-                                                    firstPage.recycle();
+                                            if (firstPage != null && !firstPage.isRecycled()) {
+                                                HistoryThumbnailCache.put(cacheKey, firstPage);
+                                            }
+
+                                            handler.post(() -> {
+
+                                                if (!isAdded() ||
+                                                        getView() != view ||
+                                                        viewFile.getParent() != container) {
+                                                    return;
                                                 }
 
-                                                return;
-                                            }
+                                                if (firstPage != null && !firstPage.isRecycled()) {
 
-                                            ImageView previewImg =
-                                                    viewFile.findViewById(R.id.pagePreview);
+                                                    previewImg.setImageBitmap(firstPage);
+                                                    waterMark.setVisibility(View.VISIBLE);
 
-                                            if (firstPage != null) {
+                                                } else {
 
-                                                previewImg.setImageBitmap(firstPage);
-
-                                                ((TextView) viewFile.findViewById(R.id.textPDF))
-                                                        .setVisibility(View.VISIBLE);
-
-                                            } else {
-
-                                                previewImg.setImageResource(
-                                                        R.drawable.pdf_icon_2
-                                                );
-                                            }
+                                                    previewImg.setImageResource(
+                                                            R.drawable.pdf_icon_2
+                                                    );
+                                                    waterMark.setVisibility(View.GONE);
+                                                }
+                                            });
                                         });
-                                    });
+                                    }
 
                                     container.addView(viewFile);
                                 }
@@ -748,7 +752,6 @@ public class HomeFragment extends Fragment {
     @Override
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        executors.shutdownNow();
         super.onDestroy();
     }
 
@@ -764,12 +767,9 @@ public class HomeFragment extends Fragment {
     public interface  homeActionListener{
 
         void  onProfileClicked();
-        void  onNotificationClicked();
         void  onSearchClicked();
-
         void  onLoginClicked();
 
     }
-
 
 }

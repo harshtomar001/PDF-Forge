@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PointF;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -43,6 +45,7 @@ public class EraserView extends View {
     private Bitmap workingBitmap;
     private Canvas eraseCanvas;
     private Paint erasePaint;
+    private int currentEraserColor = Color.WHITE;
 
     private Bitmap pageBitmap;
 
@@ -80,8 +83,8 @@ public class EraserView extends View {
         zoomController = new ZoomController();
 
         erasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        erasePaint.setColor(Color.WHITE);
         erasePaint.setStyle(Paint.Style.FILL);
+        applyErasePaintColor(erasePaint, currentEraserColor);
 
         initGesture();
 
@@ -126,7 +129,6 @@ public class EraserView extends View {
         );
 
         if (workingBitmap != null) {
-
             canvas.drawBitmap(
                     workingBitmap,
                     0,
@@ -440,15 +442,16 @@ public class EraserView extends View {
         if (copy == null) {
             return;
         }
+        copy.setHasAlpha(true);
         workingBitmap = copy;
         eraseCanvas = new Canvas(workingBitmap);
         fitBitmapToView();
 
         if (erasePaint == null) {
             erasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            erasePaint.setColor(Color.WHITE);
             erasePaint.setStyle(Paint.Style.FILL);
         }
+        applyErasePaintColor(erasePaint, currentEraserColor);
 
         invalidate();
     }
@@ -517,6 +520,7 @@ public class EraserView extends View {
         // 4. Replace old working bitmap
         Bitmap oldBitmap = workingBitmap;
 
+        newBitmap.setHasAlpha(true);
         workingBitmap = newBitmap;
 
         // 5. Create a NEW canvas attached to the new bitmap
@@ -570,6 +574,7 @@ public class EraserView extends View {
         if (fresh == null) {
             return;
         }
+        fresh.setHasAlpha(true);
         Bitmap oldBitmap = workingBitmap;
         workingBitmap = fresh;
         eraseCanvas = new Canvas(workingBitmap);
@@ -578,7 +583,7 @@ public class EraserView extends View {
         replayPaint.setStyle(Paint.Style.FILL);
 
         for (EraseStroke stroke : strokeHistory) {
-            replayPaint.setColor(stroke.color);
+            applyErasePaintColor(replayPaint, stroke.color);
             if (stroke.points.isEmpty()) {
                 continue;
             }
@@ -638,11 +643,22 @@ public class EraserView extends View {
     }
 
     public void setEraserColor(int color) {
+        currentEraserColor = color;
         if (erasePaint == null) {
             erasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             erasePaint.setStyle(Paint.Style.FILL);
         }
-        erasePaint.setColor(color);
+        applyErasePaintColor(erasePaint, color);
+    }
+
+    public int getEraserColor() {
+        return currentEraserColor;
+    }
+
+    private static void applyErasePaintColor(Paint paint, int color) {
+        paint.setAntiAlias(true);
+        paint.setXfermode(null);
+        paint.setColor(Color.alpha(color) == 0 ? Color.WHITE : color);
     }
 
 }

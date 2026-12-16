@@ -122,6 +122,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
     private  int currentPage;
 
     PhotoView edit_page_imageView;
+    com.harsh.pdfstudio.custom_view.SignatureOverlayView signatureOverlayView;
 
     int addTextTextColor = Color.BLUE;
 
@@ -238,9 +239,8 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
     EditPdfViewModel pdfOperationModel;
 
-    int maxMemory = (int) (Runtime.getRuntime().maxMemory() / 1024);
-
-    int cacheSize = maxMemory / 8;
+    private final com.harsh.pdfstudio.utils.EditorBitmapCacheBudget.Partition cacheBudget =
+            com.harsh.pdfstudio.utils.EditorBitmapCacheBudget.computePartition();
 
     EditText addTextEditText;
 
@@ -308,20 +308,10 @@ public class Edit_Pdf_Edit_Page extends Fragment {
     List<PageItem> addedImageUri=new ArrayList<>(); //  for  the  add image tool
 
     private final LruCache<Long, Bitmap> cachedBitmap =
-            new LruCache<>(cacheSize) {
-        @Override
-        protected int sizeOf(Long key, Bitmap bitmap) {
-            return bitmap.getByteCount() / 1024;
-        }
-    };
+            com.harsh.pdfstudio.utils.EditorBitmapCacheBudget.createCache(cacheBudget.editorOriginalKb);
 
     private final LruCache<Long, Bitmap> modifiedBitmaps =
-            new LruCache<>(cacheSize){
-        @Override
-        protected int sizeOf(Long item, Bitmap bitmap) {
-            return bitmap.getByteCount() / 1024;
-        }
-    };
+            com.harsh.pdfstudio.utils.EditorBitmapCacheBudget.createCache(cacheBudget.editorModifiedKb);
 
     // watermark position
 
@@ -686,6 +676,10 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
         editPageLayout = view.findViewById(R.id.edit_page);
         edit_page_imageView = view.findViewById(R.id.edit_page_image);
+        signatureOverlayView = view.findViewById(R.id.signature_overlay_view);
+        if (signatureOverlayView != null) {
+            signatureOverlayView.attachPhotoView(edit_page_imageView);
+        }
         edit_page_cardview = view.findViewById(R.id.card_edit_pg_img_view);
         prevPage = view.findViewById(R.id.btn_prev_page);
         nextPage = view.findViewById(R.id.btn_next_page);
@@ -755,6 +749,9 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         edit_page_imageView.setMinimumScale(1f);
         edit_page_imageView.setMediumScale(2.5f);
         edit_page_imageView.setMaximumScale(8f);
+        if (signatureOverlayView != null) {
+            edit_page_imageView.setOnMatrixChangeListener(rect -> signatureOverlayView.invalidate());
+        }
 
         //  crop layout
 
@@ -920,9 +917,54 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
     }
 
-    private void loadPage(PageItem item) throws IOException {
+    private static int trailingSignatureStartIndex(@Nullable List<PageOperation> ops) {
+        if (ops == null || ops.isEmpty()) {
+            return 0;
+        }
+        int idx = ops.size();
+        while (idx > 0 && ops.get(idx - 1) instanceof com.harsh.pdfstudio.operations.SignatureOperation) {
+            idx--;
+        }
+        return idx;
+    }
 
-        if(modifiedIdSet.contains(item.getId())) {
+    private void updateSignatureOverlayForPage(@Nullable PageItem item) {
+        if (signatureOverlayView == null) {
+            return;
+        }
+        if (item == null || modifiedIdSet == null || !modifiedIdSet.contains(item.getId()) || modifiedPagesMap == null) {
+            signatureOverlayView.clearOperations();
+            return;
+        }
+        List<PageOperation> ops = modifiedPagesMap.get(item.getId());
+        if (ops == null || ops.isEmpty()) {
+            signatureOverlayView.clearOperations();
+            return;
+        }
+        int splitIdx = trailingSignatureStartIndex(ops);
+        if (splitIdx >= ops.size()) {
+            signatureOverlayView.clearOperations();
+            return;
+        }
+        List<com.harsh.pdfstudio.operations.SignatureOperation> trailing = new ArrayList<>();
+        for (int i = splitIdx; i < ops.size(); i++) {
+            PageOperation op = ops.get(i);
+            if (op instanceof com.harsh.pdfstudio.operations.SignatureOperation) {
+                trailing.add((com.harsh.pdfstudio.operations.SignatureOperation) op);
+            }
+        }
+        signatureOverlayView.setOperations(trailing);
+    }
+
+    private void loadPage(PageItem item) throws IOException {
+        updateSignatureOverlayForPage(item);
+
+        List<PageOperation> pageOps = (modifiedIdSet.contains(item.getId()) && modifiedPagesMap != null)
+                ? modifiedPagesMap.get(item.getId())
+                : null;
+        boolean hasRasterOps = pageOps != null && trailingSignatureStartIndex(pageOps) > 0;
+
+        if(modifiedIdSet.contains(item.getId()) && hasRasterOps) {
 
             Bitmap cachedBitmap_watermark = modifiedBitmaps.get(item.getId());
 
@@ -1730,7 +1772,11 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         if (bitmap == null || operations == null || isFragmentDestroyed || executorService.isShutdown()) {
             return CompletableFuture.completedFuture(bitmap);
         }
-        final List<PageOperation> opsCopy = new ArrayList<>(operations);
+        int rasterLimit = trailingSignatureStartIndex(operations);
+        final List<PageOperation> opsCopy = new ArrayList<>(operations.subList(0, rasterLimit));
+        if (opsCopy.isEmpty()) {
+            return CompletableFuture.completedFuture(bitmap);
+        }
         final Context appContext = getContext() != null ? getContext().getApplicationContext() : null;
         final com.harsh.pdfstudio.utils.SignatureTempFileTracker.ConsumerLease consumerLease =
                 (sharingDateBtwFrag != null && appContext != null)
@@ -2645,6 +2691,12 @@ public class Edit_Pdf_Edit_Page extends Fragment {
     }
 
     private void addImageLayout(@Nullable Uri preloadedImageUri) {
+        openAddImageOverlay(preloadedImageUri, null);
+    }
+
+    private void openAddImageOverlay(
+            @Nullable Uri preloadedImageUri,
+            @Nullable SignaturePadView.VectorSignature vectorSig) {
 
         releaseStagedSignatureFiles();
         addedImageUri.clear();
@@ -2660,6 +2712,43 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
         if (activeOverlay != null && (activeOverlay.isEmpty() || activeOverlay.peek() != addImageOverlay)) {
             activeOverlay.push(addImageOverlay);
+        }
+
+        boolean isSignatureMode = preloadedImageUri != null || vectorSig != null;
+        if (addImageView != null) {
+            addImageView.setSignatureMode(isSignatureMode);
+        }
+        TextView addImageTitle = addImageOverlay.findViewById(R.id.title);
+        if (addImageTitle != null) {
+            addImageTitle.setText(isSignatureMode ? "Place Signature" : "Add Image");
+        }
+        View imageTools = addImageOverlay.findViewById(R.id.layoutImageTools);
+        View signatureTools = addImageOverlay.findViewById(R.id.layoutSignatureTools);
+        if (swapImg_addImg != null) {
+            swapImg_addImg.setVisibility(isSignatureMode ? View.GONE : View.VISIBLE);
+        }
+        if (imageTools != null) {
+            imageTools.setVisibility(isSignatureMode ? View.GONE : View.VISIBLE);
+        }
+        if (signatureTools != null) {
+            signatureTools.setVisibility(isSignatureMode ? View.VISIBLE : View.GONE);
+            if (isSignatureMode) {
+                float density = getResources().getDisplayMetrics().density;
+                float moveStep = Math.max(1f, density * 2f);
+                float sizeStep = Math.max(2f, density * 4f);
+                View btnSizeMinus = addImageOverlay.findViewById(R.id.btnSignSizeMinus);
+                View btnSizePlus = addImageOverlay.findViewById(R.id.btnSignSizePlus);
+                View btnLeft = addImageOverlay.findViewById(R.id.btnSignMoveLeft);
+                View btnUp = addImageOverlay.findViewById(R.id.btnSignMoveUp);
+                View btnDown = addImageOverlay.findViewById(R.id.btnSignMoveDown);
+                View btnRight = addImageOverlay.findViewById(R.id.btnSignMoveRight);
+                if (btnSizeMinus != null) bindHoldRepeat(btnSizeMinus, () -> addImageView.resizeActiveImageByDelta(-sizeStep));
+                if (btnSizePlus != null) bindHoldRepeat(btnSizePlus, () -> addImageView.resizeActiveImageByDelta(sizeStep));
+                if (btnLeft != null) bindHoldRepeat(btnLeft, () -> addImageView.nudgeActiveImage(-moveStep, 0f));
+                if (btnUp != null) bindHoldRepeat(btnUp, () -> addImageView.nudgeActiveImage(0f, -moveStep));
+                if (btnDown != null) bindHoldRepeat(btnDown, () -> addImageView.nudgeActiveImage(0f, moveStep));
+                if (btnRight != null) bindHoldRepeat(btnRight, () -> addImageView.nudgeActiveImage(moveStep, 0f));
+            }
         }
 
 
@@ -2738,7 +2827,9 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                         return;
                     }
                     addImageView.setPageBitmap(bitmap);
-                    if (preloadedImageUri != null) {
+                    if (vectorSig != null) {
+                        addImageView.setVectorSignature(vectorSig, System.currentTimeMillis());
+                    } else if (preloadedImageUri != null) {
                         PageItem sigItem = new PageItem(preloadedImageUri, addedImageUri.size());
                         addedImageUri.add(sigItem);
                         GeneratePdfBitmap(sigItem, true, preloadedImageUri)
@@ -2777,6 +2868,18 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
 
         applyAddImage.setOnClickListener(v -> {
+
+            com.harsh.pdfstudio.operations.SignatureOperation vectorSigOp =
+                    addImageView.buildVectorSignatureOperation();
+            if (vectorSigOp != null) {
+                addOperation(vectorSigOp);
+                addedImageUri.clear();
+                addImageView.clearTrash();
+                releaseStagedSignatureFiles();
+                popOverlayIfTop(addImageOverlay);
+                addImageOverlay.setVisibility(View.GONE);
+                return;
+            }
 
             addImageObjectList.clear();
 
@@ -2958,15 +3061,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
                 int color  = colorPicker.getSelectedColor();
 
-                eraserColorPreview.setBackgroundColor(color);
-
-                if(eraserView != null){
-
-                    eraserView.setEraserColor(color);
-
-                }
-
-
+                updateEraserColorSelection(color);
 
             }
 
@@ -4275,11 +4370,14 @@ public class Edit_Pdf_Edit_Page extends Fragment {
             eraserView.setEraserSize(intVal);
         });
 
+        updateEraserColorSelection(Color.WHITE);
+
         eraserColorPreview.setOnClickListener(v -> {
             colorPicker.setVisibility(View.VISIBLE);
             colorPicker.bringToFront();
 
-            colorPicker.post(() -> colorPicker.setColor(Color.WHITE));
+            int currentColor = eraserView != null ? eraserView.getEraserColor() : Color.WHITE;
+            colorPicker.post(() -> colorPicker.setColor(currentColor));
 
             pushOverlay(colorPicker);
         });
@@ -4296,6 +4394,66 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
         cancelEraserBtn.setOnClickListener(v -> closeEraserOverlay());
 
+    }
+
+    private void updateEraserColorSelection(int color) {
+        if (eraserView != null) {
+            eraserView.setEraserColor(color);
+        }
+        if (eraserColorPreview != null) {
+            eraserColorPreview.setBackgroundColor(color);
+        }
+        if (eraserOverlay != null) {
+            TextView tvColorName = eraserOverlay.findViewById(R.id.tvEraserColorName);
+            if (tvColorName != null) {
+                tvColorName.setText(describeColorName(color));
+            }
+        }
+    }
+
+    private static String describeColorName(int color) {
+        int rgb = color & 0x00FFFFFF;
+        if (rgb == 0xFFFFFF) return "White";
+        if (rgb == 0x000000) return "Black";
+        if (rgb == 0xFF0000) return "Red";
+        if (rgb == 0x00FF00) return "Green";
+        if (rgb == 0x0000FF) return "Blue";
+        if (rgb == 0xFFFF00) return "Yellow";
+        if (rgb == 0x00FFFF) return "Cyan";
+        if (rgb == 0xFF00FF) return "Magenta";
+        return String.format(java.util.Locale.ROOT, "#%06X", rgb);
+    }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private void bindHoldRepeat(View button, Runnable action) {
+        final android.os.Handler repeatHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final Runnable repeatRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (!isUiAlive() || !button.isAttachedToWindow()) {
+                    return;
+                }
+                action.run();
+                repeatHandler.postDelayed(this, 45L);
+            }
+        };
+        button.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    v.setPressed(true);
+                    repeatHandler.removeCallbacks(repeatRunnable);
+                    action.run();
+                    repeatHandler.postDelayed(repeatRunnable, 220L);
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    v.setPressed(false);
+                    repeatHandler.removeCallbacks(repeatRunnable);
+                    return true;
+                default:
+                    return false;
+            }
+        });
     }
 
     private void showSignatureDialog() {
@@ -4369,74 +4527,14 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                 return;
             }
 
-            applyBtn.setEnabled(false);
-            Bitmap trimmed = signaturePad.exportTrimmedBitmap();
-            if (trimmed == null) {
-                applyBtn.setEnabled(true);
+            SignaturePadView.VectorSignature vectorSig = signaturePad.exportVectorSignature();
+            if (vectorSig == null) {
                 Toast.makeText(requireContext(), "Unable to export signature", Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            if (activeSignatureHandle != null) {
-                activeSignatureHandle.cancel();
-            }
-            final SignatureSaveHandle handle = new SignatureSaveHandle();
-            activeSignatureHandle = handle;
-            final Context appContext = requireContext().getApplicationContext();
-
-            try {
-                executorService.execute(() -> {
-                    try {
-                        if (!handle.isCancelled() && !isFragmentDestroyed) {
-                            saveSignatureBitmapToCache(appContext, trimmed, handle);
-                        }
-                    } catch (IOException ignored) {
-                    } finally {
-                        if (!trimmed.isRecycled()) {
-                            trimmed.recycle();
-                        }
-                    }
-
-                    handler.post(() -> {
-                        File claimedFile = handle.tryClaimForUiHandoff();
-                        if (!isUiAlive()
-                                || activeSignatureHandle != handle
-                                || activeSignatureDialog != dialog
-                                || !dialog.isShowing()) {
-                            SignatureSaveHandle.releaseRejectedHandoff(claimedFile);
-                            return;
-                        }
-                        activeSignatureHandle = null;
-                        if (claimedFile == null) {
-                            applyBtn.setEnabled(true);
-                            Toast.makeText(requireContext(), "Failed to save signature", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        if (sharingDateBtwFrag != null) {
-                            boolean registered = sharingDateBtwFrag
-                                    .getSignatureTracker(appContext)
-                                    .registerStagedSignature(claimedFile);
-                            if (!registered) {
-                                SignatureSaveHandle.releaseRejectedHandoff(claimedFile);
-                                applyBtn.setEnabled(true);
-                                Toast.makeText(requireContext(), "Failed to save signature", Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                        }
-                        dialog.dismiss();
-                        addImageLayout(Uri.fromFile(claimedFile));
-                    });
-                });
-            } catch (java.util.concurrent.RejectedExecutionException e) {
-                if (!trimmed.isRecycled()) {
-                    trimmed.recycle();
-                }
-                handle.cancel();
-                if (activeSignatureHandle == handle) {
-                    activeSignatureHandle = null;
-                }
-                applyBtn.setEnabled(true);
-            }
+            dialog.dismiss();
+            openAddImageOverlay(null, vectorSig);
         });
 
         dialog.setOnDismissListener(d -> {
@@ -4599,6 +4697,8 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         }
         handler.removeCallbacksAndMessages(null);
         executorService.shutdownNow();
+        cachedBitmap.evictAll();
+        modifiedBitmaps.evictAll();
         super.onDestroy();
     }
 

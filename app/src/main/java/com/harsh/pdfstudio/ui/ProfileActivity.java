@@ -70,12 +70,8 @@ public class ProfileActivity extends FontBaseActivity {
         binding.editProfileButton.setOnClickListener(v ->
                 Toast.makeText(this, "Edit profile photo", Toast.LENGTH_SHORT).show());
 
-        binding.profileNotificationsButton.setOnClickListener(v ->{
-
-            Intent intent = new Intent(this, NotificationActivity.class);
-            startActivity(intent);
-
-        });
+        binding.profileNotificationsButton.setVisibility(android.view.View.GONE);
+        binding.profileNotifications.setVisibility(android.view.View.GONE);
 
         binding.upgradeButton.setOnClickListener(v -> openUpgradeScreen());
 

@@ -20,7 +20,8 @@
         app:cardCornerRadius="@dimen/drawer_avatar_corner_radius"
         app:cardElevation="0dp"
         app:cardBackgroundColor="@color/drawer_surface"
-        app:strokeWidth="0dp"
+        app:strokeWidth="1.5dp"
+        app:strokeColor="#4DFFFFFF"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
@@ -41,7 +42,7 @@
         android:id="@+id/tv_user_name"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="14dp"
         android:text="@string/drawer_default_user_name"
         android:textColor="@color/drawer_header_text_primary"
         android:textSize="20sp"
@@ -52,7 +53,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- User email -->
+    <!-- User email / guest subtitle -->
     <TextView
         android:id="@+id/tv_user_email"
         android:layout_width="0dp"
@@ -61,10 +62,33 @@
         android:text="@string/drawer_default_user_email"
         android:textColor="@color/drawer_header_text_secondary"
         android:textSize="13sp"
-        android:maxLines="1"
+        android:maxLines="2"
         android:ellipsize="end"
         app:layout_constraintTop_toBottomOf="@id/tv_user_name"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- Sign In / Sign Up pill CTA shown in guest mode -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_drawer_sign_in"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_marginTop="12dp"
+        android:minHeight="0dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingHorizontal="16dp"
+        android:text="@string/drawer_sign_in_cta"
+        android:textAllCaps="false"
+        android:textColor="@color/drawer_header_text_primary"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        app:backgroundTint="#29FFFFFF"
+        app:cornerRadius="18dp"
+        app:strokeColor="#66FFFFFF"
+        app:strokeWidth="1dp"
+        app:layout_constraintTop_toBottomOf="@id/tv_user_email"
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

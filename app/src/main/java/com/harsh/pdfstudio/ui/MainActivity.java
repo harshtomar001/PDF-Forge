@@ -6,10 +6,10 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.widget.ArrayAdapter;
+import android.view.View;
 import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ListView;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -26,7 +26,6 @@ import com.harsh.pdfstudio.adapter.MainPagerAdapter;
 import com.harsh.pdfstudio.data.repository.HistoryRepository;
 import com.harsh.pdfstudio.fragments.HomeFragment;
 import com.harsh.pdfstudio.model.RecentFileItem;
-import com.harsh.pdfstudio.notifications.NotificationActivity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -82,8 +81,6 @@ public class MainActivity extends FontBaseActivity implements HomeFragment.homeA
         bottomNav = findViewById(R.id.bottomNavigation);
 
         viewPager_nav_bottom.setUserInputEnabled(false);
-
-        viewPager_nav_bottom.setOffscreenPageLimit(3);
 
         viewPager_nav_bottom.setPageTransformer(null);
 
@@ -198,15 +195,6 @@ public class MainActivity extends FontBaseActivity implements HomeFragment.homeA
 
 
     @Override
-    public void  onNotificationClicked(){
-
-        Intent intent = new Intent(this , NotificationActivity.class);
-        startActivity(intent);
-
-
-    };
-
-    @Override
     public void onSearchClicked() {
         showQuickSearchDialog();
     }
@@ -293,96 +281,94 @@ public class MainActivity extends FontBaseActivity implements HomeFragment.homeA
             List<String> labels,
             List<Runnable> actions
     ) {
-
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-
-        int pad = (int) (
-                16 * getResources().getDisplayMetrics().density
-        );
-
-        container.setPadding(pad, pad / 2, pad, 0);
-
-        EditText searchInput = new EditText(this);
-        searchInput.setHint("Search PDFs or tools...");
-        searchInput.setSingleLine(true);
-
-        container.addView(searchInput);
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_quick_search, null);
+        EditText searchInput = dialogView.findViewById(R.id.etQuickSearch);
+        ImageView clearBtn = dialogView.findViewById(R.id.btnClearQuickSearch);
+        TextView countView = dialogView.findViewById(R.id.tvQuickSearchCount);
+        androidx.recyclerview.widget.RecyclerView recyclerView = dialogView.findViewById(R.id.rvQuickSearchResults);
+        TextView emptyView = dialogView.findViewById(R.id.tvQuickSearchEmpty);
 
         List<String> filteredLabels = new ArrayList<>(labels);
         List<Runnable> filteredActions = new ArrayList<>(actions);
 
-        ArrayAdapter<String> listAdapter = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_list_item_1,
-                filteredLabels
-        );
-
-        ListView listView = new ListView(this);
-        listView.setAdapter(listAdapter);
-
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                (int) (260 * getResources().getDisplayMetrics().density)
-        );
-
-        lp.topMargin = pad / 2;
-
-        container.addView(listView, lp);
-
         androidx.appcompat.app.AlertDialog dialog =
                 new MaterialAlertDialogBuilder(this)
                         .setTitle("Search PDF Studio")
-                        .setView(container)
+                        .setView(dialogView)
                         .setNegativeButton("Close", null)
                         .create();
 
+        recyclerView.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this));
+        androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder> adapter =
+                new androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+                    @NonNull
+                    @Override
+                    public androidx.recyclerview.widget.RecyclerView.ViewHolder onCreateViewHolder(@NonNull android.view.ViewGroup parent, int viewType) {
+                        View itemView = getLayoutInflater().inflate(R.layout.item_quick_search_result, parent, false);
+                        return new androidx.recyclerview.widget.RecyclerView.ViewHolder(itemView) {};
+                    }
+
+                    @Override
+                    public void onBindViewHolder(@NonNull androidx.recyclerview.widget.RecyclerView.ViewHolder holder, int position) {
+                        String raw = filteredLabels.get(position);
+                        boolean isTool = raw.startsWith("Tool: ");
+                        String title = raw.replaceFirst("^(Tool|Recent):\\s*", "");
+                        TextView tvTitle = holder.itemView.findViewById(R.id.tvSearchResultTitle);
+                        TextView tvType = holder.itemView.findViewById(R.id.tvSearchResultType);
+                        ImageView ivIcon = holder.itemView.findViewById(R.id.ivSearchResultIcon);
+                        tvTitle.setText(title);
+                        tvType.setText(isTool ? "Tool" : "Recent PDF");
+                        ivIcon.setImageResource(isTool ? R.drawable.ic_search : R.drawable.pdf_fevicon);
+                        holder.itemView.setOnClickListener(v -> {
+                            int pos = holder.getBindingAdapterPosition();
+                            if (pos >= 0 && pos < filteredActions.size()) {
+                                dialog.dismiss();
+                                filteredActions.get(pos).run();
+                            }
+                        });
+                    }
+
+                    @Override
+                    public int getItemCount() {
+                        return filteredLabels.size();
+                    }
+                };
+        recyclerView.setAdapter(adapter);
+
+        Runnable updateState = () -> {
+            int count = filteredLabels.size();
+            countView.setText(count + (count == 1 ? " result" : " results"));
+            recyclerView.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+            emptyView.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
+        };
+        updateState.run();
+
+        clearBtn.setOnClickListener(v -> searchInput.setText(""));
+
         searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
             @Override
-            public void beforeTextChanged(
-                    CharSequence s,
-                    int start,
-                    int count,
-                    int after
-            ) {}
-
-            @Override
-            public void onTextChanged(
-                    CharSequence s,
-                    int start,
-                    int before,
-                    int count
-            ) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
 
             @Override
             public void afterTextChanged(Editable s) {
-
                 String q = s.toString().trim().toLowerCase(Locale.ROOT);
+                clearBtn.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
 
                 filteredLabels.clear();
                 filteredActions.clear();
 
                 for (int i = 0; i < labels.size(); i++) {
-
-                    if (q.isEmpty() ||
-                            labels.get(i).toLowerCase(Locale.ROOT).contains(q)) {
-
+                    if (q.isEmpty() || labels.get(i).toLowerCase(Locale.ROOT).contains(q)) {
                         filteredLabels.add(labels.get(i));
                         filteredActions.add(actions.get(i));
                     }
                 }
 
-                listAdapter.notifyDataSetChanged();
-            }
-        });
-
-        listView.setOnItemClickListener((parent, view, position, id) -> {
-
-            if (position >= 0 && position < filteredActions.size()) {
-
-                dialog.dismiss();
-                filteredActions.get(position).run();
+                adapter.notifyDataSetChanged();
+                updateState.run();
             }
         });
 

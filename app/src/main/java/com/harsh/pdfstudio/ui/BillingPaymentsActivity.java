@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.harsh.pdfstudio.BuildConfig;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.PaymentHistoryAdapter;
 import com.harsh.pdfstudio.model.PaymentHistoryItem;
@@ -143,13 +144,14 @@ public class BillingPaymentsActivity extends FontBaseActivity {
     }
 
     /**
-     * Replace with your real data source: BillingClient / your backend /
-     * a cached repository. This method is the single seam that decides
-     * which of the two screen states renders.
+     * Release builds never render sample/mock active subscription or card details.
      */
     private BillingState loadBillingState() {
+        return resolveBillingState(BuildConfig.DEBUG, DEBUG_FORCE_NO_SUBSCRIPTION);
+    }
 
-        if (DEBUG_FORCE_NO_SUBSCRIPTION) {
+    public static BillingState resolveBillingState(boolean isDebugBuild, boolean forceNoSubscription) {
+        if (!isDebugBuild || forceNoSubscription) {
             return BillingState.noSubscription();
         }
         return BillingState.activeSample();
@@ -259,8 +261,8 @@ public class BillingPaymentsActivity extends FontBaseActivity {
      * Plain data holder for everything the screen needs to render.
      * Replace the sample factories with your real repository/API mapping.
      */
-    private static class BillingState {
-        boolean hasActiveSubscription;
+    public static class BillingState {
+        public boolean hasActiveSubscription;
         String cardLast4Label;
         String lastPaymentAmount;
         String lastPaymentDate;

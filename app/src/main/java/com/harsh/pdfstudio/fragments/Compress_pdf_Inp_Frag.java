@@ -207,6 +207,20 @@ public class Compress_pdf_Inp_Frag extends Fragment {
 
     }
 
+    @Override
+    public void onViewStateRestored(@androidx.annotation.Nullable Bundle savedInstanceState) {
+        super.onViewStateRestored(savedInstanceState);
+        selectCard(selectedRadio[0]);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (lowRadio != null && mediumRadio != null && highRadio != null) {
+            selectCard(selectedRadio[0]);
+        }
+    }
+
     private void selectCard(int selected) {
         setCardSelection((MaterialCardView) lowCard, lowCardBg, false);
         setCardSelection((MaterialCardView) mediumCard, mediumCardBg, false);

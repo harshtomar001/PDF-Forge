@@ -82,7 +82,7 @@
         app:cardBackgroundColor="@color/color_surface_variant"
         app:layout_constraintTop_toBottomOf="@+id/title_break"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/layoutImageTools"
+        app:layout_constraintBottom_toTopOf="@id/toolsContainerAddImage"
         app:layout_constraintEnd_toEndOf="parent"
         android:layout_height="0dp">
 
@@ -97,57 +97,166 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <LinearLayout
-        android:id="@+id/layoutImageTools"
+    <FrameLayout
+        android:id="@+id/toolsContainerAddImage"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="@dimen/margin_18dp"
-        android:orientation="horizontal"
-        android:gravity="center"
-        app:layout_constraintBottom_toTopOf="@id/bottom"
-        android:weightSum="3">
+        app:layout_constraintBottom_toTopOf="@id/bottom">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFlipHorizontal"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            app:cornerRadius="@dimen/margin_12dp"
-            android:layout_marginEnd="8dp"
-            android:text="Flip H"
-            android:textColor="@color/color_text_primary"
-            app:icon="@drawable/ic_flip_horizontal_simple"
-            app:iconTint="@color/color_text_primary"
-            android:textAllCaps="false"
-            android:backgroundTint="@color/color_surface"
-            app:strokeWidth="1.5dp"
-            app:strokeColor="@color/color_border"
-            app:rippleColor="@color/light_blue"
-            />
+        <LinearLayout
+            android:id="@+id/layoutImageTools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="@dimen/margin_18dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:weightSum="3">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFlipVertical"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            app:cornerRadius="@dimen/margin_12dp"
-            android:layout_marginHorizontal="4dp"
-            android:text="Flip V"
-            android:textColor="@color/color_text_primary"
-            app:icon="@drawable/ic_flip_vertical_simple"
-            app:iconTint="@color/color_text_primary"
-            android:textAllCaps="false"
-            android:backgroundTint="@color/color_surface"
-            app:strokeWidth="1.5dp"
-            app:strokeColor="@color/color_border"
-            app:rippleColor="@color/light_blue"
-            />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFlipHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                app:cornerRadius="@dimen/margin_12dp"
+                android:layout_marginEnd="8dp"
+                android:text="Flip H"
+                android:textColor="@color/color_text_primary"
+                app:icon="@drawable/ic_flip_horizontal_simple"
+                app:iconTint="@color/color_text_primary"
+                android:textAllCaps="false"
+                android:backgroundTint="@color/color_surface"
+                app:strokeWidth="1.5dp"
+                app:strokeColor="@color/color_border"
+                app:rippleColor="@color/light_blue" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFlipVertical"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                app:cornerRadius="@dimen/margin_12dp"
+                android:layout_marginHorizontal="4dp"
+                android:text="Flip V"
+                android:textColor="@color/color_text_primary"
+                app:icon="@drawable/ic_flip_vertical_simple"
+                app:iconTint="@color/color_text_primary"
+                android:textAllCaps="false"
+                android:backgroundTint="@color/color_surface"
+                app:strokeWidth="1.5dp"
+                app:strokeColor="@color/color_border"
+                app:rippleColor="@color/light_blue" />
 
-    </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutSignatureTools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="@dimen/margin_12dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSignSizeMinus"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1.2"
+                android:layout_marginEnd="4dp"
+                android:padding="0dp"
+                android:text="Size -"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:textColor="@color/color_text_primary"
+                android:backgroundTint="@color/color_surface"
+                app:cornerRadius="@dimen/margin_10dp"
+                app:strokeWidth="1.5dp"
+                app:strokeColor="@color/color_border" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSignSizePlus"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1.2"
+                android:layout_marginEnd="6dp"
+                android:padding="0dp"
+                android:text="Size +"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:textColor="@color/color_text_primary"
+                android:backgroundTint="@color/color_surface"
+                app:cornerRadius="@dimen/margin_10dp"
+                app:strokeWidth="1.5dp"
+                app:strokeColor="@color/color_border" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSignMoveLeft"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="0.8"
+                android:layout_marginEnd="4dp"
+                android:padding="0dp"
+                android:text="←"
+                android:textSize="16sp"
+                android:textColor="@color/color_text_primary"
+                android:backgroundTint="@color/color_surface"
+                app:cornerRadius="@dimen/margin_10dp"
+                app:strokeWidth="1.5dp"
+                app:strokeColor="@color/color_border" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSignMoveUp"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="0.8"
+                android:layout_marginEnd="4dp"
+                android:padding="0dp"
+                android:text="↑"
+                android:textSize="16sp"
+                android:textColor="@color/color_text_primary"
+                android:backgroundTint="@color/color_surface"
+                app:cornerRadius="@dimen/margin_10dp"
+                app:strokeWidth="1.5dp"
+                app:strokeColor="@color/color_border" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSignMoveDown"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="0.8"
+                android:layout_marginEnd="4dp"
+                android:padding="0dp"
+                android:text="↓"
+                android:textSize="16sp"
+                android:textColor="@color/color_text_primary"
+                android:backgroundTint="@color/color_surface"
+                app:cornerRadius="@dimen/margin_10dp"
+                app:strokeWidth="1.5dp"
+                app:strokeColor="@color/color_border" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSignMoveRight"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="0.8"
+                android:padding="0dp"
+                android:text="→"
+                android:textSize="16sp"
+                android:textColor="@color/color_text_primary"
+                android:backgroundTint="@color/color_surface"
+                app:cornerRadius="@dimen/margin_10dp"
+                app:strokeWidth="1.5dp"
+                app:strokeColor="@color/color_border" />
+
+        </LinearLayout>
+
+    </FrameLayout>
 
 
 

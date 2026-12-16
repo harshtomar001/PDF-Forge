@@ -11,6 +11,8 @@ import android.os.Looper;
 
 import androidx.core.content.FileProvider;
 
+import com.harsh.pdfstudio.BuildConfig;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -66,7 +68,7 @@ public final class OfficeConversionClient {
         void cancel();
     }
 
-    private static final ExecutorService WORKER = Executors.newCachedThreadPool();
+    private static final ExecutorService WORKER = AppExecutors.networkIo();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static volatile MockOutcome mockOutcome = MockOutcome.SUCCESS;
 
@@ -96,7 +98,13 @@ public final class OfficeConversionClient {
             return () -> {};
         }
 
-        if (OfficeApiConfig.getActiveMode() == OfficeApiConfig.Mode.MOCK) {
+        if (!OfficeApiConfig.isConversionEnabled()) {
+            MAIN_HANDLER.post(() -> callback.onConversionError(
+                    docType.name() + " to PDF conversion is currently unavailable in this release."));
+            return () -> {};
+        }
+
+        if (BuildConfig.DEBUG && OfficeApiConfig.getActiveMode() == OfficeApiConfig.Mode.MOCK) {
             return executeMockConversion(appCtx, sourceUri, safeName, docType, callback);
         }
         return executeRemoteConversion(appCtx, sourceUri, safeName, docType, callback);

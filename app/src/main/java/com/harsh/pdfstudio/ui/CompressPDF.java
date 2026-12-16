@@ -508,13 +508,13 @@ public class CompressPDF extends FontBaseActivity {
 
         hub.start().subscribe(
                 () -> hub.invoke("JoinJob", jobId, token).subscribe(
-                        () -> Log.d(TAG, "JoinJob completed for " + jobId),
+                        () -> com.harsh.pdfstudio.utils.SafeLog.d(TAG, "JoinJob completed"),
                         err -> {
-                            Log.e(TAG, "JoinJob FAILED", err);
+                            com.harsh.pdfstudio.utils.SafeLog.e(TAG, "JoinJob FAILED", err);
                             ui(s, () -> failSession(s, "Could not join the job", true));
                         }),
                 err -> {
-                    Log.e(TAG, "SignalR start FAILED", err);
+                    com.harsh.pdfstudio.utils.SafeLog.e(TAG, "SignalR start FAILED", err);
                     ui(s, () -> failSession(s, "Could not connect to the server", true));
                 });
     }
@@ -795,7 +795,7 @@ public class CompressPDF extends FontBaseActivity {
 
     private static void deleteQuietly(@Nullable File f) {
         if (f != null && f.exists() && !f.delete()) {
-            Log.w(TAG, "Could not delete " + f);
+            com.harsh.pdfstudio.utils.SafeLog.w(TAG, "Could not delete temporary file");
         }
     }
 }

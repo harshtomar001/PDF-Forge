@@ -89,6 +89,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:padding="12dp"
+            android:layout_marginEnd="4dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_search"
             android:contentDescription="Search"
@@ -96,47 +97,9 @@
             android:focusable="true"
             app:tint="@android:color/white"
 
-            app:layout_constraintEnd_toStartOf="@id/notificationContainer"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
-
-
-        <!-- ========================= -->
-        <!-- NOTIFICATION -->
-        <!-- ========================= -->
-
-        <FrameLayout
-            android:id="@+id/notificationContainer"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-
             app:layout_constraintEnd_toStartOf="@id/profileBtn"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent">
-
-            <ImageView
-                android:id="@+id/notificationBtn"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:padding="12dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/ic_notification"
-                android:contentDescription="Notifications"
-                android:clickable="true"
-                android:focusable="true"
-                app:tint="@android:color/white" />
-
-            <!-- Notification badge -->
-            <View
-                android:id="@+id/notificationBadge"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:layout_gravity="top|end"
-                android:layout_marginTop="11dp"
-                android:layout_marginEnd="11dp"
-                android:background="@drawable/dot_notification_badge" />
-
-        </FrameLayout>
+            app:layout_constraintBottom_toBottomOf="parent" />
 
 
         <!-- ========================= -->

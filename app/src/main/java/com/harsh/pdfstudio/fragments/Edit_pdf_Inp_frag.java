@@ -275,25 +275,35 @@ public class Edit_pdf_Inp_frag extends Fragment {
         pdfRenderer = storePdf_edit_pdf.getActivePdfRenderer();
 
 
-        if(storePdf_edit_pdf.hasPdfLoaded){
-
-
+        if(storePdf_edit_pdf.hasPdfLoaded && storedAdapter != null){
+             adapter = storedAdapter;
+             if (storePdf_edit_pdf.currentPdf != null) {
+                 pdfList[0] = storePdf_edit_pdf.currentPdf;
+                 pdfName.setText(storePdf_edit_pdf.currentPdf.getName());
+                 int pageCount = storedAdapter.getItemCount();
+                 pdfMetaData.setText(String.format("%d Pages • %s", pageCount,
+                         Byte_MB.convertByte(storePdf_edit_pdf.currentPdf.getFileSize())));
+             }
+             storedAdapter.setPageOperationsMap(
+                     sharingData_viewModel != null
+                             ? sharingData_viewModel.getModifiedPageOperationsMap()
+                             : null
+             );
              recyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 3));
              recyclerView.setAdapter(storedAdapter);
+             setItemTouchHelper();
              loadUi(true);
-
+             syncSelectionUiFromViewModel(view);
          }
 
         else loadUi(false);
-
 
         if(returnFromEdit_Pdf_Edit_Page){
 
              boolean hasWork=pdfOperationsModel.isAnyJobDone();
 
              if(hasWork) handleModifiedPage();
-
-
+             returnFromEdit_Pdf_Edit_Page = false;
 
          }
 
@@ -697,7 +707,35 @@ public class Edit_pdf_Inp_frag extends Fragment {
         modifiedPagesOperations=pdfOperationsModel.getPdfOperationsList();
 
         storedAdapter.informAdapterAboutModifiedPages(modifiedPagesStack,modifiedPagesOperations);
+        storedAdapter.notifyDataSetChanged();
 
+    }
+
+    private void syncSelectionUiFromViewModel(View rootView) {
+        selectedPagesForUi.clear();
+        List<PageItem> selected = sharingData_viewModel != null
+                ? sharingData_viewModel.getSelectedPageItems().getValue()
+                : null;
+        if (selected != null) {
+            for (PageItem item : selected) {
+                if (item != null) {
+                    selectedPagesForUi.add(item.getPdfPageIndex() + 1);
+                }
+            }
+        }
+        StringJoiner joiner = new StringJoiner(", ");
+        for (Integer num : selectedPagesForUi) {
+            joiner.add(String.valueOf(num));
+        }
+        page_no_text.setText(joiner.toString());
+        total_pages_text.setText(selectedPagesForUi.size() + " Pages Selected");
+        modifyUiForPageSelected(!selectedPagesForUi.isEmpty(), selectedPagesForUi.size() > 1);
+        if (rootView != null && adapter != null) {
+            android.widget.CheckBox cb = rootView.findViewById(R.id.selectAllCheckBox);
+            if (cb != null) {
+                cb.setChecked(!selectedPagesForUi.isEmpty() && selectedPagesForUi.size() == adapter.getItemCount());
+            }
+        }
     }
 
     private void openEditPageFragment(String initialAction) {
@@ -977,10 +1015,12 @@ public class Edit_pdf_Inp_frag extends Fragment {
                 ? "Preparing preview..."
                 : (selectedOnly ? "Extracting pages..." : "Saving PDF..."));
 
+        final Uri sourcePdfUri = (pdfList[0] != null) ? pdfList[0].getUri() : null;
         try {
             executor.execute(() -> {
                 try {
-                    PdfEditorExporter.exportPagesToPdf(appContext, pagesToExport, activeRenderer, opsSnapshot, outFile);
+                    PdfEditorExporter.exportPagesToPdf(
+                            appContext, sourcePdfUri, pagesToExport, activeRenderer, opsSnapshot, outFile);
                     Uri fileUri = FileProvider.getUriForFile(
                             appContext,
                             appContext.getPackageName() + ".provider",

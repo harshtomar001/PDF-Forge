@@ -21,6 +21,8 @@ import com.google.android.material.card.MaterialCardView;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.model.PageItem;
 import com.harsh.pdfstudio.operations.EditOperation;
+import com.harsh.pdfstudio.operations.PageOperation;
+import com.harsh.pdfstudio.operations.PageRenderContext;
 import com.harsh.pdfstudio.utils.Dp_to_Px;
 import com.harsh.pdfstudio.utils.GenerateBitmapFromPDF;
 import com.harsh.pdfstudio.utils.PdfRendererLock;
@@ -70,25 +72,16 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
 
         this.pdfRenderer=pdfRenderer;
 
-        int maxMemory = (int) (Runtime.getRuntime().maxMemory() / 1024);
+        com.harsh.pdfstudio.utils.EditorBitmapCacheBudget.Partition partition =
+                com.harsh.pdfstudio.utils.EditorBitmapCacheBudget.computePartition();
 
-        int cacheSize = maxMemory / 8;
+        bitmapCache = com.harsh.pdfstudio.utils.EditorBitmapCacheBudget.createCache(
+                partition.adapterThumbnailKb
+        );
 
-        bitmapCache = new LruCache<Long, Bitmap>(cacheSize) {
-
-            @Override
-            protected int sizeOf(Long key, Bitmap bitmap) {
-                return bitmap.getByteCount() / 1024;
-            }
-        };
-
-        bitmapModfifiedPagesCache  = new LruCache<Integer, Bitmap>(cacheSize) {
-
-            @Override
-            protected int sizeOf(Integer key, Bitmap bitmap) {
-                return bitmap.getByteCount() / 1024;
-            }
-        };
+        bitmapModfifiedPagesCache = com.harsh.pdfstudio.utils.EditorBitmapCacheBudget.createCache(
+                partition.adapterModifiedLegacyKb
+        );
 
 
     }
@@ -136,6 +129,43 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
             holder.pendingTask.cancel(true);
             holder.pendingTask = null;
         }
+    }
+
+    private volatile HashMap<Long, List<PageOperation>> pageOperationsMap;
+
+    public void setPageOperationsMap(@androidx.annotation.Nullable HashMap<Long, List<PageOperation>> opsMap) {
+        if (opsMap == null || opsMap.isEmpty()) {
+            this.pageOperationsMap = null;
+        } else {
+            HashMap<Long, List<PageOperation>> copy = new HashMap<>();
+            for (java.util.Map.Entry<Long, List<PageOperation>> entry : opsMap.entrySet()) {
+                if (entry.getValue() != null && !entry.getValue().isEmpty()) {
+                    copy.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+                }
+            }
+            this.pageOperationsMap = copy;
+        }
+        bitmapCache.evictAll();
+        notifyDataSetChanged();
+    }
+
+    private Bitmap applyOperationsIfPresent(long itemId, Bitmap bitmap) {
+        if (bitmap == null || bitmap.isRecycled()) return bitmap;
+        HashMap<Long, List<PageOperation>> map = this.pageOperationsMap;
+        if (map == null) return bitmap;
+        List<PageOperation> ops = map.get(itemId);
+        if (ops == null || ops.isEmpty()) return bitmap;
+        PageRenderContext ctx = new PageRenderContext(bitmap);
+        for (PageOperation op : ops) {
+            if (op != null) {
+                try {
+                    op.apply(ctx);
+                } catch (Exception e) {
+                    Log.e("EditPDF_adap", "Failed applying page operation", e);
+                }
+            }
+        }
+        return ctx.getBitmap();
     }
 
     @NonNull
@@ -193,6 +223,7 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
                             Bitmap bitmap = null;
                             try {
                                 bitmap = renderBitmap.renderPage(item.getPdfPageIndex(), activeRenderer);
+                                bitmap = applyOperationsIfPresent(itemId, bitmap);
                             } catch (Exception e) {
                                 Log.e("EditPDF_adap", "Failed to render page " + item.getPdfPageIndex(), e);
                             }

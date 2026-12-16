@@ -1,7 +1,42 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     id("com.google.gms.google-services")
 }
+
+val localSigningProps = Properties().apply {
+    val localPropsFile = rootProject.file("local.properties")
+    if (localPropsFile.exists()) {
+        localPropsFile.inputStream().use { load(it) }
+    }
+    val keystorePropsFile = rootProject.file("keystore.properties")
+    if (keystorePropsFile.exists()) {
+        keystorePropsFile.inputStream().use { load(it) }
+    }
+}
+
+fun resolveSigningParam(key: String): String? {
+    val fromEnv = System.getenv(key)?.trim()
+    if (!fromEnv.isNullOrEmpty()) return fromEnv
+    val fromGradle = providers.gradleProperty(key).orNull?.trim()
+    if (!fromGradle.isNullOrEmpty()) return fromGradle
+    val fromLocal = localSigningProps.getProperty(key)?.trim()
+    if (!fromLocal.isNullOrEmpty()) return fromLocal
+    return null
+}
+
+val releaseStoreFilePath = resolveSigningParam("RELEASE_STORE_FILE")
+val releaseStorePassword = resolveSigningParam("RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = resolveSigningParam("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = resolveSigningParam("RELEASE_KEY_PASSWORD")
+val releaseKeystoreFile = releaseStoreFilePath?.let { rootProject.file(it) }
+val hasReleaseSigningConfig =
+    releaseKeystoreFile != null &&
+        releaseKeystoreFile.exists() &&
+        !releaseStorePassword.isNullOrEmpty() &&
+        !releaseKeyAlias.isNullOrEmpty() &&
+        !releaseKeyPassword.isNullOrEmpty()
 
 android {
     namespace = "com.harsh.pdfstudio"
@@ -33,11 +68,32 @@ android {
     }
 
 
+    signingConfigs {
+        if (hasReleaseSigningConfig) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigningConfig) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.lifecycle(
+                    "[PDF_FORGE_SIGNING] Release signing credentials not configured " +
+                        "(set RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD " +
+                        "in env, Gradle properties, local.properties, or keystore.properties). " +
+                        "Release artifacts will be UNSIGNED."
+                )
+                null
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

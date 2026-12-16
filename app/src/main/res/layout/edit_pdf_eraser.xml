@@ -137,16 +137,15 @@
         android:layout_marginTop="14dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="4dp"
-        app:cardBackgroundColor="@color/color_surface_variant"
+        app:cardBackgroundColor="@android:color/transparent"
         app:cardCornerRadius="12dp"
-        app:cardElevation="2dp"
+        app:cardElevation="0dp"
 
         app:layout_constraintBottom_toTopOf="@id/tvZoomHint"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/undo_redo"
-        app:strokeColor="@color/color_border"
-        app:strokeWidth="1dp">
+        app:strokeWidth="0dp">
 
         <FrameLayout
             android:id="@+id/eraserContainer"
@@ -215,9 +214,26 @@
             android:clickable="true"
             android:focusable="true"
             android:contentDescription="Select eraser color"
-            android:background="@color/white" />
+            android:background="@android:color/white" />
 
     </com.google.android.material.card.MaterialCardView>
+
+    <TextView
+        android:id="@+id/tvEraserColorName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="18dp"
+        android:text="White"
+        android:textColor="@color/color_text_primary"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end"
+        app:layout_constraintStart_toEndOf="@id/eraserColorSelector"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/eraserColorSelector"
+        app:layout_constraintBottom_toBottomOf="@id/eraserColorSelector" />
 
 
     <TextView

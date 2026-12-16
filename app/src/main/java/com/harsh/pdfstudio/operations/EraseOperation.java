@@ -2,8 +2,11 @@ package com.harsh.pdfstudio.operations;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PointF;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 
 import java.util.ArrayList;
@@ -169,7 +172,7 @@ public class EraseOperation implements PageOperation {
             if (points.isEmpty()) {
                 continue;
             }
-            paint.setColor(stroke.getColor());
+            paint.setColor(Color.alpha(stroke.getColor()) == 0 ? Color.WHITE : stroke.getColor());
             float size = stroke.getSize();
             float radius = size / 2f;
             PointF prev = points.get(0);

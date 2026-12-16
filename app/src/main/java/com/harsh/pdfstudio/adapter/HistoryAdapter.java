@@ -28,26 +28,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.harsh.pdfstudio.data.repository.HistoryRepository;
+import com.harsh.pdfstudio.utils.HistoryThumbnailCache;
 import android.widget.Toast;
 
 public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHolder> {
 
-    public static final int THUMBNAIL_MAX_DIM_PX = 300;
-    private static final int CACHE_SIZE_KB = Math.max(
-            1024,
-            (int) (Runtime.getRuntime().maxMemory() / 1024L / 16L)
-    );
-
-    private static final LruCache<String, Bitmap> THUMBNAIL_CACHE =
-            new LruCache<String, Bitmap>(CACHE_SIZE_KB) {
-                @Override
-                protected int sizeOf(String key, Bitmap bitmap) {
-                    if (bitmap == null || bitmap.isRecycled()) {
-                        return 0;
-                    }
-                    return Math.max(1, bitmap.getByteCount() / 1024);
-                }
-            };
+    public static final int THUMBNAIL_MAX_DIM_PX = HistoryThumbnailCache.THUMBNAIL_MAX_DIM_PX;
 
     private static final class InFlightEntry {
         Future<?> future;
@@ -125,7 +111,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         final String cacheKey = buildCacheKey(recentFileItem);
         holder.imageView.setTag(cacheKey);
 
-        Bitmap cached = THUMBNAIL_CACHE.get(cacheKey);
+        Bitmap cached = HistoryThumbnailCache.get(cacheKey);
         if (cached != null && !cached.isRecycled()) {
             cacheHitCount.incrementAndGet();
             holder.imageView.setImageBitmap(cached);
@@ -261,7 +247,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
                         renderInvocationCount.incrementAndGet();
                         rendered = GetFirstPage.getFirstPageThumbnail(appContext, uri, THUMBNAIL_MAX_DIM_PX);
                         if (rendered != null && !rendered.isRecycled()) {
-                            THUMBNAIL_CACHE.put(cacheKey, rendered);
+                            HistoryThumbnailCache.put(cacheKey, rendered);
                         }
                     }
                 } finally {
@@ -350,35 +336,27 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
     }
 
     public static String buildCacheKey(RecentFileItem item) {
-        if (item == null) {
-            return "";
-        }
-        String uri = item.getPdfUri() != null ? item.getPdfUri() : "";
-        String size = item.getPdfSize() != null ? item.getPdfSize() : "";
-        String date = item.getPdfDate() != null ? item.getPdfDate() : "";
-        return uri + "|" + size + "|" + date + "|" + item.getPdfPages();
+        return HistoryThumbnailCache.buildCacheKey(item);
     }
 
     public static void invalidateCacheKey(String key) {
-        if (key != null && !key.isEmpty()) {
-            THUMBNAIL_CACHE.remove(key);
-        }
+        HistoryThumbnailCache.invalidate(key);
     }
 
     public static void clearCache() {
-        THUMBNAIL_CACHE.evictAll();
+        HistoryThumbnailCache.clear();
     }
 
     public static int getCacheSizeKb() {
-        return CACHE_SIZE_KB;
+        return HistoryThumbnailCache.getCacheSizeKb();
     }
 
     public static int getCacheCurrentKb() {
-        return THUMBNAIL_CACHE.size();
+        return HistoryThumbnailCache.getCacheCurrentKb();
     }
 
     public static Bitmap getCachedBitmapForTest(String key) {
-        return key != null ? THUMBNAIL_CACHE.get(key) : null;
+        return HistoryThumbnailCache.get(key);
     }
 
     public int getCacheHitCount() {

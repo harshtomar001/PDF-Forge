@@ -333,7 +333,7 @@ public class GeneratePDF {
             }
             return decodeWithBitmapFactory(context, uri, maxDimension);
         } catch (IOException | RuntimeException e) {
-            Log.e(TAG, "Failed to decode " + uri, e);
+            com.harsh.pdfstudio.utils.SafeLog.e(TAG, "Failed to decode image " + com.harsh.pdfstudio.utils.SafeLog.redactUri(uri), e);
             return null; // caller skips this image instead of crashing the batch
         }
     }
@@ -402,7 +402,7 @@ public class GeneratePDF {
             return rotated;
 
         } catch (IOException | RuntimeException e) {
-            Log.e(TAG, "EXIF read failed for " + uri, e);
+            com.harsh.pdfstudio.utils.SafeLog.e(TAG, "EXIF read failed for " + com.harsh.pdfstudio.utils.SafeLog.redactUri(uri), e);
             return bitmap;
         }
     }

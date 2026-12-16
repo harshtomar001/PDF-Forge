@@ -1,8 +1,11 @@
 package com.harsh.pdfstudio.utils;
 
+import com.harsh.pdfstudio.BuildConfig;
+
 /**
  * Centralized Office-to-PDF API configuration.
- * Batch 2B uses Mode.MOCK until the production ASP.NET Core backend is deployed.
+ * Debug builds use Mode.MOCK for development/testing; release builds disable
+ * mock conversion and require Mode.REMOTE with a non-placeholder HTTPS endpoint.
  */
 public final class OfficeApiConfig {
 
@@ -70,5 +73,22 @@ public final class OfficeApiConfig {
 
     public static String buildEndpointUrl(DocumentType type) {
         return baseUrl + type.endpointPath;
+    }
+
+    public static boolean isPlaceholderBaseUrl(String url) {
+        return url == null || url.trim().isEmpty() || url.contains("api.pdfstudio.example");
+    }
+
+    public static boolean isConversionEnabled() {
+        return isConversionEnabled(BuildConfig.DEBUG, activeMode, baseUrl);
+    }
+
+    public static boolean isConversionEnabled(boolean isDebugBuild, Mode mode, String configuredBaseUrl) {
+        if (isDebugBuild) {
+            return true;
+        }
+        return mode == Mode.REMOTE
+                && !isPlaceholderBaseUrl(configuredBaseUrl)
+                && configuredBaseUrl.startsWith("https://");
     }
 }

@@ -4,13 +4,19 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.PointF;
+import android.graphics.RectF;
 import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
+
+import androidx.annotation.Nullable;
 
 import com.harsh.pdfstudio.model.PageItem;
 import com.harsh.pdfstudio.operations.PageOperation;
 import com.harsh.pdfstudio.operations.PageRenderContext;
+import com.harsh.pdfstudio.operations.SignatureOperation;
 import com.harsh.pdfstudio.utils.PdfRendererLock;
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.io.MemoryUsageSetting;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
 import com.tom_roush.pdfbox.pdmodel.PDPage;
@@ -18,6 +24,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPageContentStream;
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle;
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import com.tom_roush.pdfbox.util.Matrix;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -44,6 +51,16 @@ public final class PdfEditorExporter {
             PdfRenderer pdfRenderer,
             Map<Long, List<PageOperation>> pageOperations,
             File outputFile) throws IOException {
+        return exportPagesToPdf(context, null, pages, pdfRenderer, pageOperations, outputFile);
+    }
+
+    public static File exportPagesToPdf(
+            Context context,
+            @Nullable Uri sourcePdfUri,
+            List<PageItem> pages,
+            PdfRenderer pdfRenderer,
+            Map<Long, List<PageOperation>> pageOperations,
+            File outputFile) throws IOException {
         if (context == null) {
             throw new IOException("Context is null");
         }
@@ -54,18 +71,37 @@ public final class PdfEditorExporter {
             throw new IOException("Output file is null");
         }
 
+        PDFBoxResourceLoader.init(context.getApplicationContext());
+
         File parent = outputFile.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
             throw new IOException("Unable to create output directory");
         }
 
         boolean success = false;
+        PDDocument sourceDoc = openSourcePdfQuietly(context, sourcePdfUri);
         try (PDDocument document = new PDDocument(MemoryUsageSetting.setupTempFileOnly())) {
             for (PageItem item : pages) {
                 if (Thread.currentThread().isInterrupted()) {
                     throw new InterruptedIOException("Export cancelled");
                 }
                 if (item == null) continue;
+
+                List<PageOperation> ops = (pageOperations != null)
+                        ? pageOperations.get(item.getId())
+                        : null;
+
+                if (sourceDoc != null
+                        && item.getSource() == PageItem.Source.PDF
+                        && item.getPdfPageIndex() >= 0
+                        && item.getPdfPageIndex() < sourceDoc.getNumberOfPages()
+                        && supportsVectorExport(ops)) {
+                    PDPage imported = document.importPage(sourceDoc.getPage(item.getPdfPageIndex()));
+                    if (ops != null && !ops.isEmpty()) {
+                        appendVectorSignatures(document, imported, ops);
+                    }
+                    continue;
+                }
 
                 Bitmap pageBitmap = renderPageItemBitmap(context, item, pdfRenderer);
                 if (pageBitmap == null) {
@@ -75,9 +111,6 @@ public final class PdfEditorExporter {
                 Bitmap finalBitmap = pageBitmap;
                 PageRenderContext renderCtx = null;
                 try {
-                    List<PageOperation> ops = (pageOperations != null)
-                            ? pageOperations.get(item.getId())
-                            : null;
                     if (ops != null && !ops.isEmpty()) {
                         renderCtx = new PageRenderContext(pageBitmap);
                         for (PageOperation op : ops) {
@@ -125,9 +158,126 @@ public final class PdfEditorExporter {
             success = true;
             return outputFile;
         } finally {
+            if (sourceDoc != null) {
+                try {
+                    sourceDoc.close();
+                } catch (IOException ignored) {
+                }
+            }
             if (!success && outputFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 outputFile.delete();
+            }
+        }
+    }
+
+    @Nullable
+    private static PDDocument openSourcePdfQuietly(Context context, @Nullable Uri sourcePdfUri) {
+        if (context == null || sourcePdfUri == null) {
+            return null;
+        }
+        try (InputStream is = context.getContentResolver().openInputStream(sourcePdfUri)) {
+            if (is == null) return null;
+            return PDDocument.load(is, MemoryUsageSetting.setupTempFileOnly());
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static boolean supportsVectorExport(@Nullable List<PageOperation> ops) {
+        if (ops == null || ops.isEmpty()) {
+            return true;
+        }
+        for (PageOperation op : ops) {
+            if (!(op instanceof SignatureOperation)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void appendVectorSignatures(
+            PDDocument document,
+            PDPage page,
+            List<PageOperation> ops) throws IOException {
+        PDRectangle box = page.getCropBox();
+        if (box == null) {
+            box = page.getMediaBox();
+        }
+        if (box == null || box.getWidth() <= 0f || box.getHeight() <= 0f) {
+            return;
+        }
+
+        int rotation = ((page.getRotation() % 360) + 360) % 360;
+        float displayW = (rotation == 90 || rotation == 270) ? box.getHeight() : box.getWidth();
+        float displayH = (rotation == 90 || rotation == 270) ? box.getWidth() : box.getHeight();
+        RectF displayPage = new RectF(0f, 0f, displayW, displayH);
+
+        Matrix displayToPdf;
+        switch (rotation) {
+            case 90:
+                displayToPdf = new Matrix(0f, 1f, 1f, 0f, box.getLowerLeftX(), box.getLowerLeftY());
+                break;
+            case 180:
+                displayToPdf = new Matrix(-1f, 0f, 0f, 1f, box.getUpperRightX(), box.getLowerLeftY());
+                break;
+            case 270:
+                displayToPdf = new Matrix(0f, -1f, -1f, 0f, box.getUpperRightX(), box.getUpperRightY());
+                break;
+            default:
+                displayToPdf = new Matrix(1f, 0f, 0f, -1f, box.getLowerLeftX(), box.getUpperRightY());
+                break;
+        }
+
+        try (PDPageContentStream cs = new PDPageContentStream(
+                document, page, PDPageContentStream.AppendMode.APPEND, true, true)) {
+            cs.saveGraphicsState();
+            cs.transform(displayToPdf);
+
+            PdfSink sink = new PdfSink(cs);
+            for (PageOperation op : ops) {
+                if (!(op instanceof SignatureOperation)) continue;
+                SignatureOperation sig = (SignatureOperation) op;
+                RectF dst = sig.mapTo(displayPage);
+                if (dst.width() <= 0f || dst.height() <= 0f) continue;
+
+                int c = sig.getColor();
+                cs.setStrokingColor(Color.red(c), Color.green(c), Color.blue(c));
+                cs.setLineWidth(Math.max(0.25f, sig.getStrokeWidthRatio() * dst.width()));
+                cs.setLineCapStyle(1);
+                cs.setLineJoinStyle(1);
+
+                for (List<PointF> stroke : sig.getStrokes()) {
+                    SignatureOperation.emit(stroke, dst, sink);
+                    cs.stroke();
+                }
+            }
+            cs.restoreGraphicsState();
+        }
+    }
+
+    private static final class PdfSink implements SignatureOperation.PathSink {
+        private final PDPageContentStream cs;
+
+        PdfSink(PDPageContentStream cs) {
+            this.cs = cs;
+        }
+
+        @Override
+        public void moveTo(float x, float y) {
+            try {
+                cs.moveTo(x, y);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        @Override
+        public void cubicTo(float x1, float y1, float x2, float y2, float x, float y) {
+            try {
+                cs.curveTo(x1, y1, x2, y2, x, y);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
             }
         }
     }

@@ -104,7 +104,7 @@ public class SubscriptionActivity extends FontBaseActivity {
 
     private void loadSubscriptionData() {
 
-        SubscriptionData data = subscriptionRepository.getMockSubscriptionData();
+        SubscriptionData data = subscriptionRepository.getSubscriptionData();
         bindUi(data);
 
     }

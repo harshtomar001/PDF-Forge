@@ -5,12 +5,16 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.managers.SettingsManager;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
@@ -41,17 +45,45 @@ public class DocxViewerActivity extends FontBaseActivity {
 
         webView = findViewById(R.id.webView);
         webView.setBackgroundColor(Color.TRANSPARENT);
-        webView.getSettings().setJavaScriptEnabled(true);
-        webView.getSettings().setDomStorageEnabled(true);
-        webView.getSettings().setAllowFileAccess(true);
-        webView.getSettings().setAllowContentAccess(true);
-        webView.getSettings().setBuiltInZoomControls(true);
-        webView.getSettings().setDisplayZoomControls(false);
-        webView.getSettings().setSupportZoom(true);
-        webView.getSettings().setUseWideViewPort(true);
-        webView.getSettings().setLoadWithOverviewMode(true);
+        WebSettings settings = webView.getSettings();
+        // Required for bundled asset docxviewer.html + mammoth.browser.min.js;
+        // external/file/content access and navigation are strictly blocked below.
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setBuiltInZoomControls(true);
+        settings.setDisplayZoomControls(false);
+        settings.setSupportZoom(true);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri target = request != null ? request.getUrl() : null;
+                return !isTrustedViewerAssetUri(target);
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri target = request != null ? request.getUrl() : null;
+                if (isAllowedSubresourceUri(target)) {
+                    return super.shouldInterceptRequest(view, request);
+                }
+                return new WebResourceResponse(
+                        "text/plain",
+                        "UTF-8",
+                        403,
+                        "Forbidden",
+                        null,
+                        new ByteArrayInputStream(new byte[0])
+                );
+            }
+
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
@@ -66,14 +98,35 @@ public class DocxViewerActivity extends FontBaseActivity {
             tempUri = getIntent().getData();
         }
 
-        if (tempUri == null) {
-            errorMessage = "No document selected or invalid file URI.";
+        if (!isSupportedDocumentUri(tempUri)) {
+            errorMessage = "No valid document selected or unsupported file URI.";
         } else {
             final Uri uri = tempUri;
             executor.execute(() -> loadDocumentBytes(uri));
         }
 
         webView.loadUrl("file:///android_asset/docxviewer.html");
+    }
+
+    public static boolean isSupportedDocumentUri(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme();
+        return "content".equalsIgnoreCase(scheme) || "file".equalsIgnoreCase(scheme);
+    }
+
+    public static boolean isTrustedViewerAssetUri(Uri uri) {
+        if (uri == null) return false;
+        String s = uri.toString();
+        return "file:///android_asset/docxviewer.html".equals(s);
+    }
+
+    public static boolean isAllowedSubresourceUri(Uri uri) {
+        if (uri == null) return false;
+        String s = uri.toString();
+        return s.startsWith("file:///android_asset/")
+                || s.startsWith("data:")
+                || s.startsWith("blob:")
+                || "about:blank".equals(s);
     }
 
     private void loadDocumentBytes(Uri uri) {
@@ -133,6 +186,11 @@ public class DocxViewerActivity extends FontBaseActivity {
     @Override
     protected void onDestroy() {
         executor.shutdownNow();
+        if (webView != null) {
+            webView.stopLoading();
+            webView.loadUrl("about:blank");
+            webView.destroy();
+        }
         super.onDestroy();
     }
 }

@@ -63,7 +63,7 @@ public class FontManager {
     private static final Map<String, CopyOnWriteArraySet<FontDownloadListener>> PENDING_LISTENERS = new ConcurrentHashMap<>();
     private static final Set<FontUpdatedCallback> GLOBAL_CALLBACKS = new CopyOnWriteArraySet<>();
 
-    private static final ExecutorService DOWNLOAD_EXECUTOR = Executors.newFixedThreadPool(2);
+    private static final ExecutorService DOWNLOAD_EXECUTOR = com.harsh.pdfstudio.utils.AppExecutors.networkIo();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final OkHttpClient HTTP_CLIENT = new OkHttpClient.Builder()
             .connectTimeout(12, TimeUnit.SECONDS)
@@ -224,7 +224,7 @@ public class FontManager {
                     return tf;
                 }
             } catch (Exception e) {
-                Log.w(TAG, "Failed to load cached font file: " + repoFile.getAbsolutePath(), e);
+                com.harsh.pdfstudio.utils.SafeLog.w(TAG, "Failed to load cached font file: " + repoFile.getName(), e);
                 //noinspection ResultOfMethodCallIgnored
                 repoFile.delete();
             }

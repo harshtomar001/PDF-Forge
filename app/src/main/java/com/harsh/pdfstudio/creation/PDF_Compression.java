@@ -119,15 +119,9 @@ public class PDF_Compression {
                     if (canCompress(image)) {
                         PDImageXObject compressedImage = compressSingleImage(image, document, quality, resize);
                         if (compressedImage != image) {
-                            long originalSize;
-                            long compressedSize;
-                            try (InputStream is = image.createInputStream()) {
-                                originalSize = IOUtils.toByteArray(is).length;
-                            }
-                            try (InputStream outIs = compressedImage.createInputStream()) {
-                                compressedSize = IOUtils.toByteArray(outIs).length;
-                            }
-                            if (compressedSize < originalSize) {
+                            long originalSize = getEncodedStreamLength(image);
+                            long compressedSize = getEncodedStreamLength(compressedImage);
+                            if (compressedSize > 0 && (originalSize <= 0 || compressedSize < originalSize)) {
                                 resources.put(name, compressedImage);
                             }
                         }
@@ -135,7 +129,7 @@ public class PDF_Compression {
                 } catch (InterruptedIOException e) {
                     throw e;
                 } catch (Exception e) {
-                    Log.e("PDF_COMPRESS", "Image skipped, original kept: " + name, e);
+                    com.harsh.pdfstudio.utils.SafeLog.e("PDF_COMPRESS", "Image skipped, original kept", e);
                 }
             }
         }
@@ -232,6 +226,22 @@ public class PDF_Compression {
 
 
     }
+
+     private static long getEncodedStreamLength(PDImageXObject image) throws IOException {
+         long cosLen = image.getCOSObject().getLength();
+         if (cosLen > 0) {
+             return cosLen;
+         }
+         byte[] scratch = new byte[8192];
+         long total = 0;
+         try (InputStream is = image.createInputStream()) {
+             int read;
+             while ((read = is.read(scratch)) != -1) {
+                 total += read;
+             }
+         }
+         return total;
+     }
 
      private static void cleanBitmap(Bitmap bitmap, Bitmap finalBitmap) {
         if (finalBitmap != null && finalBitmap != bitmap && !finalBitmap.isRecycled()) {

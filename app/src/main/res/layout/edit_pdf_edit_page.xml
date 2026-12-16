@@ -57,15 +57,25 @@
             android:layout_height="match_parent"
             android:orientation="vertical">
 
-        <com.github.chrisbanes.photoview.PhotoView
-            android:id="@+id/edit_page_image"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:scaleType="fitCenter"
-            android:adjustViewBounds="true"
-            android:src="@drawable/loading_img"
-            />
+            android:layout_weight="1">
+
+            <com.github.chrisbanes.photoview.PhotoView
+                android:id="@+id/edit_page_image"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitCenter"
+                android:adjustViewBounds="true"
+                android:src="@drawable/loading_img" />
+
+            <com.harsh.pdfstudio.custom_view.SignatureOverlayView
+                android:id="@+id/signature_overlay_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+        </FrameLayout>
 
 
             <LinearLayout
