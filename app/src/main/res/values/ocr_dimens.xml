@@ -1,0 +1,7 @@
+<resources>
+    <dimen name="ocr_screen_pad">20dp</dimen>
+    <dimen name="ocr_gap">12dp</dimen>
+    <dimen name="ocr_radius">16dp</dimen>
+    <dimen name="ocr_row_height">58dp</dimen>
+    <dimen name="ocr_content_max">560dp</dimen>
+</resources>

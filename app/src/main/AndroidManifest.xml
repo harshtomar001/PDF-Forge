@@ -56,6 +56,10 @@
         <activity android:name=".ui.MoreTools" />
         <activity android:name=".ui.ReversePDF" />
         <activity android:name=".ui.RotatePDF" />
+        <activity
+            android:name=".ui.OcrActivity"
+            android:exported="false"
+            android:theme="@style/OcrTheme" />
         <activity android:name=".ui.Pptx_To_Pdf" />
         <activity android:name=".ui.Docx_to_Pdf" />
         <activity android:name=".ui.SplitPDF" />

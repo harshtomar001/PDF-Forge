@@ -47,7 +47,7 @@ import com.harsh.pdfstudio.ui.ImgFromPDF;
 import com.harsh.pdfstudio.ui.MergePdfActivity;
 import com.harsh.pdfstudio.ui.PdfViewerActivity;
 import com.harsh.pdfstudio.ui.PrivacyPolicy;
-import com.harsh.pdfstudio.ui.RotatePDF;
+import com.harsh.pdfstudio.ui.OcrActivity;
 import com.harsh.pdfstudio.ui.UpgradeActivity;
 import com.harsh.pdfstudio.utils.GetFirstPage;
 
@@ -217,7 +217,7 @@ public class HomeFragment extends Fragment {
         cardImage.add( new CardItem(R.drawable.merge_pdf ,"Merge PDF","Combine multiple PDF files", MergePdfActivity.class));
         cardImage.add( new CardItem(R.drawable.compress_pdf,"Compress PDF","Reduce PDF file size", CompressPDF.class));
         cardImage.add( new CardItem(R.drawable.edit_pdf,"Edit PDF","Edit PDF Pages", EditPDF.class));
-        cardImage.add( new CardItem(R.drawable.rotate_pdf,"Rotate PDF" ,"Rotate PDF Pages", RotatePDF.class));
+        cardImage.add( new CardItem(R.drawable.ocr_tool_icon, "OCR", "Extract Text from PDF", OcrActivity.class));
         cardImage.add( new CardItem(R.drawable.pdf_to_image,"PDF to Images","Convert PDF  to Images", ImgFromPDF.class));
 
 
@@ -269,8 +269,8 @@ public class HomeFragment extends Fragment {
                                 break;
 
                             case 2:
-                                createNow.setText("Rotate Now  ›");
-                                destinatedActivityForViewPager = RotatePDF.class;
+                                createNow.setText("Scan Now  ›");
+                                destinatedActivityForViewPager = OcrActivity.class;
                                 break;
 
                             case 3:

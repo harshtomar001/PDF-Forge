@@ -1,0 +1,35 @@
+<resources>
+    <string name="ocr_title">OCR</string>
+    <string name="ocr_result_title">OCR Result</string>
+    <string name="ocr_pro">PRO</string>
+    <string name="ocr_headline">Extract Text from Images &amp; PDFs</string>
+    <string name="ocr_intro">Use OCR to turn scanned documents, photos or PDFs into editable and searchable text.</string>
+    <string name="ocr_select_pdf">Select PDF</string>
+    <string name="ocr_choose_pdf">Choose a PDF file from your device</string>
+    <string name="ocr_scan_camera">Scan with Camera</string>
+    <string name="ocr_capture_document">Capture a document</string>
+    <string name="ocr_select_image">Select Image</string>
+    <string name="ocr_choose_image">Choose a photo or screenshot</string>
+    <string name="ocr_file_name">Sample_Document.pdf</string>
+    <string name="ocr_file_meta">2.4 MB • 3 pages</string>
+    <string name="ocr_settings">OCR Settings</string>
+    <string name="ocr_language">Language</string>
+    <string name="ocr_english">English</string>
+    <string name="ocr_output_format">Output Format</string>
+    <string name="ocr_searchable_pdf">Searchable PDF</string>
+    <string name="ocr_page_range">Page Range</string>
+    <string name="ocr_all_pages">All Pages</string>
+    <string name="ocr_info">Extract text from all pages and keep the original formatting.</string>
+    <string name="ocr_start">Start OCR</string>
+    <string name="ocr_processing">Processing...</string>
+    <string name="ocr_processing_desc">Extracting text from your document. This may take a moment.</string>
+    <string name="ocr_progress">2 / 3 pages processed</string>
+    <string name="ocr_cancel">Cancel</string>
+    <string name="ocr_text_tab">Text</string>
+    <string name="ocr_preview_tab">Preview</string>
+    <string name="ocr_result_sample">Bennett University&#10;Beyond Boundaries&#10;&#10;Bennett University is a premier multidisciplinary university in India, known for its world-class education, cutting-edge research and vibrant campus life.</string>
+    <string name="ocr_edit">Edit</string>
+    <string name="ocr_copy">Copy</string>
+    <string name="ocr_save_txt">Save as TXT</string>
+    <string name="ocr_save_pdf">Save as PDF</string>
+</resources>

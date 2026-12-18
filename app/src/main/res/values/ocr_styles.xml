@@ -1,0 +1,7 @@
+<resources>
+    <style name="OcrTheme" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:statusBarColor">@color/ocr_background</item>
+        <item name="android:navigationBarColor">@color/ocr_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

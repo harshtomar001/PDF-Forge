@@ -26,7 +26,7 @@ import com.harsh.pdfstudio.ui.MergePdfActivity;
 import com.harsh.pdfstudio.ui.PdfViewerActivity;
 import com.harsh.pdfstudio.ui.Pptx_To_Pdf;
 import com.harsh.pdfstudio.ui.ReversePDF;
-import com.harsh.pdfstudio.ui.RotatePDF;
+import com.harsh.pdfstudio.ui.OcrActivity;
 import com.harsh.pdfstudio.ui.SplitPDF;
 import com.harsh.pdfstudio.utils.File_Picker;
 import com.harsh.pdfstudio.utils.GridSpacingItemDecoration;
@@ -59,7 +59,7 @@ public class ToolsFragment extends Fragment {
         list.add( new CardItem(R.drawable.merge_pdf ,"Merge PDF","Combine multiple PDF files", MergePdfActivity.class));
         list.add( new CardItem(R.drawable.compress_pdf,"Compress PDF","Reduce PDF file size", CompressPDF.class));
         list.add( new CardItem(R.drawable.edit_pdf,"Edit PDF","Edit PDF Pages", EditPDF.class));
-        list.add( new CardItem(R.drawable.rotate_pdf,"Rotate PDF" ,"Rotate PDF Pages", RotatePDF.class));
+        list.add( new CardItem(R.drawable.ocr_tool_icon, "OCR", "Extract Text from PDF & Images", OcrActivity.class));
         list.add( new CardItem(R.drawable.pdf_to_image,"PDF to Images","Convert PDF  to Images", ImgFromPDF.class));
         list.add( new CardItem(R.drawable.split_pdf,"Split PDF","Split PDF into multiples files", SplitPDF.class));
         list.add( new CardItem(R.drawable.reverse_pdf_icon,"Reverse PDF","Reverse the order of pages of the PDF", ReversePDF.class));

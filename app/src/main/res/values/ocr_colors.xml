@@ -1,0 +1,11 @@
+<resources>
+    <color name="ocr_background">#080F1E</color>
+    <color name="ocr_surface">#111C33</color>
+    <color name="ocr_border">#1F2E4D</color>
+    <color name="ocr_blue">#1E78FF</color>
+    <color name="ocr_blue_dark">#2563EB</color>
+    <color name="ocr_gold_bg">#332810</color>
+    <color name="ocr_gold">#F5B841</color>
+    <color name="ocr_text">#FFFFFF</color>
+    <color name="ocr_muted">#94A3B8</color>
+</resources>

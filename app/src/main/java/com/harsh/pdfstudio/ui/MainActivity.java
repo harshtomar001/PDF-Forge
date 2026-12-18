@@ -208,6 +208,7 @@ public class MainActivity extends FontBaseActivity implements HomeFragment.homeA
         addToolTarget(labels, actions, "Tool: Merge PDF", MergePdfActivity.class);
         addToolTarget(labels, actions, "Tool: Compress PDF", CompressPDF.class);
         addToolTarget(labels, actions, "Tool: Edit PDF", EditPDF.class);
+        addToolTarget(labels, actions, "Tool: OCR", OcrActivity.class);
         addToolTarget(labels, actions, "Tool: Rotate PDF", RotatePDF.class);
         addToolTarget(labels, actions, "Tool: PDF to Images (Extract)", ImgFromPDF.class);
         addToolTarget(labels, actions, "Tool: Split PDF", SplitPDF.class);
