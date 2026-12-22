@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#ECFEFF"
+        android:pathData="M12,2 L36,2 A10,10 0 0,1 46,12 L46,36 A10,10 0 0,1 36,46 L12,46 A10,10 0 0,1 2,36 L2,12 A10,10 0 0,1 12,2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#0891B2"
+        android:strokeWidth="2"
+        android:pathData="M13,10 L26,10 L32,16 L32,35 C32,36.1 31.1,37 30,37 L13,37 C11.9,37 11,36.1 11,35 L11,12 C11,10.9 11.9,10 13,10 Z" />
+    <!-- Droplet Watermark Badge -->
+    <path
+        android:fillColor="#0891B2"
+        android:pathData="M23,21 C23,21 28,26.5 28,29.5 C28,32.26 25.76,34.5 23,34.5 C20.24,34.5 18,32.26 18,29.5 C18,26.5 23,21 23,21 Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M21,29.5 C21,30.6 21.8,31.5 22.8,31.7" />
+</vector>

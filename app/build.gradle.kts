@@ -138,6 +138,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     implementation("com.github.harshtomar001:VertlixUtils:v1.0.11")
     implementation("com.microsoft.signalr:signalr:7.0.0")
     implementation("androidx.core:core-splashscreen:1.0.1")

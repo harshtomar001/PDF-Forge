@@ -106,6 +106,10 @@ public class FontManager {
         }
     }
 
+    public static void clearMemoryCache() {
+        FONT_CACHE.clear();
+    }
+
     public FontResult getFont(String family, int weight, boolean italic) {
         if (family == null || family.trim().isEmpty()) {
             family = "Poppins";

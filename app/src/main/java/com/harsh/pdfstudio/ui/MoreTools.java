@@ -39,6 +39,7 @@ public class MoreTools extends FontBaseActivity {
         list.add( new CardItem(R.drawable.merge_pdf ,"Merge PDF","Combine multiple PDF files", MergePdfActivity.class));
         list.add( new CardItem(R.drawable.compress_pdf,"Compress PDF","Reduce PDF file size", CompressPDF.class));
         list.add( new CardItem(R.drawable.edit_pdf,"Edit PDF","Edit PDF Pages", EditPDF.class));
+        list.add( new CardItem(R.drawable.ocr_tool_icon, "OCR", "Extract Text from PDF & Images", OcrActivity.class));
         list.add( new CardItem(R.drawable.rotate_pdf,"Rotate PDF" ,"Rotate PDF Pages",RotatePDF.class));
         list.add( new CardItem(R.drawable.pdf_to_image,"PDF to Images","Convert PDF  to Images", ImgFromPDF.class));
         list.add(new CardItem(R.drawable.split_pdf,"Split PDF","Split PDF into multiples files", SplitPDF.class));

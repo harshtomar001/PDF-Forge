@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Background Rounded Tile -->
+    <path
+        android:fillColor="#EEF2FF"
+        android:pathData="M12,2 L36,2 A10,10 0 0,1 46,12 L46,36 A10,10 0 0,1 36,46 L12,46 A10,10 0 0,1 2,36 L2,12 A10,10 0 0,1 12,2 Z" />
+    <!-- Document Body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#2563EB"
+        android:strokeWidth="2"
+        android:pathData="M14,10 L28,10 L34,16 L34,36 C34,37.1 33.1,38 32,38 L14,38 C12.9,38 12,37.1 12,36 L12,12 C12,10.9 12.9,10 14,10 Z" />
+    <!-- Document Lines -->
+    <path
+        android:strokeColor="#93C5FD"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M17,18 L27,18 M17,23 L25,23" />
+    <!-- Number Badge Pill -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M21,27 L37,27 A5,5 0 0,1 42,32 L42,34 A5,5 0 0,1 37,39 L21,39 A5,5 0 0,1 16,34 L16,32 A5,5 0 0,1 21,27 Z" />
+    <!-- Hash Symbol inside Badge -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M26.5,29.5 L25.5,36.5 M31.5,29.5 L30.5,36.5 M24,31.8 L33,31.8 M23.5,34.4 L32.5,34.4" />
+</vector>

@@ -107,6 +107,13 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         holder.pdfDate.setText(date);
         holder.pagesCount.setText(pages + " Pages");
         holder.pdfSize.setText(size);
+        if (holder.opBadge != null) {
+            holder.opBadge.setText(inferOperationLabel(rawName));
+        }
+
+        if (holder.card != null) {
+            holder.card.setOnClickListener(v -> holder.viewPdf.performClick());
+        }
 
         final String cacheKey = buildCacheKey(recentFileItem);
         holder.imageView.setTag(cacheKey);
@@ -381,10 +388,27 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         notifyDataSetChanged();
     }
 
+    private static String inferOperationLabel(String fileName) {
+        if (fileName == null) {
+            return "PDF Document";
+        }
+        String lower = fileName.toLowerCase(java.util.Locale.US);
+        if (lower.contains("merge")) return "Merged";
+        if (lower.contains("compress")) return "Compressed";
+        if (lower.contains("ocr")) return "OCR";
+        if (lower.contains("split")) return "Split";
+        if (lower.contains("edit") || lower.contains("sign") || lower.contains("watermark")) return "Edited";
+        if (lower.contains("rotate") || lower.contains("reverse") || lower.contains("convert") || lower.contains("docx") || lower.contains("pptx")) return "Converted";
+        if (lower.contains("img") || lower.contains("image") || lower.contains("scan") || lower.contains("receipt")) return "Images to PDF";
+        return "PDF Document";
+    }
+
     static class ViewHolder extends RecyclerView.ViewHolder {
 
+        View card;
         ImageView imageView;
         TextView pdfName;
+        TextView opBadge;
         TextView pdfSize;
         TextView pagesCount;
         TextView pdfDate;
@@ -394,8 +418,10 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
+            card = itemView.findViewById(R.id.pdfHistoryCard);
             imageView = itemView.findViewById(R.id.pagePreview);
             pdfName = itemView.findViewById(R.id.pdfName);
+            opBadge = itemView.findViewById(R.id.pdfOpBadge);
             pdfSize = itemView.findViewById(R.id.pdfSize);
             pdfDate = itemView.findViewById(R.id.pdfDate);
             pagesCount = itemView.findViewById(R.id.pdfPages);

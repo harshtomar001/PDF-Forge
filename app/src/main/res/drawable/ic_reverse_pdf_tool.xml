@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#F5F3FF"
+        android:pathData="M12,2 L36,2 A10,10 0 0,1 46,12 L46,36 A10,10 0 0,1 36,46 L12,46 A10,10 0 0,1 2,36 L2,12 A10,10 0 0,1 12,2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#7C3AED"
+        android:strokeWidth="2"
+        android:pathData="M13,10 L26,10 L32,16 L32,35 C32,36.1 31.1,37 30,37 L13,37 C11.9,37 11,36.1 11,35 L11,12 C11,10.9 11.9,10 13,10 Z" />
+    <path
+        android:strokeColor="#C4B5FD"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M16,18 L24,18 M16,23 L21,23" />
+    <!-- Reverse Arrows Badge -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M31,23 A8,8 0 1,1 30.99,23 Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M28,27 L28,34 M26,32 L28,34 L30,32 M34,34 L34,27 M32,29 L34,27 L36,29" />
+</vector>

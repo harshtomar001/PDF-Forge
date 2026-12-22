@@ -289,6 +289,11 @@ public class SettingsFragment extends Fragment {
                 R.string.row_app_storage_title, R.string.row_app_storage_desc);
         binding.rowAppStorage.rowRoot.setOnClickListener(v -> openAppStorageScreen());
 
+        setupNavRow(binding.rowDownloadedResources, R.drawable.ocr_ic_export,
+                R.string.row_downloaded_resources_title, R.string.row_downloaded_resources_desc);
+        binding.rowDownloadedResources.rowRoot.setOnClickListener(
+                v -> startActivity(com.harsh.pdfstudio.ui.DownloadedResourcesActivity.newIntent(requireContext())));
+
         setupSwitchRow(binding.rowAutoCleanup, R.drawable.ic_delete_sweep,
                 R.string.row_auto_cleanup_title, R.string.row_auto_cleanup_desc,
                 settingsManager.isAutomaticCleanupEnabled(),

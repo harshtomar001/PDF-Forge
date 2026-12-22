@@ -1,16 +1,24 @@
 package com.harsh.pdfstudio.fragments;
 
+import android.content.Context;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.fragment.app.Fragment;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -22,12 +30,44 @@ import com.harsh.pdfstudio.data.repository.HistoryRepository;
 import com.harsh.pdfstudio.model.RecentFileItem;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 
 public class HistoryFragment extends Fragment {
 
+    private static final String FILTER_ALL = "All";
+    private static final String FILTER_MERGED = "Merged";
+    private static final String FILTER_COMPRESSED = "Compressed";
+    private static final String FILTER_IMAGES = "Images to PDF";
+    private static final String FILTER_OCR = "OCR";
+    private static final String FILTER_EDITED = "Edited";
+    private static final String FILTER_SPLIT = "Split";
+    private static final String FILTER_CONVERTED = "Converted";
+
+    private static final int SORT_NEWEST = 0;
+    private static final int SORT_LARGEST = 1;
+    private static final int SORT_NAME_AZ = 2;
+
     private View noRecentFilesImg;
     private LinearLayout recentLayout;
+    private TextView historyCountText;
+    private TextView historyTotalFiles;
+    private TextView historyStorageUsed;
+    private TextView historySortLabel;
+    private TextView historyEmptyTitle;
+    private TextView historyEmptySubtitle;
+    private View historySearchContainer;
+    private EditText historySearchInput;
+    private ImageButton btnClearHistorySearch;
 
+    private final List<TextView> filterChips = new ArrayList<>();
+    private String currentFilter = FILTER_ALL;
+    private String currentSearchQuery = "";
+    private int currentSortMode = SORT_NEWEST;
+
+    private ArrayList<RecentFileItem> allHistoryItems = new ArrayList<>();
     private ArrayList<RecentFileItem> list;
     private HistoryAdapter adapter;
 
@@ -50,6 +90,25 @@ public class HistoryFragment extends Fragment {
         recentLayout =
                 view.findViewById(R.id.history_layout);
 
+        historyCountText =
+                view.findViewById(R.id.historyCountText);
+        historyTotalFiles =
+                view.findViewById(R.id.historyTotalFiles);
+        historyStorageUsed =
+                view.findViewById(R.id.historyStorageUsed);
+        historySortLabel =
+                view.findViewById(R.id.historySortLabel);
+        historyEmptyTitle =
+                view.findViewById(R.id.historyEmptyTitle);
+        historyEmptySubtitle =
+                view.findViewById(R.id.historyEmptySubtitle);
+        historySearchContainer =
+                view.findViewById(R.id.historySearchContainer);
+        historySearchInput =
+                view.findViewById(R.id.historySearchInput);
+        btnClearHistorySearch =
+                view.findViewById(R.id.btnClearHistorySearch);
+
         RecyclerView recyclerView =
                 view.findViewById(R.id.recycler_view_recent_files);
 
@@ -71,6 +130,10 @@ public class HistoryFragment extends Fragment {
             historyMenu.setOnClickListener(this::showHistoryMenu);
         }
 
+        setupSearchControls(view);
+        setupSortControls(view);
+        setupFilterChips(view);
+
         MaterialToolbar toolbar =
                 view.findViewById(R.id.toolbar_home_page);
 
@@ -82,7 +145,7 @@ public class HistoryFragment extends Fragment {
 
                 v.setPadding(
                         v.getPaddingLeft(),
-                        (int) (systemBars.top / 2f),
+                        (int) (systemBars.top),
                         v.getPaddingRight(),
                         v.getPaddingBottom()
                 );
@@ -122,15 +185,13 @@ public class HistoryFragment extends Fragment {
                             updated = new ArrayList<>();
                         }
 
-                        if (areHistoryListsEqual(list, updated)) {
+                        if (areHistoryListsEqual(allHistoryItems, updated)) {
                             return;
                         }
 
-                        list = updated;
-
-                        adapter.updateList(list);
-
-                        updateEmptyState(list);
+                        allHistoryItems = new ArrayList<>(updated);
+                        updateSummaryStats(allHistoryItems);
+                        applyFiltersAndSort();
                     }
 
                     @Override
@@ -223,12 +284,13 @@ public class HistoryFragment extends Fragment {
                                                 return;
                                             }
 
+                                            allHistoryItems.clear();
                                             list.clear();
 
                                             HistoryAdapter.clearCache();
 
                                             adapter.updateList(list);
-
+                                            updateSummaryStats(allHistoryItems);
                                             updateEmptyState(list);
 
                                             Toast.makeText(
@@ -267,12 +329,254 @@ public class HistoryFragment extends Fragment {
     }
 
     public void isListEmpty() {
-
         if (list == null || getView() == null) {
             return;
         }
-
+        refreshHistory();
         updateEmptyState(list);
+    }
+
+    private void setupSearchControls(View root) {
+        View btnSearch = root.findViewById(R.id.btnHistorySearch);
+        if (btnSearch != null && historySearchContainer != null) {
+            btnSearch.setOnClickListener(v -> {
+                if (historySearchContainer.getVisibility() == View.VISIBLE) {
+                    historySearchContainer.setVisibility(View.GONE);
+                    if (historySearchInput != null) {
+                        historySearchInput.setText("");
+                        hideKeyboard(historySearchInput);
+                    }
+                } else {
+                    historySearchContainer.setVisibility(View.VISIBLE);
+                    if (historySearchInput != null) {
+                        historySearchInput.requestFocus();
+                        showKeyboard(historySearchInput);
+                    }
+                }
+            });
+        }
+
+        if (btnClearHistorySearch != null && historySearchInput != null) {
+            btnClearHistorySearch.setOnClickListener(v -> historySearchInput.setText(""));
+        }
+
+        if (historySearchInput != null) {
+            historySearchInput.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    currentSearchQuery = s != null ? s.toString().trim() : "";
+                    if (btnClearHistorySearch != null) {
+                        btnClearHistorySearch.setVisibility(
+                                currentSearchQuery.isEmpty() ? View.GONE : View.VISIBLE
+                        );
+                    }
+                    applyFiltersAndSort();
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {}
+            });
+        }
+    }
+
+    private void setupSortControls(View root) {
+        View sortBtn = root.findViewById(R.id.historySortBtn);
+        if (sortBtn == null) {
+            return;
+        }
+        sortBtn.setOnClickListener(anchor -> {
+            PopupMenu popup = new PopupMenu(requireContext(), anchor);
+            popup.getMenu().add(0, SORT_NEWEST, 0, "Newest First");
+            popup.getMenu().add(0, SORT_LARGEST, 1, "Largest Size");
+            popup.getMenu().add(0, SORT_NAME_AZ, 2, "Name A–Z");
+            popup.setOnMenuItemClickListener(item -> {
+                currentSortMode = item.getItemId();
+                if (historySortLabel != null) {
+                    historySortLabel.setText(item.getTitle());
+                }
+                applyFiltersAndSort();
+                return true;
+            });
+            popup.show();
+        });
+    }
+
+    private void setupFilterChips(View root) {
+        filterChips.clear();
+        bindChip(root.findViewById(R.id.chipAll), FILTER_ALL);
+        bindChip(root.findViewById(R.id.chipMerged), FILTER_MERGED);
+        bindChip(root.findViewById(R.id.chipCompressed), FILTER_COMPRESSED);
+        bindChip(root.findViewById(R.id.chipImagesToPdf), FILTER_IMAGES);
+        bindChip(root.findViewById(R.id.chipOcr), FILTER_OCR);
+        bindChip(root.findViewById(R.id.chipEdited), FILTER_EDITED);
+        bindChip(root.findViewById(R.id.chipSplit), FILTER_SPLIT);
+        bindChip(root.findViewById(R.id.chipConverted), FILTER_CONVERTED);
+        refreshChipSelectionUi();
+    }
+
+    private void bindChip(TextView chip, String filterKey) {
+        if (chip == null) {
+            return;
+        }
+        chip.setTag(filterKey);
+        filterChips.add(chip);
+        chip.setOnClickListener(v -> {
+            currentFilter = filterKey;
+            refreshChipSelectionUi();
+            applyFiltersAndSort();
+        });
+    }
+
+    private void refreshChipSelectionUi() {
+        if (!isAdded()) {
+            return;
+        }
+        int selectedText = ContextCompat.getColor(requireContext(), R.color.color_on_primary_button);
+        int unselectedText = ContextCompat.getColor(requireContext(), R.color.color_text_secondary);
+        for (TextView chip : filterChips) {
+            boolean selected = currentFilter.equals(chip.getTag());
+            chip.setBackgroundResource(
+                    selected ? R.drawable.history_chip_selected_bg : R.drawable.history_chip_unselected_bg
+            );
+            chip.setTextColor(selected ? selectedText : unselectedText);
+        }
+    }
+
+    private void applyFiltersAndSort() {
+        if (adapter == null) {
+            return;
+        }
+        ArrayList<RecentFileItem> filtered = new ArrayList<>();
+        String queryLower = currentSearchQuery.toLowerCase(Locale.US);
+
+        for (RecentFileItem item : allHistoryItems) {
+            String name = item.getPdfName() != null ? item.getPdfName() : "";
+            String lowerName = name.toLowerCase(Locale.US);
+            if (!queryLower.isEmpty() && !lowerName.contains(queryLower)) {
+                continue;
+            }
+            if (!matchesFilter(lowerName, currentFilter)) {
+                continue;
+            }
+            filtered.add(item);
+        }
+
+        if (currentSortMode == SORT_LARGEST) {
+            Collections.sort(filtered, (a, b) -> Long.compare(parseSizeBytes(b.getPdfSize()), parseSizeBytes(a.getPdfSize())));
+        } else if (currentSortMode == SORT_NAME_AZ) {
+            Collections.sort(filtered, Comparator.comparing(
+                    item -> item.getPdfName() != null ? item.getPdfName().toLowerCase(Locale.US) : ""
+            ));
+        }
+
+        list = filtered;
+        adapter.updateList(list);
+        updateEmptyState(list);
+    }
+
+    private static boolean matchesFilter(String lowerName, String filter) {
+        if (FILTER_ALL.equals(filter)) {
+            return true;
+        }
+        if (FILTER_MERGED.equals(filter)) {
+            return lowerName.contains("merge");
+        }
+        if (FILTER_COMPRESSED.equals(filter)) {
+            return lowerName.contains("compress");
+        }
+        if (FILTER_IMAGES.equals(filter)) {
+            return lowerName.contains("img") || lowerName.contains("image")
+                    || lowerName.contains("scan") || lowerName.contains("receipt");
+        }
+        if (FILTER_OCR.equals(filter)) {
+            return lowerName.contains("ocr");
+        }
+        if (FILTER_EDITED.equals(filter)) {
+            return lowerName.contains("edit") || lowerName.contains("sign")
+                    || lowerName.contains("watermark");
+        }
+        if (FILTER_SPLIT.equals(filter)) {
+            return lowerName.contains("split");
+        }
+        if (FILTER_CONVERTED.equals(filter)) {
+            return lowerName.contains("rotate") || lowerName.contains("reverse")
+                    || lowerName.contains("convert") || lowerName.contains("docx")
+                    || lowerName.contains("pptx");
+        }
+        return true;
+    }
+
+    private void updateSummaryStats(List<RecentFileItem> items) {
+        int count = items != null ? items.size() : 0;
+        if (historyTotalFiles != null) {
+            historyTotalFiles.setText(String.valueOf(count));
+        }
+        if (historyCountText != null) {
+            historyCountText.setText(count == 0
+                    ? "Your recent PDF files & operations"
+                    : (count == 1 ? "1 recent PDF operation" : count + " recent PDF operations"));
+        }
+        if (historyStorageUsed != null) {
+            long totalBytes = 0L;
+            if (items != null) {
+                for (RecentFileItem item : items) {
+                    totalBytes += parseSizeBytes(item.getPdfSize());
+                }
+            }
+            double mb = totalBytes / (1024.0 * 1024.0);
+            if (totalBytes == 0L) {
+                historyStorageUsed.setText("0 MB");
+            } else if (mb < 0.1) {
+                historyStorageUsed.setText(String.format(Locale.US, "%.0f KB", totalBytes / 1024.0));
+            } else {
+                historyStorageUsed.setText(String.format(Locale.US, "%.1f MB", mb));
+            }
+        }
+    }
+
+    private static long parseSizeBytes(String sizeStr) {
+        if (sizeStr == null || sizeStr.trim().isEmpty()) {
+            return 0L;
+        }
+        String clean = sizeStr.trim().toUpperCase(Locale.US);
+        try {
+            String numeric = clean.replaceAll("[^0-9.]", "");
+            if (numeric.isEmpty()) {
+                return 0L;
+            }
+            double val = Double.parseDouble(numeric);
+            if (clean.contains("GB")) {
+                return (long) (val * 1024.0 * 1024.0 * 1024.0);
+            }
+            if (clean.contains("MB")) {
+                return (long) (val * 1024.0 * 1024.0);
+            }
+            if (clean.contains("KB")) {
+                return (long) (val * 1024.0);
+            }
+            return (long) val;
+        } catch (NumberFormatException ignored) {
+            return 0L;
+        }
+    }
+
+    private void showKeyboard(View target) {
+        if (!isAdded()) return;
+        InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.showSoftInput(target, InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private void hideKeyboard(View target) {
+        if (!isAdded()) return;
+        InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(target.getWindowToken(), 0);
+        }
     }
 
     private void updateEmptyState(ArrayList<RecentFileItem> files) {
@@ -286,6 +590,15 @@ public class HistoryFragment extends Fragment {
 
             noRecentFilesImg.setVisibility(View.VISIBLE);
             recentLayout.setVisibility(View.GONE);
+            boolean hasActiveFilter = !allHistoryItems.isEmpty();
+            if (historyEmptyTitle != null) {
+                historyEmptyTitle.setText(hasActiveFilter ? "No Matching PDFs" : "No Recent Files");
+            }
+            if (historyEmptySubtitle != null) {
+                historyEmptySubtitle.setText(hasActiveFilter
+                        ? "Try clearing your search or selecting a different filter."
+                        : "PDFs you create, edit, merge, or convert will appear here.");
+            }
 
         } else {
 

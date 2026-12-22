@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#EEF2FF"
+        android:pathData="M12,2 L36,2 A10,10 0 0,1 46,12 L46,36 A10,10 0 0,1 36,46 L12,46 A10,10 0 0,1 2,36 L2,12 A10,10 0 0,1 12,2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#2563EB"
+        android:strokeWidth="2"
+        android:pathData="M13,10 L26,10 L32,16 L32,35 C32,36.1 31.1,37 30,37 L13,37 C11.9,37 11,36.1 11,35 L11,12 C11,10.9 11.9,10 13,10 Z" />
+    <path
+        android:strokeColor="#93C5FD"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M16,18 L25,18 M16,23 L22,23" />
+    <!-- Padlock Shackle -->
+    <path
+        android:strokeColor="#1D4ED8"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M27,27 L27,23.5 A4,4 0 0,1 35,23.5 L35,27" />
+    <!-- Padlock Body -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M25,27 L37,27 A2,2 0 0,1 39,29 L39,37 A2,2 0 0,1 37,39 L25,39 A2,2 0 0,1 23,37 L23,29 A2,2 0 0,1 25,27 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,31.5 A1.5,1.5 0 1,1 30.99,31.5 Z" />
+</vector>

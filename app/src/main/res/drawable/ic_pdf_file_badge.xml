@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#EFF6FF"
+        android:pathData="M12,2 L36,2 A10,10 0 0,1 46,12 L46,36 A10,10 0 0,1 36,46 L12,46 A10,10 0 0,1 2,36 L2,12 A10,10 0 0,1 12,2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#2563EB"
+        android:strokeWidth="2"
+        android:pathData="M14,9 L28,9 L34,15 L34,37 C34,38.1 33.1,39 32,39 L14,39 C12.9,39 12,38.1 12,37 L12,11 C12,9.9 12.9,9 14,9 Z" />
+    <path
+        android:fillColor="#DBEAFE"
+        android:pathData="M28,9 L34,15 L28,15 Z" />
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M16,23 L30,23 A3,3 0 0,1 33,26 L33,31 A3,3 0 0,1 30,34 L16,34 A3,3 0 0,1 13,31 L13,26 A3,3 0 0,1 16,23 Z" />
+    <!-- Text lines above badge -->
+    <path
+        android:strokeColor="#93C5FD"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M16,15 L24,15 M16,19 L27,19" />
+</vector>
