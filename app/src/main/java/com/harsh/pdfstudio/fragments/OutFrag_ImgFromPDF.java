@@ -73,6 +73,7 @@ public class OutFrag_ImgFromPDF extends Fragment {
         WindowInsetsHelper.applyEdgeToEdge(
                 view,
                 view.findViewById(R.id.title_extract_out_Img),
+                2.0f,
                 view.findViewById(R.id.download_all_card)
         );
 

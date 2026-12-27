@@ -7,10 +7,16 @@ import android.net.Uri;
 import androidx.core.content.FileProvider;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModel;
 
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.creation.GeneratePDF;
+import com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity;
+import com.harsh.pdfstudio.data.repository.ProcessingJobRepository;
+import com.harsh.pdfstudio.processing.PdfProcessingContract;
+import com.harsh.pdfstudio.processing.PdfProcessingManager;
+import com.harsh.pdfstudio.utils.AppExecutors;
 import com.harsh.pdfstudio.utils.File_Size;
 import com.harsh.pdfstudio.utils.Event;
 import com.harsh.pdfstudio.utils.GenerateName;
@@ -18,12 +24,16 @@ import com.harsh.pdfstudio.utils.GetFirstPage;
 import com.vertlix.utils.file.GetFileName;
 import com.vertlix.utils.pdf.Page_Count;
 
+import org.json.JSONObject;
+
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -36,6 +46,29 @@ public class CreatePdfViewModel extends ViewModel {
     private final MutableLiveData<Event<String>> errorEvent = new MutableLiveData<>();
     private final MutableLiveData<FileItem> lastOutput = new MutableLiveData<>(); // persistent, for open/share/download
     private final MutableLiveData<Bitmap> pdfThumbnail = new MutableLiveData<>();
+    private final Map<String, LiveData<ProcessingJobEntity>> activeJobLiveDatas = new HashMap<>();
+    private final Map<String, Observer<ProcessingJobEntity>> activeJobObservers = new HashMap<>();
+    private String activeJobId;
+
+    public void openJobById(Context appContext, String jobId) {
+        if (appContext == null || jobId == null || jobId.trim().isEmpty()) return;
+        Context safeAppCtx = appContext.getApplicationContext();
+        detachJobObserver();
+        lastOutput.setValue(null);
+        pdfResultEvent.setValue(null);
+        errorEvent.setValue(null);
+        activeJobId = jobId;
+        observeJob(safeAppCtx, jobId);
+    }
+
+    public void cancelCurrentJob(Context appContext) {
+        if (appContext == null || activeJobId == null) return;
+        String toCancel = activeJobId;
+        activeJobId = null;
+        detachJobObserver(toCancel);
+        PdfProcessingManager.getInstance(appContext.getApplicationContext()).cancelJob(toCancel);
+        isLoading.setValue(false);
+    }
     private final MutableLiveData<GeneratePDF.PageSizeOption> pageSize =
             new MutableLiveData<>(GeneratePDF.PageSizeOption.ORIGINAL);
     private final MutableLiveData<GeneratePDF.PageMarginOption> pageMargin =
@@ -94,6 +127,14 @@ public class CreatePdfViewModel extends ViewModel {
         imageList.setValue(current);
     }
 
+    public void restoreImagesIfEmpty(List<Uri> uris) {
+        if (uris == null || uris.isEmpty()) return;
+        List<Uri> existing = imageList.getValue();
+        if (existing == null || existing.isEmpty()) {
+            imageList.setValue(new ArrayList<>(uris));
+        }
+    }
+
     public void removeImage(Uri uri) {
 
         List<Uri> current = new ArrayList<>(
@@ -118,65 +159,131 @@ public class CreatePdfViewModel extends ViewModel {
 
         if (images == null || images.isEmpty()) return;
 
+        Context safeAppCtx = appContext.getApplicationContext();
+        detachJobObserver();
+        lastOutput.setValue(null);
+        pdfResultEvent.setValue(null);
+        errorEvent.setValue(null);
         String fileName = GenerateName.generateUniqueName("PDF_");
 
         int totalPages = images.size();
-        progressText.setValue(appContext.getString(R.string._0_d_pages_processed, totalPages));
+        progressText.setValue(safeAppCtx.getString(R.string._0_d_pages_processed, totalPages));
         isLoading.setValue(true);
         GeneratePDF.PageSizeOption selectedSize = pageSize.getValue();
         GeneratePDF.PageMarginOption selectedMargin = pageMargin.getValue();
         GeneratePDF.QualityOption selectedQuality = qualityOption.getValue();
 
-        executor.execute(() -> {
+        JSONObject opts = new JSONObject();
+        try {
+            opts.put("outputFileName", fileName);
+            opts.put("pageSize", (selectedSize != null ? selectedSize : GeneratePDF.PageSizeOption.ORIGINAL).name());
+            opts.put("pageMargin", (selectedMargin != null ? selectedMargin : GeneratePDF.PageMarginOption.NONE).name());
+            opts.put("quality", (selectedQuality != null ? selectedQuality : GeneratePDF.QualityOption.BALANCED).name());
+        } catch (Exception ignored) {
+        }
 
-            try {
-                File pdf = GeneratePDF.createPdf(
-                        appContext,
-                        new ArrayList<>(images),
-                        fileName,
-                        selectedSize,
-                        selectedMargin,
-                        selectedQuality,
-                        (pagesDone, total) -> progressText.postValue(
-                                pagesDone == 0
-                                        ? appContext.getString(R.string._0_d_pages_processed, total)
-                                        : appContext.getString(R.string.d_d_pages_processed, pagesDone, total)
-                        )
-                );
+        List<String> names = new ArrayList<>(images.size());
+        for (int i = 0; i < images.size(); i++) {
+            names.add("image_" + (i + 1));
+        }
 
-                Uri pdfUri = FileProvider.getUriForFile(
-                        appContext,
-                        appContext.getPackageName() + ".provider",
-                        pdf
-                );
+        String enqueuedJobId = PdfProcessingManager.getInstance(safeAppCtx).enqueueHeavyJobWithStagingAsync(
+                PdfProcessingContract.OP_IMAGE_TO_PDF,
+                new ArrayList<>(images),
+                names,
+                opts.toString(),
+                new PdfProcessingManager.EnqueueCallback() {
+                    @Override
+                    public void onEnqueued(@androidx.annotation.NonNull String jobId) {
+                        if (jobId.equals(activeJobId)) {
+                            observeJob(safeAppCtx, jobId);
+                        }
+                    }
 
-                String name = GetFileName.getFileName(appContext, pdfUri);
-                long size = File_Size.getFileSize(appContext, pdfUri);
-                int pages = Page_Count.getPdfPageCount(appContext, pdfUri);
+                    @Override
+                    public void onError(@androidx.annotation.NonNull Throwable error) {
+                        errorEvent.postValue(new Event<>(error.getMessage()));
+                        isLoading.postValue(false);
+                    }
+                }
+        );
+        activeJobId = enqueuedJobId;
+        observeJob(safeAppCtx, enqueuedJobId);
+    }
 
-                SimpleDateFormat formatter = new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault());
-                String date = formatter.format(new Date());
-
-                FileItem result = new FileItem(name, pdfUri, size, pages);
-                result.setDate(date);
-
-                lastOutput.postValue(result);
-
-                pdfResultEvent.postValue(new Event<>(result));
-
-                generatePdfPreview(appContext, pdfUri);
-
-            } catch (Exception e) {
-
-                errorEvent.postValue(new Event<>(e.getMessage()));
-
-
-            } finally {
-
-                isLoading.postValue(false);
-
+    private void observeJob(Context safeAppCtx, String jobId) {
+        if (activeJobObservers.containsKey(jobId)) {
+            return;
+        }
+        activeJobId = jobId;
+        LiveData<ProcessingJobEntity> liveData = ProcessingJobRepository.getInstance(safeAppCtx).observeById(jobId);
+        Observer<ProcessingJobEntity> observer = job -> {
+            if (job == null || !jobId.equals(activeJobId)) return;
+            String status = job.getStatus();
+            if (ProcessingJobEntity.STATUS_QUEUED.equals(status)
+                    || ProcessingJobEntity.STATUS_RUNNING.equals(status)) {
+                isLoading.postValue(true);
+                if (job.getTotalPages() > 0) {
+                    progressText.postValue(
+                            job.getPagesDone() == 0
+                                    ? safeAppCtx.getString(R.string._0_d_pages_processed, job.getTotalPages())
+                                    : safeAppCtx.getString(R.string.d_d_pages_processed, job.getPagesDone(), job.getTotalPages())
+                    );
+                }
+                return;
             }
-        });
+
+            if (jobId.equals(activeJobId)) {
+                activeJobId = null;
+            }
+            detachJobObserver(jobId);
+
+            if (ProcessingJobEntity.STATUS_COMPLETED.equals(status) && job.getOutputReference() != null) {
+                Uri pdfUri = Uri.parse(job.getOutputReference());
+                AppExecutors.diskIo().execute(() -> {
+                    String name = GetFileName.getFileName(safeAppCtx, pdfUri);
+                    long size = File_Size.getFileSize(safeAppCtx, pdfUri);
+                    int pages = job.getTotalPages() > 0
+                            ? job.getTotalPages()
+                            : Page_Count.getPdfPageCount(safeAppCtx, pdfUri);
+                    SimpleDateFormat formatter = new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault());
+                    String date = formatter.format(new Date());
+                    FileItem result = new FileItem(name, pdfUri, size, pages);
+                    result.setDate(date);
+                    lastOutput.postValue(result);
+                    pdfResultEvent.postValue(new Event<>(result));
+                    isLoading.postValue(false);
+                    generatePdfPreview(safeAppCtx, pdfUri);
+                });
+            } else {
+                isLoading.postValue(false);
+                if (ProcessingJobEntity.STATUS_FAILED.equals(status)) {
+                    errorEvent.postValue(new Event<>(job.getErrorMessage() != null ? job.getErrorMessage() : "PDF creation failed"));
+                }
+            }
+        };
+        activeJobLiveDatas.put(jobId, liveData);
+        activeJobObservers.put(jobId, observer);
+        liveData.observeForever(observer);
+    }
+
+    private void detachJobObserver(String jobId) {
+        LiveData<ProcessingJobEntity> liveData = activeJobLiveDatas.remove(jobId);
+        Observer<ProcessingJobEntity> observer = activeJobObservers.remove(jobId);
+        if (liveData != null && observer != null) {
+            liveData.removeObserver(observer);
+        }
+    }
+
+    private void detachJobObserver() {
+        for (Map.Entry<String, LiveData<ProcessingJobEntity>> entry : activeJobLiveDatas.entrySet()) {
+            Observer<ProcessingJobEntity> observer = activeJobObservers.get(entry.getKey());
+            if (observer != null) {
+                entry.getValue().removeObserver(observer);
+            }
+        }
+        activeJobLiveDatas.clear();
+        activeJobObservers.clear();
     }
 
     public void generatePdfPreview(Context appContext, Uri pdfUri) {
@@ -193,6 +300,7 @@ public class CreatePdfViewModel extends ViewModel {
     @Override
     protected void onCleared() {
         super.onCleared();
+        detachJobObserver();
         executor.shutdown();
     }
 

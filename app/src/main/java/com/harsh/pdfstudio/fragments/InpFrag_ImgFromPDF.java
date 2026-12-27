@@ -113,17 +113,8 @@ public class InpFrag_ImgFromPDF extends Fragment {
         WindowInsetsHelper.applyEdgeToEdge(
                 view,
                 view.findViewById(R.id.title_extractImg),
+                2.0f,
                 view.findViewById(R.id.extract_bottom_bar)
-        );
-
-        requireActivity().getOnBackPressedDispatcher().addCallback(
-                getViewLifecycleOwner(),
-                new OnBackPressedCallback(true) {
-                    @Override
-                    public void handleOnBackPressed() {
-                        requireActivity().finish();
-                    }
-                }
         );
 
         noPdfSelected = view.findViewById(R.id.no_pdf_selected);
@@ -159,7 +150,7 @@ public class InpFrag_ImgFromPDF extends Fragment {
         extractCtaLabel = view.findViewById(R.id.extract_cta_label);
 
         View backArrow = view.findViewById(R.id.back_arrow_edit_image);
-        backArrow.setOnClickListener(v -> requireActivity().finish());
+        backArrow.setOnClickListener(v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
 
         View.OnClickListener pickClick = v -> pdfLauncher.launch(PDF_Picker.pick_pdf());
         uploadPdf.setOnClickListener(pickClick);

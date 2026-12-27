@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
 public class LockPdfActivity extends FontBaseActivity {
 
     private FrameLayout progressOverlay;
-    private ImageView loaderRing;
+    private com.harsh.pdfstudio.custom_view.PdfOperationLoaderView secLoaderView;
     private TextView progressTitle;
     private TextView progressStage;
 
@@ -47,7 +47,10 @@ public class LockPdfActivity extends FontBaseActivity {
                 .setAppearanceLightStatusBars(false);
 
         progressOverlay = findViewById(R.id.sec_progress_overlay);
-        loaderRing = findViewById(R.id.sec_loader_ring);
+        secLoaderView = findViewById(R.id.sec_loader_view);
+        if (secLoaderView != null) {
+            secLoaderView.setLoaderType(com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.LCK_1);
+        }
         progressTitle = findViewById(R.id.sec_progress_title);
         progressStage = findViewById(R.id.sec_progress_stage);
 
@@ -128,20 +131,14 @@ public class LockPdfActivity extends FontBaseActivity {
         progressTitle.setText(title);
         progressStage.setText(stage);
         progressOverlay.setVisibility(View.VISIBLE);
-        if (loaderRing != null) {
-            Drawable d = loaderRing.getDrawable();
-            if (d instanceof Animatable) {
-                ((Animatable) d).start();
-            }
+        if (secLoaderView != null) {
+            secLoaderView.startAnimation();
         }
     }
 
     private void hideLoader() {
-        if (loaderRing != null) {
-            Drawable d = loaderRing.getDrawable();
-            if (d instanceof Animatable) {
-                ((Animatable) d).stop();
-            }
+        if (secLoaderView != null) {
+            secLoaderView.stopAnimation();
         }
         if (progressOverlay != null) {
             progressOverlay.setVisibility(View.GONE);

@@ -54,10 +54,19 @@ public class MergePdfResult  extends Fragment {
 
 
 
+    private static final String ARG_JOB_ID = "arg_job_id";
+
     public static MergePdfResult newInstance() {
+        return newInstance(null);
+    }
 
+    public static MergePdfResult newInstance(@Nullable String jobId) {
         MergePdfResult fragment = new MergePdfResult();
-
+        if (jobId != null && !jobId.trim().isEmpty()) {
+            Bundle args = new Bundle();
+            args.putString(ARG_JOB_ID, jobId);
+            fragment.setArguments(args);
+        }
         return fragment;
     }
 
@@ -117,29 +126,46 @@ public class MergePdfResult  extends Fragment {
 
         setupClickListener();
 
-        if (viewModel != null) {
+        String argJobId = getArguments() != null ? getArguments().getString(ARG_JOB_ID) : null;
+        if (argJobId != null && !argJobId.trim().isEmpty()) {
+            com.harsh.pdfstudio.data.repository.ProcessingJobRepository.getInstance(requireContext())
+                    .observeById(argJobId)
+                    .observe(getViewLifecycleOwner(), job -> {
+                        if (job != null
+                                && com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity.STATUS_COMPLETED.equals(job.getStatus())
+                                && job.getOutputReference() != null) {
+                            Uri outUri = Uri.parse(job.getOutputReference());
+                            String name = com.vertlix.utils.file.GetFileName.getFileName(requireContext(), outUri);
+                            long size = com.harsh.pdfstudio.utils.File_Size.getFileSize(requireContext(), outUri);
+                            int pages = job.getTotalPages() > 0
+                                    ? job.getTotalPages()
+                                    : com.vertlix.utils.pdf.Page_Count.getPdfPageCount(requireContext(), outUri);
+                            FileItem loaded = new FileItem(name, outUri, size, pages);
+                            loadedFileItem = loaded;
+                            fileStorageState = FileStorageState.CACHE_STORAGE;
+                            setupMetaData(loaded);
+                        }
+                    });
+        } else if (viewModel != null) {
 
             viewModel.getMergeResult().observe(
                     getViewLifecycleOwner(),
                     fileItem -> {
                         if (fileItem != null) {
-
+                            loadedFileItem = fileItem;
                             fileStorageState = FileStorageState.CACHE_STORAGE;
                             setupMetaData(fileItem);
-
-
                         }
                     });
-
-
-
-
         }
+    }
 
+    private FileItem loadedFileItem;
 
-
-
-
+    @Nullable
+    private FileItem currentResultItem() {
+        if (loadedFileItem != null) return loadedFileItem;
+        return viewModel != null ? viewModel.getMergeResult().getValue() : null;
     }
 
     private void setupClickListener(){
@@ -148,7 +174,7 @@ public class MergePdfResult  extends Fragment {
 
             binding.btnBack.setOnClickListener(v -> {
 
-                FileItem item = viewModel != null ? viewModel.getMergeResult().getValue() : null;
+                FileItem item = currentResultItem();
 
                 try {
                     if (item == null || item.getUri() == null) return;
@@ -193,9 +219,10 @@ public class MergePdfResult  extends Fragment {
 
             binding.btnOpenPdf.setOnClickListener(v -> {
 
-                if (viewModel != null && viewModel.getMergeResult().getValue() != null){
+                FileItem currentOpen = currentResultItem();
+                if (currentOpen != null){
 
-                    Uri uri = viewModel.getMergeResult().getValue().getUri();
+                    Uri uri = currentOpen.getUri();
 
                     if (uri != null){
 
@@ -228,9 +255,10 @@ public class MergePdfResult  extends Fragment {
 
             binding.btnShare.setOnClickListener(v -> {
 
-                if (viewModel != null && viewModel.getMergeResult().getValue() != null){
+                FileItem currentShare = currentResultItem();
+                if (currentShare != null){
 
-                    Uri pdfUri = viewModel.getMergeResult().getValue().getUri();
+                    Uri pdfUri = currentShare.getUri();
 
                     Intent intent = ShareFiles.sharePDF();
                     intent.putExtra(Intent.EXTRA_STREAM, pdfUri);
@@ -242,37 +270,36 @@ public class MergePdfResult  extends Fragment {
 
             binding.btnSave.setOnClickListener(v -> {
 
-                if (viewModel != null && viewModel.getMergeResult().getValue() != null){
+                FileItem item = currentResultItem();
+                if (item != null) {
+                    com.harsh.pdfstudio.utils.SavePdfDialogHelper.show(
+                            requireContext(),
+                            item.getName(),
+                            androidx.core.content.ContextCompat.getColor(requireContext(), com.harsh.pdfstudio.R.color.rgb_red),
+                            finalFileName -> {
+                                if (!isAdded() || binding == null) return;
+                                android.content.Context appCtx = requireContext().getApplicationContext();
 
-                    FileItem item = viewModel.getMergeResult().getValue();
-                    android.content.Context appCtx = requireContext().getApplicationContext();
+                                showLoader();
 
-                    showLoader();
+                                executorService.execute(() -> {
 
-                    executorService.execute(() -> {
+                                    SaveFile.savePDF(appCtx,
+                                            item.getUri(),
+                                            finalFileName,
+                                            item.getPageCount(),
+                                            Byte_MB.convertByte(item.getFileSize()),
+                                            true,
+                                            "Merge PDF");
 
-                        SaveFile.savePDF(appCtx ,
-                                item.getUri() ,
-                                item.getName() ,
-                                item.getPageCount() ,
-                                Byte_MB.convertByte(item.getFileSize()),
-                                true);
-
-
-
-                        handler.post(() -> {
-                           if (!isAdded() || binding == null) return;
-                           fileStorageState =  FileStorageState.DOWNLOADED;
-                           hideLoader();
-
-                        });
-
-
-                    });
-
-
-
-
+                                    handler.post(() -> {
+                                        if (!isAdded() || binding == null) return;
+                                        fileStorageState = FileStorageState.DOWNLOADED;
+                                        hideLoader();
+                                    });
+                                });
+                            }
+                    );
                 }
 
             });

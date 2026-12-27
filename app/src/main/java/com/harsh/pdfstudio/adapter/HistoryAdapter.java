@@ -108,7 +108,8 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         holder.pagesCount.setText(pages + " Pages");
         holder.pdfSize.setText(size);
         if (holder.opBadge != null) {
-            holder.opBadge.setText(inferOperationLabel(rawName));
+            holder.opBadge.setText(com.harsh.pdfstudio.utils.HistorySourceStore.resolveSourceLabel(
+                    appContext, uriStr, rawName));
         }
 
         if (holder.card != null) {

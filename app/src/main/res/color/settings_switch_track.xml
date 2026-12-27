@@ -4,7 +4,7 @@
     <!-- ON -->
     <item
         android:state_checked="true"
-        android:color="@color/settings_blue_light" />
+        android:color="?attr/colorPrimaryContainer" />
 
     <!-- OFF -->
     <item

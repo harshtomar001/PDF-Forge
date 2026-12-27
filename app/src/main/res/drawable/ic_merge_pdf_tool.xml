@@ -1,0 +1,35 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FEF2F2"
+        android:pathData="M12,2 L36,2 A10,10 0 0,1 46,12 L46,36 A10,10 0 0,1 36,46 L12,46 A10,10 0 0,1 2,36 L2,12 A10,10 0 0,1 12,2 Z" />
+    <!-- Back Sheet -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#FCA5A5"
+        android:strokeWidth="1.8"
+        android:pathData="M11,13 L22,13 L27,18 L27,34 C27,35.1 26.1,36 25,36 L11,36 C9.9,36 9,35.1 9,34 L9,15 C9,13.9 9.9,13 11,13 Z" />
+    <!-- Front Sheet -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#E53935"
+        android:strokeWidth="2"
+        android:pathData="M17,10 L28,10 L33,15 L33,33 C33,34.1 32.1,35 31,35 L17,35 C15.9,35 15,34.1 15,33 L15,12 C15,10.9 15.9,10 17,10 Z" />
+    <path
+        android:strokeColor="#FCA5A5"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M19,18 L27,18 M19,23 L25,23" />
+    <!-- Merge Plus Badge -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M32,23 A8.5,8.5 0 1,1 31.99,23 Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M32,27.5 L32,35.5 M28,31.5 L36,31.5" />
+</vector>

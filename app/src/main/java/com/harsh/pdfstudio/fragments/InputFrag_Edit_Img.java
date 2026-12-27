@@ -87,6 +87,7 @@ public class InputFrag_Edit_Img extends Fragment {
         WindowInsetsHelper.applyEdgeToEdge(
                 view,
                 view.findViewById(R.id.header),
+                2.0f,
                 view.findViewById(R.id.convert_bottom_bar)
         );
 

@@ -137,25 +137,10 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
             }
             Context context = v.getContext();
 
-            EditText input = new EditText(context);
-            input.setHint("Enter PDF name");
-            if (name != null) {
-                input.setText(name);
-            }
-
-            new AlertDialog.Builder(context)
-                    .setTitle("Save PDF")
-                    .setView(input)
-
-                    .setPositiveButton("Save", (dialog, which) -> {
-
-                        String fileName = input.getText().toString().trim();
-
-                        if (fileName.isEmpty()) {
-                            fileName = name;
-                        }
-
-                        final String finalFileName = fileName;
+            com.harsh.pdfstudio.utils.SavePdfDialogHelper.show(
+                    context,
+                    name,
+                    finalFileName -> {
                         final Context appCtx = context.getApplicationContext();
                         final Uri uriToSave = pdfUri;
                         final String sizeSnapshot = size;
@@ -163,10 +148,8 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
                             int pageCount = Page_Count.getPdfPageCount(appCtx, uriToSave);
                             SaveFile.savePDF(appCtx, uriToSave, finalFileName, pageCount, sizeSnapshot);
                         }).start();
-                    })
-
-                    .setNegativeButton("Cancel", null)
-                    .show();
+                    }
+            );
 
 
         });

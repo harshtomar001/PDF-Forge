@@ -31,11 +31,16 @@ import androidx.fragment.app.FragmentManager;
 
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.creation.PDF_Compression;
+import com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity;
+import com.harsh.pdfstudio.data.repository.ProcessingJobRepository;
 import com.harsh.pdfstudio.fragments.Compress_pdf_Inp_Frag;
 import com.harsh.pdfstudio.fragments.Compress_pdf_Out_Frag;
 import com.harsh.pdfstudio.fragments.serverDown;
 import com.harsh.pdfstudio.model.FileItem;
+import com.harsh.pdfstudio.processing.PdfProcessingContract;
+import com.harsh.pdfstudio.processing.PdfProcessingManager;
 import com.harsh.pdfstudio.utils.ApiClient;
+import com.harsh.pdfstudio.utils.AppExecutors;
 import com.harsh.pdfstudio.utils.File_Size;
 import com.harsh.pdfstudio.utils.GenerateName;
 import com.harsh.pdfstudio.utils.GetFileName;
@@ -52,6 +57,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -102,7 +108,7 @@ public class CompressPDF extends FontBaseActivity {
 
     private FrameLayout progressbar;
     private TextView progressBarText;
-    private WebView loaderWebView;
+    private com.harsh.pdfstudio.custom_view.PdfOperationLoaderView operationLoaderView;
 
     private int qualityLevel;
     private long originalPdfSize;
@@ -138,25 +144,26 @@ public class CompressPDF extends FontBaseActivity {
 
         progressbar = findViewById(R.id.frame_layout_progressBar);
         progressBarText = findViewById(R.id.loadingBar_textview);
-        loaderWebView = findViewById(R.id.webViewLoadingBar);
+        operationLoaderView = findViewById(R.id.operationLoaderView);
+        if (operationLoaderView != null) {
+            operationLoaderView.setLoaderType(
+                    com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.CMP_1
+            );
+        }
 
         // swallow touches so nothing underneath the overlay can be tapped
         progressbar.setClickable(true);
-
-        loaderWebView.getSettings().setJavaScriptEnabled(true);
-        loaderWebView.setBackgroundColor(Color.TRANSPARENT);
-        loaderWebView.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                view.evaluateJavascript("setOperation('convert');", null);
-            }
-        });
-
-        loaderWebView.loadUrl("file:///android_asset/pdf_loader.html");
-        loaderWebView.setVerticalScrollBarEnabled(false);
-        loaderWebView.setHorizontalScrollBarEnabled(false);
-        loaderWebView.setOnTouchListener((v, event) -> true);
-        loaderWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        View cancelLoaderBtn = findViewById(R.id.btn_cancel_loader);
+        if (cancelLoaderBtn != null) {
+            cancelLoaderBtn.setOnClickListener(v -> {
+                if (activeLocalJobId != null) {
+                    PdfProcessingManager.getInstance(CompressPDF.this).cancelJob(activeLocalJobId);
+                    activeLocalJobId = null;
+                }
+                cancelSession(session);
+                hideProgress();
+            });
+        }
 
         // Back press: cancel everything that is running, then behave normally.
         getOnBackPressedDispatcher().addCallback(
@@ -165,6 +172,10 @@ public class CompressPDF extends FontBaseActivity {
             @Override
             public void handleOnBackPressed() {
                 Log.d(TAG, "Back pressed -> cancelling running work");
+                if (activeLocalJobId != null) {
+                    PdfProcessingManager.getInstance(CompressPDF.this).cancelJob(activeLocalJobId);
+                    activeLocalJobId = null;
+                }
                 cancelSession(session);
                 hideProgress();
 
@@ -182,7 +193,35 @@ public class CompressPDF extends FontBaseActivity {
                     .replace(R.id.Fragment_container, new Compress_pdf_Inp_Frag())
                     .commit();
         }
+
+        String notificationJobId = getIntent() != null
+                ? getIntent().getStringExtra(PdfProcessingContract.EXTRA_RESULT_JOB_ID)
+                : null;
+        if (notificationJobId != null && !notificationJobId.trim().isEmpty()) {
+            getIntent().removeExtra(PdfProcessingContract.EXTRA_RESULT_JOB_ID);
+            Session restored = new Session();
+            session = restored;
+            observeLocalCompressionJob(notificationJobId, restored);
+        } else if (savedInstanceState != null) {
+            String savedJobId = savedInstanceState.getString("active_local_job_id");
+            if (savedJobId != null) {
+                Session restored = new Session();
+                session = restored;
+                observeLocalCompressionJob(savedJobId, restored);
+            }
+        }
     }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (activeLocalJobId != null) {
+            outState.putString("active_local_job_id", activeLocalJobId);
+        }
+    }
+
+    @Nullable
+    private String activeLocalJobId;
 
     @Override
     protected void onDestroy() {
@@ -193,11 +232,9 @@ public class CompressPDF extends FontBaseActivity {
         handler.removeCallbacksAndMessages(null);
         executors.shutdownNow();
 
-        if (loaderWebView != null) {
-            ViewGroup parent = (ViewGroup) loaderWebView.getParent();
-            if (parent != null) parent.removeView(loaderWebView);
-            loaderWebView.destroy();
-            loaderWebView = null;
+        if (operationLoaderView != null) {
+            operationLoaderView.stopAnimation();
+            operationLoaderView = null;
         }
 
         super.onDestroy();
@@ -232,11 +269,66 @@ public class CompressPDF extends FontBaseActivity {
 
         if (originalPdfSize <= LOCAL_COMPRESSION_LIMIT) {
             final PDF_Compression.CompressMode finalMode = mode;
-            s.localTask = executors.submit(() -> runLocalCompression(s, uri, finalMode, outName));
+            String displayName = GetFileName.getFileName(this, uri);
+            JSONObject opts = new JSONObject();
+            try {
+                opts.put("mode", finalMode.name());
+                opts.put("outputFileName", outName);
+            } catch (JSONException ignored) {
+            }
+            PdfProcessingManager.getInstance(this).enqueueHeavyJobWithStagingAsync(
+                    PdfProcessingContract.OP_COMPRESS,
+                    Collections.singletonList(uri),
+                    Collections.singletonList(displayName != null ? displayName : "document.pdf"),
+                    opts.toString(),
+                    new PdfProcessingManager.EnqueueCallback() {
+                        @Override
+                        public void onEnqueued(@NonNull String jobId) {
+                            if (s.cancelled || isFinishing() || isDestroyed()) return;
+                            observeLocalCompressionJob(jobId, s);
+                        }
+
+                        @Override
+                        public void onError(@NonNull Throwable error) {
+                            ui(s, () -> failSession(s, "Error compressing PDF", false));
+                        }
+                    }
+            );
         } else {
             progressBarText.setText(R.string.uploading_pdf_0);
             uploadToServer(s, uri, GetFileName.getFileName(this, uri));
         }
+    }
+
+    private void observeLocalCompressionJob(@NonNull String jobId, @NonNull Session s) {
+        activeLocalJobId = jobId;
+        ProcessingJobRepository.getInstance(this).observeById(jobId).observe(this, job -> {
+            if (job == null || s.cancelled || isFinishing() || isDestroyed()) return;
+            String status = job.getStatus();
+            if (ProcessingJobEntity.STATUS_QUEUED.equals(status)
+                    || ProcessingJobEntity.STATUS_RUNNING.equals(status)) {
+                showProgress();
+                if (progressBarText != null) {
+                    progressBarText.setText(R.string.compressing_pdf);
+                }
+                return;
+            }
+
+            if (jobId.equals(activeLocalJobId)) {
+                activeLocalJobId = null;
+            }
+
+            if (ProcessingJobEntity.STATUS_COMPLETED.equals(status) && job.getOutputReference() != null) {
+                Uri outUri = Uri.parse(job.getOutputReference());
+                s.finished = true;
+                hideProgress();
+                moveOn(outUri);
+            } else if (ProcessingJobEntity.STATUS_CANCELLED.equals(status)) {
+                hideProgress();
+            } else if (ProcessingJobEntity.STATUS_FAILED.equals(status)) {
+                failSession(s, job.getErrorMessage() != null ? job.getErrorMessage() : "PDF compression failed", false);
+            }
+        });
     }
 
     // ---------------------------------------------------------------------
@@ -282,17 +374,8 @@ public class CompressPDF extends FontBaseActivity {
                     return;
                 }
                 s.finished = true;
-
-                loaderWebView.evaluateJavascript("completeAnim();", null);
-
-                handler.postDelayed(() -> {
-                    if (s.cancelled || isFinishing() || isDestroyed()) {
-                        deleteQuietly(finalResult);
-                        return;
-                    }
-                    hideProgress();
-                    moveOn(outUri);
-                }, 1500);
+                hideProgress();
+                moveOn(outUri);
             });
 
         } catch (Exception e) {
@@ -753,10 +836,15 @@ public class CompressPDF extends FontBaseActivity {
     private void showProgress() {
         progressbar.bringToFront();
         progressbar.setVisibility(View.VISIBLE);
-        loaderWebView.evaluateJavascript("startAnim();", null);
+        if (operationLoaderView != null) {
+            operationLoaderView.startAnimation();
+        }
     }
 
     private void hideProgress() {
+        if (operationLoaderView != null) {
+            operationLoaderView.stopAnimation();
+        }
         progressbar.setVisibility(View.GONE);
     }
 

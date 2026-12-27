@@ -213,12 +213,12 @@ public class HomeFragment extends Fragment {
 
         List<CardItem> cardImage=new ArrayList<>();
 
-        cardImage.add(new CardItem(R.drawable.image_to_pdf,"Images to PDF","Convert Images to PDF", CreatePDF.class));
-        cardImage.add( new CardItem(R.drawable.merge_pdf ,"Merge PDF","Combine multiple PDF files", MergePdfActivity.class));
-        cardImage.add( new CardItem(R.drawable.compress_pdf,"Compress PDF","Reduce PDF file size", CompressPDF.class));
-        cardImage.add( new CardItem(R.drawable.edit_pdf,"Edit PDF","Edit PDF Pages", EditPDF.class));
-        cardImage.add( new CardItem(R.drawable.ocr_tool_icon, "OCR", "Extract Text from PDF", OcrActivity.class));
-        cardImage.add( new CardItem(R.drawable.pdf_to_image,"PDF to Images","Convert PDF  to Images", ImgFromPDF.class));
+        cardImage.add(new CardItem(R.drawable.ic_image_to_pdf_tool,"Images to PDF","Convert Images to PDF", CreatePDF.class));
+        cardImage.add( new CardItem(R.drawable.ic_merge_pdf_tool ,"Merge PDF","Combine multiple PDF files", MergePdfActivity.class));
+        cardImage.add( new CardItem(R.drawable.ic_compress_pdf_tool,"Compress PDF","Reduce PDF file size", CompressPDF.class));
+        cardImage.add( new CardItem(R.drawable.ic_edit_pdf_tool,"Edit PDF","Edit PDF Pages", EditPDF.class));
+        cardImage.add( new CardItem(R.drawable.ic_ocr_tool, "OCR", "Extract Text from PDF", OcrActivity.class));
+        cardImage.add( new CardItem(R.drawable.ic_pdf_to_image_tool,"PDF to Images","Convert PDF  to Images", ImgFromPDF.class));
 
 
         RecyclerView recyclerView = view.findViewById(R.id.recycler_view_card);
@@ -563,6 +563,12 @@ public class HomeFragment extends Fragment {
 
                                     ((TextView) viewFile.findViewById(R.id.pdfPages))
                                             .setText(file.getPdfPages() + " Pages");
+
+                                    TextView opBadge = viewFile.findViewById(R.id.pdfOpBadge);
+                                    if (opBadge != null) {
+                                        opBadge.setText(com.harsh.pdfstudio.utils.HistorySourceStore.resolveSourceLabel(
+                                                requireContext(), file.getPdfUri(), file.getPdfName()));
+                                    }
 
                                     ImageView pdfView =
                                             viewFile.findViewById(R.id.viewPDF);

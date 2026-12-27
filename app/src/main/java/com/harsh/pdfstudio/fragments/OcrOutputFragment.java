@@ -246,16 +246,21 @@ public class OcrOutputFragment extends Fragment {
 
     private void exportPdf() {
         final String text = etResultText.getText().toString();
-        final Context appCtx = requireContext().getApplicationContext();
         final String base = baseFileName();
-        AppExecutors.diskIo().execute(() -> {
-            try {
-                PDFBoxResourceLoader.init(appCtx);
-                File outDir = new File(appCtx.getCacheDir(), "ocr_exports");
-                if (!outDir.exists() && !outDir.mkdirs()) {
-                    throw new IOException("Unable to create export directory");
-                }
-                File outFile = new File(outDir, base + "_ocr_" + System.currentTimeMillis() + ".pdf");
+        com.harsh.pdfstudio.utils.SavePdfDialogHelper.show(
+                requireContext(),
+                base + "_ocr.pdf",
+                finalFileName -> {
+                    if (!isAdded()) return;
+                    final Context appCtx = requireContext().getApplicationContext();
+                    AppExecutors.diskIo().execute(() -> {
+                        try {
+                            PDFBoxResourceLoader.init(appCtx);
+                            File outDir = new File(appCtx.getCacheDir(), "ocr_exports");
+                            if (!outDir.exists() && !outDir.mkdirs()) {
+                                throw new IOException("Unable to create export directory");
+                            }
+                            File outFile = new File(outDir, finalFileName);
 
                 try (PDDocument doc = new PDDocument(MemoryUsageSetting.setupTempFileOnly())) {
                     PDPage page = new PDPage(PDRectangle.A4);
@@ -296,7 +301,7 @@ public class OcrOutputFragment extends Fragment {
 
                 Uri uri = FileProvider.getUriForFile(appCtx, appCtx.getPackageName() + ".provider", outFile);
                 int pages = Math.max(1, Page_Count.getPdfPageCount(appCtx, uri));
-                SaveFile.savePDF(appCtx, uri, outFile.getName(), pages, Byte_MB.convertByte(outFile.length()), false);
+                SaveFile.savePDF(appCtx, uri, outFile.getName(), pages, Byte_MB.convertByte(outFile.length()), false, "OCR PDF");
 
                 mainHandler.post(() -> {
                     if (!isAdded()) return;
@@ -314,6 +319,7 @@ public class OcrOutputFragment extends Fragment {
                 });
             }
         });
+                });
     }
 
     private String baseFileName() {

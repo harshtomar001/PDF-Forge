@@ -68,6 +68,7 @@ public class OutputFrag_Edit_Img extends Fragment {
         WindowInsetsHelper.applyEdgeToEdge(
                 view,
                 view.findViewById(R.id.title_out),
+                2.0f,
                 view.findViewById(R.id.bottoms_buttons)
         );
 

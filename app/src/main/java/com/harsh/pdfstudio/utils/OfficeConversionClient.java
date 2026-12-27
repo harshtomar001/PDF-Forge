@@ -12,6 +12,7 @@ import android.os.Looper;
 import androidx.core.content.FileProvider;
 
 import com.harsh.pdfstudio.BuildConfig;
+import com.harsh.pdfstudio.managers.DeviceIdManager;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -215,8 +216,11 @@ public final class OfficeConversionClient {
                 .addFormDataPart("file", safeName, fileBody)
                 .build();
 
+        String deviceId = DeviceIdManager.getInstance(appCtx).getDeviceId();
+
         Request request = new Request.Builder()
                 .url(OfficeApiConfig.buildEndpointUrl(docType))
+                .header("X-Device-ID", deviceId)
                 .post(requestBody)
                 .build();
 
@@ -235,6 +239,18 @@ public final class OfficeConversionClient {
             @Override
             public void onResponse(Call c, Response response) {
                 try (Response resp = response) {
+                    if (resp.code() == 429) {
+                        String retryAfter = resp.header("Retry-After");
+
+                        String message = retryAfter != null
+                                ? "Too many conversion requests. Please try again in "
+                                + retryAfter + " seconds."
+                                : "Too many conversion requests. Please try again later.";
+
+                        postConversionError(cancelled, callback, message);
+                        return;
+                    }
+
                     if (!resp.isSuccessful() || resp.body() == null) {
                         postConversionError(cancelled, callback, "Server error: " + resp.code());
                         return;

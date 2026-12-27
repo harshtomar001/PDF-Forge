@@ -32,7 +32,7 @@ public class WatermarkPdfActivity extends FontBaseActivity {
     private FrameLayout progressOverlay;
     private TextView progressTitle;
     private TextView progressCount;
-    private View stack1;
+    private com.harsh.pdfstudio.custom_view.PdfOperationLoaderView loaderView;
     private View stack2;
     private View stack3;
     private AnimatorSet stackAnimSet;
@@ -52,9 +52,10 @@ public class WatermarkPdfActivity extends FontBaseActivity {
         progressOverlay = findViewById(R.id.wm_progress_overlay);
         progressTitle = findViewById(R.id.wm_progress_title);
         progressCount = findViewById(R.id.wm_progress_count);
-        stack1 = findViewById(R.id.wm_stack_1);
-        stack2 = findViewById(R.id.wm_stack_2);
-        stack3 = findViewById(R.id.wm_stack_3);
+        loaderView = findViewById(R.id.wm_loader_view);
+        if (loaderView != null) {
+            loaderView.setLoaderType(com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.WTM_2);
+        }
 
         if (savedInstanceState == null) {
             getSupportFragmentManager()
@@ -150,26 +151,14 @@ public class WatermarkPdfActivity extends FontBaseActivity {
     }
 
     private void startStackAnimation() {
-        stopStackAnimation();
-        if (stack1 == null || stack2 == null || stack3 == null) return;
-        Animator a1 = AnimatorInflater.loadAnimator(this, R.animator.loader_page_stack_bounce);
-        a1.setTarget(stack1);
-        Animator a2 = AnimatorInflater.loadAnimator(this, R.animator.loader_page_stack_bounce);
-        a2.setTarget(stack2);
-        a2.setStartDelay(140);
-        Animator a3 = AnimatorInflater.loadAnimator(this, R.animator.loader_page_stack_bounce);
-        a3.setTarget(stack3);
-        a3.setStartDelay(280);
-
-        stackAnimSet = new AnimatorSet();
-        stackAnimSet.playTogether(a1, a2, a3);
-        stackAnimSet.start();
+        if (loaderView != null) {
+            loaderView.startAnimation();
+        }
     }
 
     private void stopStackAnimation() {
-        if (stackAnimSet != null) {
-            stackAnimSet.cancel();
-            stackAnimSet = null;
+        if (loaderView != null) {
+            loaderView.stopAnimation();
         }
     }
 

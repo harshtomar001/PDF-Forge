@@ -56,16 +56,6 @@ public class InputFrag_Rotate_pdf extends BaseInpFragment_rev_rot_pdf {
             selectedRotationDegrees = savedInstanceState.getInt(STATE_ROTATION_DEGREES, 0);
         }
 
-        // on using device's back button to finish the activity
-        requireActivity().getOnBackPressedDispatcher().addCallback(
-                getViewLifecycleOwner(), new OnBackPressedCallback(true) {
-                    @Override
-                    public void handleOnBackPressed() {
-                        requireActivity().finish();
-                    }
-                }
-        );
-
         _0_degree.setVisibility(View.GONE);
         _90_degree.setVisibility(View.GONE);
         btnRotateAngle.setVisibility(View.VISIBLE);

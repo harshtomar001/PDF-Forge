@@ -1,91 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    app:strokeWidth="0dp"
-    app:cardElevation="2dp"
-    app:cardCornerRadius="0dp"
-    android:layout_marginStart="2dp"
-    android:layout_marginEnd="2dp"
-    android:layout_marginBottom="1dp"
-    app:cardBackgroundColor="@color/color_surface"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/color_surface"
+    android:orientation="vertical">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="16dp">
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="12dp">
 
-        <!-- PDF Icon -->
         <ImageView
             android:id="@+id/pdfIcon"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:src="@drawable/ic_pdf_file"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_pdf_file_badge"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"/>
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- File Name -->
         <TextView
             android:id="@+id/pdfName_split_pdf"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:text="Project_Proposal_1.pdf"
-            android:textColor="@color/color_text_primary"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:maxLines="1"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="6dp"
             android:ellipsize="end"
-            app:layout_constraintStart_toEndOf="@id/pdfIcon"
+            android:maxLines="1"
+            android:text="split_page_1.pdf"
+            android:textColor="@color/color_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@id/moreBtn"
-            app:layout_constraintTop_toTopOf="parent"/>
+            app:layout_constraintStart_toEndOf="@id/pdfIcon"
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Metadata -->
         <TextView
             android:id="@+id/pdfMeta"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Page 1  •  165 KB"
+            android:layout_marginTop="3dp"
+            android:text="Page 1 • 165 KB"
             android:textColor="@color/color_text_secondary"
-            android:textSize="14sp"
-            app:layout_constraintStart_toStartOf="@id/pdfName_split_pdf"
+            android:textSize="12.5sp"
             app:layout_constraintEnd_toEndOf="@id/pdfName_split_pdf"
-            app:layout_constraintTop_toBottomOf="@id/pdfName_split_pdf"/>
+            app:layout_constraintStart_toStartOf="@id/pdfName_split_pdf"
+            app:layout_constraintTop_toBottomOf="@id/pdfName_split_pdf" />
 
-
-        <!-- More Menu -->
         <ImageView
             android:id="@+id/moreBtn"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:padding="12dp"
-            android:clickable="true"
-            android:focusable="true"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="2dp"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
             android:contentDescription="@string/cd_more_options"
+            android:focusable="true"
+            android:padding="9dp"
             android:src="@drawable/three_dot_vertical"
-            app:tint="@color/color_icon_secondary"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/checkBtn"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            android:layout_marginEnd="4dp"/>
+            app:tint="@color/color_icon_secondary" />
 
-        <!-- Selected Checkbox -->
-        <CheckBox
+        <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/checkBtn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minWidth="48dp"
-            android:minHeight="48dp"
-            android:buttonTint="@color/pink_split_pdf"
-
+            android:minWidth="40dp"
+            android:minHeight="40dp"
+            app:buttonIconTint="@color/white"
+            app:buttonTint="@color/pink_split_pdf"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"/>
+            app:layout_constraintTop_toTopOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-</com.google.android.material.card.MaterialCardView>
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginHorizontal="12dp"
+        android:background="@color/color_divider" />
+
+</LinearLayout>

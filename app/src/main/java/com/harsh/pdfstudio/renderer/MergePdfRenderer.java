@@ -15,7 +15,9 @@ import com.harsh.pdfstudio.model.MergeResult;
 import com.harsh.pdfstudio.model.PageSizeBounds;
 import com.harsh.pdfstudio.ui.MergePdfActivity;
 import com.harsh.pdfstudio.utils.GenerateName;
+import com.harsh.pdfstudio.utils.SafeLog;
 import com.tom_roush.harmony.awt.geom.AffineTransform;
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.io.MemoryUsageSetting;
 import com.tom_roush.pdfbox.multipdf.LayerUtility;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
@@ -31,6 +33,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -117,15 +120,33 @@ public class MergePdfRenderer {
             );
         }
 
+        PDFBoxResourceLoader.init(context.getApplicationContext());
+        long startMs = android.os.SystemClock.elapsedRealtime();
+
         File outputFile = new File(outputDirectory, GenerateName.generateUniqueName("mrg_"));
 
-        List<File> tempFiles = new ArrayList<>();
+        List<File> inputFiles = new ArrayList<>();
+        List<File> ownedTempFiles = new ArrayList<>();
 
         try {
 
-            for (MergePdfItem item : items) {
+            for (int idx = 0; idx < items.size(); idx++) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedIOException("Merge cancelled during input preparation");
+                }
+                MergePdfItem item = items.get(idx);
+                Uri itemUri = item.getUri();
+                if (itemUri != null && "file".equalsIgnoreCase(itemUri.getScheme()) && itemUri.getPath() != null) {
+                    File localFile = new File(itemUri.getPath());
+                    if (localFile.exists() && localFile.isFile() && localFile.canRead()) {
+                        inputFiles.add(localFile);
+                        SafeLog.d(TAG, "Input #" + (idx + 1) + " resolved from local staging in "
+                                + (android.os.SystemClock.elapsedRealtime() - startMs) + "ms");
+                        continue;
+                    }
+                }
 
-                File tempFile = copyUriToTempFile(context, item.getUri(), inputDirectory);
+                File tempFile = copyUriToTempFile(context, itemUri, inputDirectory);
 
                 if (tempFile == null) {
                     return MergeResult.error(
@@ -137,44 +158,55 @@ public class MergePdfRenderer {
                     );
                 }
 
-                tempFiles.add(tempFile);
+                inputFiles.add(tempFile);
+                ownedTempFiles.add(tempFile);
+                SafeLog.d(TAG, "Input #" + (idx + 1) + " copied in "
+                        + (android.os.SystemClock.elapsedRealtime() - startMs) + "ms");
             }
-
-
 
             PageSizeBounds pageSizeBounds = null;
 
             if (requiresPageSizeCalculation(options.getPageSizeMode())) {
-
-                pageSizeBounds = calculatePageSizeBounds(tempFiles);
-
+                pageSizeBounds = calculatePageSizeBounds(inputFiles);
             }
 
-
-
             int totalPages = 0;
-            if (progressCallback != null) {
-                for (MergePdfItem item : items) {
-                    totalPages += Math.max(0, Page_Count.getPdfPageCount(context, item.getUri()));
+            for (int idx = 0; idx < inputFiles.size(); idx++) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedIOException("Merge cancelled during page count discovery");
                 }
-                if (totalPages > 0) {
-                    progressCallback.onPageProcessed(0, totalPages);
-                }
+                int pages = Math.max(0, Page_Count.getPdfPageCount(context, Uri.fromFile(inputFiles.get(idx))));
+                totalPages += pages;
+                SafeLog.d(TAG, "Input #" + (idx + 1) + " pageCount=" + pages + " at "
+                        + (android.os.SystemClock.elapsedRealtime() - startMs) + "ms");
+            }
+            SafeLog.d(TAG, "Total pageCount=" + totalPages + " calculated at "
+                    + (android.os.SystemClock.elapsedRealtime() - startMs) + "ms");
+            if (progressCallback != null && totalPages > 0) {
+                progressCallback.onPageProcessed(0, totalPages);
             }
             int[] pagesDoneCounter = new int[]{0};
 
+            // 8 MB bounded in-memory scratch buffer with temp-file spill avoids 0-byte flash I/O stalls on large PDFs
+            MemoryUsageSetting memSetting = MemoryUsageSetting.setupMixed(8L * 1024L * 1024L);
             try (
-                    PDDocument outputDocument = new PDDocument(MemoryUsageSetting.setupTempFileOnly())
+                    PDDocument outputDocument = new PDDocument(memSetting)
             ) {
 
-                for (int i = 0; i < tempFiles.size(); i++) {
+                for (int i = 0; i < inputFiles.size(); i++) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new InterruptedIOException("Merge cancelled before document #" + (i + 1));
+                    }
 
-                    File tempFile = tempFiles.get(i);
+                    File tempFile = inputFiles.get(i);
 
                     try {
 
-                        mergeDocument(outputDocument, tempFile, options, pageSizeBounds, progressCallback, pagesDoneCounter, totalPages);
+                        mergeDocument(outputDocument, tempFile, options, pageSizeBounds, progressCallback, pagesDoneCounter, totalPages, startMs);
 
+                    }
+                    catch (InterruptedIOException ie) {
+                        throw ie;
                     }
                     catch (InvalidPasswordException e) {
 
@@ -201,6 +233,9 @@ public class MergePdfRenderer {
                     }
                 }
 
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedIOException("Merge cancelled before save");
+                }
                 outputDocument.save(outputFile);
 
             }
@@ -233,13 +268,20 @@ public class MergePdfRenderer {
                     outputFile.length(),
                     Page_Count.getPdfPageCount(context, outputUri)
             );
+            SafeLog.d(TAG, "Merge completed in " + (android.os.SystemClock.elapsedRealtime() - startMs) + "ms");
 
             return MergeResult.success(result);
 
+        } catch (InterruptedIOException ie) {
+            if (outputFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                outputFile.delete();
+            }
+            throw ie;
         }
         finally {
 
-            deleteTempFiles(tempFiles);
+            deleteTempFiles(ownedTempFiles);
 
         }
     }
@@ -275,15 +317,19 @@ public class MergePdfRenderer {
             PageSizeBounds pageSizeBounds,
             ProgressCallback progressCallback,
             int[] pagesDoneCounter,
-            int totalPages
+            int totalPages,
+            long startMs
     ) throws IOException {
 
         try (
                 PDDocument inputDocument =
-                        PDDocument.load(inputFile, MemoryUsageSetting.setupTempFileOnly())
+                        PDDocument.load(inputFile, MemoryUsageSetting.setupMixed(4L * 1024L * 1024L))
         ) {
 
             for (PDPage sourcePage : inputDocument.getPages()) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedIOException("Merge cancelled during page processing");
+                }
 
                 mergePage(
                         outputDocument,
@@ -293,6 +339,10 @@ public class MergePdfRenderer {
                         pageSizeBounds
                 );
                 pagesDoneCounter[0]++;
+                if (pagesDoneCounter[0] == 1) {
+                    SafeLog.d(TAG, "First page processed at "
+                            + (android.os.SystemClock.elapsedRealtime() - startMs) + "ms");
+                }
                 if (progressCallback != null) {
                     int resolvedTotal = Math.max(totalPages, pagesDoneCounter[0]);
                     progressCallback.onPageProcessed(pagesDoneCounter[0], resolvedTotal);
@@ -328,6 +378,9 @@ public class MergePdfRenderer {
             int read;
 
             while ((read = input.read(buffer)) != -1) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedIOException("Copy cancelled");
+                }
                 output.write(buffer, 0, read);
             }
         }
@@ -729,10 +782,13 @@ public class MergePdfRenderer {
         PageSizeBounds bounds = new PageSizeBounds();
 
         for (File file : pdfFiles) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedIOException("Merge cancelled during page size calculation");
+            }
 
             try (
                     PDDocument document =
-                            PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly())
+                            PDDocument.load(file, MemoryUsageSetting.setupMixed(4L * 1024L * 1024L))
             ) {
 
                 for (PDPage page : document.getPages()) {

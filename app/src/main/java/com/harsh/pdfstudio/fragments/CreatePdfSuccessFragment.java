@@ -137,12 +137,18 @@ public class CreatePdfSuccessFragment extends Fragment {
             FileItem output = viewModel.getLastOutput().getValue();
             if (output == null) return;
 
-            SaveFile.savePDF(requireContext(),
-                    output.getUri(),
+            com.harsh.pdfstudio.utils.SavePdfDialogHelper.show(
+                    requireContext(),
                     output.getName(),
-                    output.getPageCount(),
-                    Byte_MB.convertByte(output.getFileSize()),
-                    true
+                    androidx.core.content.ContextCompat.getColor(requireContext(), com.harsh.pdfstudio.R.color.create_step_icon_tint),
+                    finalFileName -> SaveFile.savePDF(requireContext(),
+                            output.getUri(),
+                            finalFileName,
+                            output.getPageCount(),
+                            Byte_MB.convertByte(output.getFileSize()),
+                            true,
+                            "Image to PDF"
+                    )
             );
 
         });

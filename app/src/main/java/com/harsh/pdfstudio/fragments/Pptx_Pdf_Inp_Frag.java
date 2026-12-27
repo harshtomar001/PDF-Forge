@@ -179,7 +179,7 @@ public class Pptx_Pdf_Inp_Frag extends Fragment {
         noPPT_selected=view.findViewById(R.id.no_ppt_selected);
         pptRemoved=view.findViewById(R.id.remove_ppt);
         convertToPDF=view.findViewById(R.id.convert_to_pdf);
-        com.harsh.pdfstudio.utils.WindowInsetsHelper.applyEdgeToEdge(view, title_bg, 1.0f, convertToPDF);
+        com.harsh.pdfstudio.utils.WindowInsetsHelper.applyEdgeToEdge(view, title_bg, 2.0f, convertToPDF);
         no_internetLayout=view.findViewById(R.id.noInternetLayout);
         remove_noInternet=view.findViewById(R.id.removeImage);
         retryButton=view.findViewById(R.id.retryButton);

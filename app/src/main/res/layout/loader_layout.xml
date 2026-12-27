@@ -13,81 +13,70 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
 
-    <View
-        android:id="@+id/page1"
-        android:layout_width="32dp"
-        android:layout_height="38dp"
-        android:background="@drawable/loader_page_stack_rect"
-        app:layout_constraintTop_toTopOf="parent"
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="290dp"
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="@color/color_surface"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.41"
-        app:layout_constraintVertical_bias="0.42" />
-
-    <!-- Page 2 -->
-    <View
-        android:id="@+id/page2"
-        android:layout_width="32dp"
-        android:layout_height="38dp"
-        android:background="@drawable/loader_page_stack_rect"
-        app:layout_constraintTop_toTopOf="@id/page1"
-        app:layout_constraintBottom_toBottomOf="@id/page1"
-        app:layout_constraintStart_toEndOf="@id/page1"
-        android:layout_marginStart="4dp" />
-
-    <!-- Page 3 -->
-    <View
-        android:id="@+id/page3"
-        android:layout_width="32dp"
-        android:layout_height="38dp"
-        android:background="@drawable/loader_page_stack_rect"
-        app:layout_constraintTop_toTopOf="@id/page2"
-        app:layout_constraintBottom_toBottomOf="@id/page2"
-        app:layout_constraintStart_toEndOf="@id/page2"
-        android:layout_marginStart="4dp" />
-
-    <!-- Animated Ring -->
-    <ImageView
-        android:id="@+id/loaderRing"
-        android:layout_width="54dp"
-        android:layout_height="54dp"
-        android:src="@drawable/loader_ring_animated"
-        android:visibility="gone"
-        android:contentDescription="@null"
-        app:layout_constraintTop_toBottomOf="@id/page2"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="18dp" />
-
-
-    <!-- Loading Text -->
-    <TextView
-        android:id="@+id/loaderText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Processing PDF..."
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:textColor="#D85A30"
-        android:gravity="center"
-        app:layout_constraintTop_toBottomOf="@id/loaderRing"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="10dp" />
-
-    <TextView
-        android:id="@+id/loaderPageCount"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center"
-        android:textColor="@android:color/white"
-        android:textSize="14sp"
-        android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/loaderText" />
+        app:layout_constraintTop_toTopOf="parent"
+        app:strokeColor="@color/color_border"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <com.harsh.pdfstudio.custom_view.PdfOperationLoaderView
+                android:id="@+id/operationLoaderView"
+                android:layout_width="148dp"
+                android:layout_height="96dp"
+                app:loaderAccentColor="@color/rgb_red"
+                app:loaderType="MRG_1" />
+
+            <TextView
+                android:id="@+id/loaderText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:text="Processing PDF..."
+                android:textColor="@color/color_text_primary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/loaderPageCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:textColor="@color/color_text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCancelLoader"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginTop="16dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Cancel"
+                android:textColor="@color/rgb_red"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/rgb_red" />
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
 
 
 

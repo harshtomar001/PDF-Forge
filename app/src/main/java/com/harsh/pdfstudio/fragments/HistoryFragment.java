@@ -458,7 +458,9 @@ public class HistoryFragment extends Fragment {
             if (!queryLower.isEmpty() && !lowerName.contains(queryLower)) {
                 continue;
             }
-            if (!matchesFilter(lowerName, currentFilter)) {
+            String sourceLabel = com.harsh.pdfstudio.utils.HistorySourceStore.resolveSourceLabel(
+                    requireContext(), item.getPdfUri(), item.getPdfName());
+            if (!matchesFilter(lowerName, sourceLabel.toLowerCase(Locale.US), currentFilter)) {
                 continue;
             }
             filtered.add(item);
@@ -477,32 +479,36 @@ public class HistoryFragment extends Fragment {
         updateEmptyState(list);
     }
 
-    private static boolean matchesFilter(String lowerName, String filter) {
+    private static boolean matchesFilter(String lowerName, String lowerSource, String filter) {
         if (FILTER_ALL.equals(filter)) {
             return true;
         }
         if (FILTER_MERGED.equals(filter)) {
-            return lowerName.contains("merge");
+            return lowerSource.contains("merge") || lowerName.contains("merge") || lowerName.contains("mrg_");
         }
         if (FILTER_COMPRESSED.equals(filter)) {
-            return lowerName.contains("compress");
+            return lowerSource.contains("compress") || lowerName.contains("compress") || lowerName.contains("cmp_");
         }
         if (FILTER_IMAGES.equals(filter)) {
-            return lowerName.contains("img") || lowerName.contains("image")
+            return lowerSource.contains("image") || lowerName.contains("img") || lowerName.contains("image")
                     || lowerName.contains("scan") || lowerName.contains("receipt");
         }
         if (FILTER_OCR.equals(filter)) {
-            return lowerName.contains("ocr");
+            return lowerSource.contains("ocr") || lowerName.contains("ocr");
         }
         if (FILTER_EDITED.equals(filter)) {
-            return lowerName.contains("edit") || lowerName.contains("sign")
+            return lowerSource.contains("edit") || lowerSource.contains("watermark")
+                    || lowerSource.contains("number") || lowerSource.contains("lock")
+                    || lowerName.contains("edit") || lowerName.contains("sign")
                     || lowerName.contains("watermark");
         }
         if (FILTER_SPLIT.equals(filter)) {
-            return lowerName.contains("split");
+            return lowerSource.contains("split") || lowerName.contains("split") || lowerName.contains("splt_");
         }
         if (FILTER_CONVERTED.equals(filter)) {
-            return lowerName.contains("rotate") || lowerName.contains("reverse")
+            return lowerSource.contains("rotate") || lowerSource.contains("reverse")
+                    || lowerSource.contains("doc to pdf") || lowerSource.contains("ppt to pdf")
+                    || lowerName.contains("rotate") || lowerName.contains("reverse")
                     || lowerName.contains("convert") || lowerName.contains("docx")
                     || lowerName.contains("pptx");
         }

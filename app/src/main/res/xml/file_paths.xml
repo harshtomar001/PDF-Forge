@@ -6,6 +6,11 @@
         name="generated_pdfs"
         path="generated_pdfs/" />
 
+    <!-- Persistent final outputs for background PDF processing jobs -->
+    <files-path
+        name="job_outputs"
+        path="job_outputs/" />
+
     <!-- Required by ImageConversion, CompressPDF, OfficeConversionClient, PDF_Merging -->
     <external-files-path
         name="external_files"

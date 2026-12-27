@@ -35,6 +35,37 @@ public class CreatePDF extends FontBaseActivity implements PdfNavigationListener
 
         // Scoped to this Activity — same instance every Fragment will fetch
         viewModel = new ViewModelProvider(this).get(CreatePdfViewModel.class);
+        if (savedInstanceState != null) {
+            ArrayList<String> savedUris = savedInstanceState.getStringArrayList("selected_image_uris");
+            if (savedUris != null && !savedUris.isEmpty()) {
+                List<Uri> restored = new ArrayList<>();
+                for (String s : savedUris) {
+                    if (s != null && !s.trim().isEmpty()) {
+                        restored.add(Uri.parse(s));
+                    }
+                }
+                viewModel.restoreImagesIfEmpty(restored);
+            }
+        }
+        String notificationJobId = getIntent() != null
+                ? getIntent().getStringExtra(com.harsh.pdfstudio.processing.PdfProcessingContract.EXTRA_RESULT_JOB_ID)
+                : null;
+        if (notificationJobId != null && !notificationJobId.trim().isEmpty()) {
+            getIntent().removeExtra(com.harsh.pdfstudio.processing.PdfProcessingContract.EXTRA_RESULT_JOB_ID);
+            viewModel.openJobById(this, notificationJobId);
+        }
+
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getSupportFragmentManager().getBackStackEntryCount() == 0
+                        && Boolean.TRUE.equals(viewModel.getIsLoading().getValue())) {
+                    viewModel.cancelCurrentJob(CreatePDF.this);
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        });
 
         if (savedInstanceState == null) {
             createPDF_inp_frag = new CreatePDF_Inp_Frag();
@@ -72,10 +103,28 @@ public class CreatePDF extends FontBaseActivity implements PdfNavigationListener
         observeViewModel();
     }
 
+    @Override
+    protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (viewModel != null) {
+            List<Uri> current = viewModel.getImageList().getValue();
+            if (current != null && !current.isEmpty()) {
+                ArrayList<String> uriStrings = new ArrayList<>();
+                for (Uri u : current) {
+                    if (u != null) {
+                        uriStrings.add(u.toString());
+                    }
+                }
+                outState.putStringArrayList("selected_image_uris", uriStrings);
+            }
+        }
+    }
+
     private void observeViewModel() {
 
         // Fires once per successful generation, navigates to success screen
         viewModel.getPdfResultEvent().observe(this, event -> {
+            if (event == null) return;
 
             FileItem result = event.getContentIfNotHandled(); // one-shot wrapper
 
@@ -94,6 +143,7 @@ public class CreatePDF extends FontBaseActivity implements PdfNavigationListener
 
         // Fires once per failed generation
         viewModel.getErrorEvent().observe(this, event -> {
+            if (event == null) return;
 
             String message = event.getContentIfNotHandled();
             if (message == null) return;
@@ -125,7 +175,10 @@ public class CreatePDF extends FontBaseActivity implements PdfNavigationListener
 
     @Override
     public void onTryAgainPdfClicked() {
-
+        if (createPDF_inp_frag == null) {
+            createPDF_inp_frag = new CreatePDF_Inp_Frag();
+            setupCreatePdfFragment(createPDF_inp_frag);
+        }
         alterFragment(createPDF_inp_frag);
 
         viewModel.generatePdf(this);
@@ -191,6 +244,9 @@ public class CreatePDF extends FontBaseActivity implements PdfNavigationListener
 
             @Override
             public void onBackClick() {
+                if (viewModel != null && Boolean.TRUE.equals(viewModel.getIsLoading().getValue())) {
+                    viewModel.cancelCurrentJob(CreatePDF.this);
+                }
                 finish();
             }
 

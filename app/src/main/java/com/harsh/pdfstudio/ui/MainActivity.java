@@ -409,6 +409,54 @@ public class MainActivity extends FontBaseActivity implements HomeFragment.homeA
             openedSettingsFromProfile = false;
             intent.removeExtra(EXTRA_OPEN_HOME);
         }
+
+        String jobId = intent.getStringExtra(com.harsh.pdfstudio.processing.PdfProcessingContract.KEY_JOB_ID);
+        if (jobId != null && !jobId.trim().isEmpty()) {
+            intent.removeExtra(com.harsh.pdfstudio.processing.PdfProcessingContract.KEY_JOB_ID);
+            routeNotificationToJobResult(jobId);
+        }
+    }
+
+    private void routeNotificationToJobResult(String jobId) {
+        com.harsh.pdfstudio.utils.AppExecutors.diskIo().execute(() -> {
+            com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity job =
+                    com.harsh.pdfstudio.data.repository.ProcessingJobRepository.getInstance(this).getByIdSync(jobId);
+            if (job == null) return;
+            Class<?> targetActivity = resolveActivityForOperation(job.getOperationType());
+            if (targetActivity == null) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                Intent resultIntent = new Intent(MainActivity.this, targetActivity);
+                resultIntent.putExtra(
+                        com.harsh.pdfstudio.processing.PdfProcessingContract.EXTRA_RESULT_JOB_ID,
+                        jobId
+                );
+                resultIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivity(resultIntent);
+            });
+        });
+    }
+
+    private Class<?> resolveActivityForOperation(String opType) {
+        if (opType == null) return null;
+        switch (opType) {
+            case com.harsh.pdfstudio.processing.PdfProcessingContract.OP_MERGE:
+                return MergePdfActivity.class;
+            case com.harsh.pdfstudio.processing.PdfProcessingContract.OP_COMPRESS:
+                return CompressPDF.class;
+            case com.harsh.pdfstudio.processing.PdfProcessingContract.OP_ROTATE:
+                return RotatePDF.class;
+            case com.harsh.pdfstudio.processing.PdfProcessingContract.OP_REVERSE:
+                return ReversePDF.class;
+            case com.harsh.pdfstudio.processing.PdfProcessingContract.OP_SPLIT:
+                return SplitPDF.class;
+            case com.harsh.pdfstudio.processing.PdfProcessingContract.OP_EXTRACT_IMAGES:
+                return ImgFromPDF.class;
+            case com.harsh.pdfstudio.processing.PdfProcessingContract.OP_IMAGE_TO_PDF:
+                return CreatePDF.class;
+            default:
+                return null;
+        }
     }
 
 

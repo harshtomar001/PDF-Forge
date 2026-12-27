@@ -41,8 +41,8 @@ public final class OfficeApiConfig {
         }
     }
 
-    private static volatile Mode activeMode = Mode.MOCK;
-    private static volatile String baseUrl = "https://api.pdfstudio.example";
+    private static volatile Mode activeMode = Mode.REMOTE;
+    private static volatile String baseUrl = "http://10.64.182.228:5291";
 
     private OfficeApiConfig() {
     }

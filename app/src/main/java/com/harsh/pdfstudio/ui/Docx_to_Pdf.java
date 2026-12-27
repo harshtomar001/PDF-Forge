@@ -26,6 +26,22 @@ public class Docx_to_Pdf extends FontBaseActivity {
         setContentView(R.layout.rotate_pdf_main);
 
         progressbar = findViewById(R.id.frame_layout_progressBar);
+        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.convertLoaderView);
+        if (opLoader != null) {
+            opLoader.setLoaderType(com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.DOC_3);
+            opLoader.setAccentColorRes(R.color.docx_primary);
+        }
+        View cancelConvertBtn = findViewById(R.id.btn_cancel_convert);
+        if (cancelConvertBtn != null) {
+            cancelConvertBtn.setOnClickListener(v -> {
+                if (activeConversion != null) {
+                    activeConversion.cancel();
+                    activeConversion = null;
+                }
+                if (opLoader != null) opLoader.stopAnimation();
+                if (progressbar != null) progressbar.setVisibility(View.GONE);
+            });
+        }
 
         Docx_Pdf_Inp_Frag docxPdfInpFrag = null;
         if (savedInstanceBundle == null) {
@@ -66,6 +82,8 @@ public class Docx_to_Pdf extends FontBaseActivity {
     private void attachInputListener(Docx_Pdf_Inp_Frag fragment) {
         fragment.onPDFCLick((uri, name) -> {
             progressbar.setVisibility(View.VISIBLE);
+            com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.convertLoaderView);
+            if (opLoader != null) opLoader.startAnimation();
             uploadDoc(uri, name);
         });
     }
@@ -83,6 +101,8 @@ public class Docx_to_Pdf extends FontBaseActivity {
                     @Override
                     public void onSuccess(OfficeConversionClient.ConversionResult result) {
                         if (isFinishing() || isDestroyed()) return;
+                        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.convertLoaderView);
+                        if (opLoader != null) opLoader.stopAnimation();
                         progressbar.setVisibility(View.GONE);
                         moveON(result);
                     }
@@ -90,6 +110,8 @@ public class Docx_to_Pdf extends FontBaseActivity {
                     @Override
                     public void onNetworkError(String message) {
                         if (isFinishing() || isDestroyed()) return;
+                        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.convertLoaderView);
+                        if (opLoader != null) opLoader.stopAnimation();
                         progressbar.setVisibility(View.GONE);
                         Toast.makeText(Docx_to_Pdf.this, message, Toast.LENGTH_LONG).show();
                         serverDown();
@@ -98,6 +120,8 @@ public class Docx_to_Pdf extends FontBaseActivity {
                     @Override
                     public void onConversionError(String message) {
                         if (isFinishing() || isDestroyed()) return;
+                        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.convertLoaderView);
+                        if (opLoader != null) opLoader.stopAnimation();
                         progressbar.setVisibility(View.GONE);
                         Toast.makeText(Docx_to_Pdf.this, message, Toast.LENGTH_LONG).show();
                         conversionFailed();

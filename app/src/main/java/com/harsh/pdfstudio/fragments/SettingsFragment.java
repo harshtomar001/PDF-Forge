@@ -152,9 +152,14 @@ public class SettingsFragment extends Fragment {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.dialog_accent_color_title)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    settingsManager.setAccentColor(values[which]);
+                    SettingsManager.AccentColor previous = settingsManager.getAccentColor();
+                    SettingsManager.AccentColor selected = values[which];
+                    settingsManager.setAccentColor(selected);
                     refreshAccentColorRow();
                     dialog.dismiss();
+                    if (selected != previous && getActivity() != null) {
+                        getActivity().recreate();
+                    }
                 })
                 .setNegativeButton(R.string.dialog_cancel, null)
                 .show();
@@ -465,11 +470,15 @@ public class SettingsFragment extends Fragment {
                 .setMessage(R.string.reset_dialog_message)
                 .setNegativeButton(R.string.reset_dialog_cancel, null)
                 .setPositiveButton(R.string.reset_dialog_confirm, (dialog, which) -> {
+                    SettingsManager.AccentColor previousAccent = settingsManager.getAccentColor();
                     settingsManager.resetToDefaults();
                     SettingsManager.applyTheme(settingsManager.getTheme());
                     reloadAllRows();
                     Toast.makeText(requireContext(),
                             R.string.reset_settings_confirmation_toast, Toast.LENGTH_SHORT).show();
+                    if (settingsManager.getAccentColor() != previousAccent && getActivity() != null) {
+                        getActivity().recreate();
+                    }
                 })
                 .show();
 

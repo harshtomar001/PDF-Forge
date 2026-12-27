@@ -202,16 +202,15 @@ public class MergePdfInputFragment extends Fragment {
 
 
     private void initializeViews() {
-
-        pdfLoaderController =  new PdfLoaderController(R.animator.loader_page_stack_bounce ,
-                binding.loaderLayout.page1,
-                binding.loaderLayout.page2,
-                binding.loaderLayout.page3
-                );
-
+        binding.loaderLayout.operationLoaderView.setLoaderType(
+                com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.MRG_1
+        );
         binding.loaderLayout.loaderText.setText("Merging PDFs...");
-
-
+        binding.loaderLayout.btnCancelLoader.setOnClickListener(v -> {
+            if (viewModel != null) {
+                viewModel.cancelCurrentJob(requireContext());
+            }
+        });
     }
 
     private void initializeRecyclerView() {
@@ -730,28 +729,15 @@ public class MergePdfInputFragment extends Fragment {
 
 
     private void hideLoader(){
-
-      if (pdfLoaderController ==  null ) return;
-
       if (binding != null){
-
+          binding.loaderLayout.operationLoaderView.stopAnimation();
           binding.loaderLayout.loaderPageCount.setVisibility(View.GONE);
           binding.loaderLayout.getRoot().setVisibility(View.GONE);
-
-
       }
-
-      pdfLoaderController.hideLoader();
-
-
     }
 
     private void showLoader(){
-
-        if (pdfLoaderController ==  null ) return;
-
         if (binding != null){
-
             CharSequence countText = binding.loaderLayout.loaderPageCount.getText();
             binding.loaderLayout.loaderPageCount.setVisibility(
                     countText != null && countText.length() > 0 ? View.VISIBLE : View.GONE
@@ -761,18 +747,16 @@ public class MergePdfInputFragment extends Fragment {
             binding.loaderLayout.getRoot().requestFocus();
             binding.loaderLayout.getRoot().bringToFront();
             binding.loaderLayout.getRoot().setVisibility(View.VISIBLE);
-
-
+            binding.loaderLayout.operationLoaderView.startAnimation();
         }
-
-        pdfLoaderController.showLoader();
-
-
     }
 
 
     @Override
     public void onDestroyView() {
+        if (binding != null) {
+            binding.loaderLayout.operationLoaderView.stopAnimation();
+        }
         super.onDestroyView();
         itemTouchHelper = null;
         adapter = null;

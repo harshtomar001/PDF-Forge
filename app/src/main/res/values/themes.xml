@@ -33,6 +33,38 @@
 
     </style>
 
+    <!-- ========================================================= -->
+    <!-- ACCENT COLOR OVERLAYS                                     -->
+    <!-- ========================================================= -->
+
+    <style name="ThemeOverlay.PdfStudio.Accent.Blue" parent="">
+        <item name="colorPrimary">@color/accent_blue</item>
+        <item name="colorSecondary">@color/color_secondary</item>
+        <item name="colorPrimaryContainer">@color/color_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/color_on_primary_container</item>
+    </style>
+
+    <style name="ThemeOverlay.PdfStudio.Accent.Purple" parent="">
+        <item name="colorPrimary">@color/accent_purple</item>
+        <item name="colorSecondary">#6D4AFF</item>
+        <item name="colorPrimaryContainer">#EDE7FE</item>
+        <item name="colorOnPrimaryContainer">#3B1E8A</item>
+    </style>
+
+    <style name="ThemeOverlay.PdfStudio.Accent.Green" parent="">
+        <item name="colorPrimary">@color/accent_green</item>
+        <item name="colorSecondary">#16A34A</item>
+        <item name="colorPrimaryContainer">#E2F6EA</item>
+        <item name="colorOnPrimaryContainer">#115E31</item>
+    </style>
+
+    <style name="ThemeOverlay.PdfStudio.Accent.Orange" parent="">
+        <item name="colorPrimary">@color/accent_orange</item>
+        <item name="colorSecondary">#EA580C</item>
+        <item name="colorPrimaryContainer">#FFF0E2</item>
+        <item name="colorOnPrimaryContainer">#8C460A</item>
+    </style>
+
 
     <!-- ========================================================= -->
     <!-- MAIN APPLICATION THEME                                    -->
@@ -72,7 +104,7 @@
     <style name="Widget.PdfStudio.Button.Primary"
         parent="Widget.Material3.Button">
 
-        <item name="backgroundTint">@color/color_primary</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
         <item name="android:textColor">@color/color_on_primary</item>
 
         <item name="cornerRadius">10dp</item>

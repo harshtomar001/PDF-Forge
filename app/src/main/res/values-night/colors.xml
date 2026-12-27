@@ -314,23 +314,24 @@
     <color name="office_preview_thumb_border">#2E3A4E</color>
 
     <!-- Extract Images & Convert Images Theme Tokens (Black Charcoal + Subtle Blue) -->
-    <color name="media_tool_bg">#0B0F17</color>
-    <color name="media_tool_surface">#121824</color>
-    <color name="media_tool_surface_elevated">#182030</color>
-    <color name="media_tool_surface_alt">#1F2A3F</color>
-    <color name="media_tool_border">#232E42</color>
-    <color name="media_tool_border_subtle">#1D2638</color>
-    <color name="media_tool_text_primary">#F5F7FA</color>
-    <color name="media_tool_text_secondary">#8A96AC</color>
-    <color name="media_tool_text_muted">#5E6B85</color>
-    <color name="media_tool_blue">#2F6BFF</color>
-    <color name="media_tool_blue_soft">#5B8DFF</color>
-    <color name="media_tool_blue_pill_bg">#18243E</color>
+    <!-- Media Tool Colors (aligned with Charcoal Dark theme) -->
+    <color name="media_tool_bg">@color/color_background</color>
+    <color name="media_tool_surface">@color/color_surface</color>
+    <color name="media_tool_surface_elevated">@color/color_surface_variant</color>
+    <color name="media_tool_surface_alt">@color/color_surface_elevated</color>
+    <color name="media_tool_border">@color/color_border</color>
+    <color name="media_tool_border_subtle">@color/color_divider</color>
+    <color name="media_tool_text_primary">@color/color_text_primary</color>
+    <color name="media_tool_text_secondary">@color/color_text_secondary</color>
+    <color name="media_tool_text_muted">@color/color_text_muted</color>
+    <color name="media_tool_blue">@color/color_primary</color>
+    <color name="media_tool_blue_soft">@color/color_secondary</color>
+    <color name="media_tool_blue_pill_bg">@color/color_primary_container</color>
     <color name="media_tool_blue_pill_border">#293D66</color>
-    <color name="media_tool_blue_icon_bg">#1F4CE0</color>
-    <color name="media_tool_hero_start">#15223D</color>
-    <color name="media_tool_hero_end">#0F1522</color>
-    <color name="media_tool_hero_border">#243352</color>
+    <color name="media_tool_blue_icon_bg">@color/color_primary</color>
+    <color name="media_tool_hero_start">@color/color_surface</color>
+    <color name="media_tool_hero_end">@color/color_surface_variant</color>
+    <color name="media_tool_hero_border">@color/color_border</color>
     <color name="media_tool_success_start">#102422</color>
     <color name="media_tool_success_end">#101724</color>
     <color name="media_tool_success_border">#1E3A36</color>

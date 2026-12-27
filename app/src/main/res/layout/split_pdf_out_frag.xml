@@ -28,21 +28,21 @@
             android:layout_height="wrap_content"
             android:padding="20dp">
 
-            <!-- Success Icon Circle -->
+            <!-- Clean Split PDF Hero Badge -->
             <FrameLayout
                 android:id="@+id/successIconLayout"
-                android:layout_width="120dp"
-                android:layout_height="120dp"
-                android:background="@drawable/bg_success_circle"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent">
 
                 <ImageView
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
                     android:layout_gravity="center"
-                    android:src="@drawable/ic_success_focus" />
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_split_pdf_tool" />
 
             </FrameLayout>
 
@@ -52,9 +52,9 @@
                 android:layout_height="wrap_content"
                 android:text="PDF split successfully!"
                 android:textColor="@color/color_text_primary"
-                android:textSize="24sp"
+                android:textSize="22sp"
                 android:textStyle="bold"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="14dp"
                 app:layout_constraintTop_toBottomOf="@id/successIconLayout"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
@@ -63,11 +63,11 @@
                 android:id="@+id/successSubTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="Your PDF has been split and saved."
+                android:text="Your PDF has been split and is ready to download."
                 android:textColor="@color/color_text_secondary"
-                android:textSize="15sp"
+                android:textSize="13.5sp"
                 android:gravity="center"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="6dp"
                 app:layout_constraintTop_toBottomOf="@id/successTitle"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
@@ -320,16 +320,17 @@
 
                 <TextView
                     android:id="@+id/totalGeneratedFiles"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/selectAll_Text"
+                    app:layout_constraintTop_toTopOf="@id/selectAll_checkBox"
+                    app:layout_constraintBottom_toBottomOf="@id/selectAll_checkBox"
                     android:textStyle="bold"
-
                     android:textColor="@color/color_text_primary"
-                    android:textSize="@dimen/margin_15dp"
-                    android:text="Generated Files (10)"
-                    />
+                    android:textSize="14.5sp"
+                    android:text="Generated Files (10)" />
 
                 <TextView
                     android:id="@+id/selectAll_Text"
@@ -337,35 +338,36 @@
                     android:layout_height="wrap_content"
                     android:textColor="@color/pink_split_pdf"
                     android:textStyle="bold"
-                    android:textSize="@dimen/margin_12dp"
-
+                    android:textSize="13sp"
                     android:text="Select All"
-                    android:layout_marginEnd="@dimen/margin_8dp"
+                    android:layout_marginEnd="6dp"
                     app:layout_constraintEnd_toStartOf="@+id/selectAll_checkBox"
                     app:layout_constraintTop_toTopOf="@id/selectAll_checkBox"
-                    app:layout_constraintBottom_toBottomOf="@id/selectAll_checkBox"
-                    />
+                    app:layout_constraintBottom_toBottomOf="@id/selectAll_checkBox" />
 
-                <CheckBox
+                <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/selectAll_checkBox"
-                    android:layout_height="@dimen/margin_20dp"
-                    android:layout_width="@dimen/margin_20dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="36dp"
+                    android:minHeight="36dp"
+                    app:buttonTint="@color/pink_split_pdf"
+                    app:buttonIconTint="@color/white"
                     app:layout_constraintEnd_toEndOf="parent"
-                    android:layout_marginStart="@dimen/margin_5dp"
-                    />
+                    app:layout_constraintTop_toTopOf="parent" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/recyclerViewSplitPDF"
                     android:layout_width="0dp"
-                    android:background="@drawable/recyclerview_bg"
-                    android:layout_height="350dp"
-                    android:layout_marginTop="@dimen/margin_12dp"
-                    android:layout_marginBottom="@dimen/margin_18dp"
-                    android:paddingTop="@dimen/margin_12dp"
-                    android:paddingBottom="@dimen/margin_12dp"
-                    app:layout_constraintTop_toBottomOf="@id/totalGeneratedFiles"
+                    android:layout_height="340dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_card_surface_rounded"
+                    android:clipToPadding="false"
+                    android:padding="6dp"
+                    app:layout_constraintTop_toBottomOf="@id/selectAll_checkBox"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"/>
+                    app:layout_constraintEnd_toEndOf="parent" />
 
 
 
@@ -378,55 +380,50 @@
                 android:id="@+id/layout_btns_mul_split_pdfs"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
+                android:orientation="vertical"
                 android:visibility="gone"
-                android:gravity="center"
-                android:layout_marginTop="@dimen/margin_12dp"
+                android:layout_marginTop="16dp"
                 app:layout_constraintTop_toBottomOf="@id/multiplesSplitPdfCard"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintVertical_bias="0.5"
                 app:layout_constraintBottom_toTopOf="@+id/backHomeBtn">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/downloadPdfBtn_mul_split"
-                    android:layout_width="0dp"
-                    android:layout_height="62dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
                     android:text="Download All (13.4 MB)"
                     android:textColor="@android:color/white"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    app:icon="@drawable/download_icon"
-                    app:iconSize="@dimen/margin_25dp"
+                    app:icon="@drawable/ic_download_arrow"
+                    app:iconSize="20dp"
                     app:iconTint="@android:color/white"
                     app:iconGravity="textStart"
-                    app:cornerRadius="12dp"
-                    app:backgroundTint="@color/color_success" />
+                    app:cornerRadius="14dp"
+                    app:backgroundTint="@color/pink_split_pdf" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/sharePdfBtn_mul_split"
-                    android:layout_width="0dp"
-                    android:layout_height="62dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="8dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="10dp"
                     android:text="Share All"
-                    android:textColor="@android:color/white"
-                    android:textSize="15sp"
+                    android:textColor="@color/pink_split_pdf"
+                    android:textSize="15.5sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:paddingStart="@dimen/margin_5dp"
-                    android:paddingEnd="@dimen/margin_5dp"
-                    app:icon="@drawable/share_icon_updated"
-                    app:iconSize="@dimen/margin_25dp"
-                    app:iconTint="@android:color/white"
+                    app:icon="@drawable/ic_share"
+                    app:iconSize="20dp"
+                    app:iconTint="@color/pink_split_pdf"
                     app:iconGravity="textStart"
-                    app:cornerRadius="12dp"
-                    app:backgroundTint="@color/color_primary" />
+                    app:strokeColor="@color/pink_split_pdf"
+                    app:strokeWidth="1.5dp"
+                    app:cornerRadius="14dp"
+                    app:backgroundTint="@color/color_surface" />
 
             </LinearLayout>
 
@@ -470,19 +467,19 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/backHomeBtn"
                 android:layout_width="match_parent"
-                android:layout_height="62dp"
-                android:layout_marginTop="14dp"
-                android:layout_marginBottom="24dp"
+                android:layout_height="50dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="20dp"
                 android:text="Back to Home"
-                android:textColor="#D84072"
-                android:textSize="18sp"
+                android:textColor="@color/color_text_primary"
+                android:textSize="15sp"
                 android:textStyle="bold"
-                app:icon="@drawable/ic_home"
-                app:iconTint="#D84072"
+                app:icon="@drawable/ic_home_outline"
+                app:iconTint="@color/color_text_primary"
                 app:iconGravity="textStart"
-                app:strokeColor="#D84072"
+                app:strokeColor="@color/color_border"
                 app:strokeWidth="1dp"
-                app:cornerRadius="18dp"
+                app:cornerRadius="14dp"
                 app:backgroundTint="@color/color_surface"
                 app:layout_constraintVertical_bias="1"
                 app:layout_constraintTop_toBottomOf="@id/sharePdfBtn"

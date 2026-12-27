@@ -83,6 +83,24 @@ public final class SafUriPermissionHelper {
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
             );
+            return hasPersistedReadPermission(context, uri);
+        } catch (SecurityException | UnsupportedOperationException | IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    public static boolean releasePersistableReadPermission(Context context, Uri uri) {
+        if (context == null || uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
+            return false;
+        }
+        if (!hasPersistedReadPermission(context, uri)) {
+            return false;
+        }
+        try {
+            context.getContentResolver().releasePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+            );
             return true;
         } catch (SecurityException | UnsupportedOperationException | IllegalArgumentException e) {
             return false;

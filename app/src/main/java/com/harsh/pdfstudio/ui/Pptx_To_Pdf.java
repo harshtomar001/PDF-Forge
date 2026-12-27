@@ -24,6 +24,22 @@ public class Pptx_To_Pdf extends FontBaseActivity {
         setContentView(R.layout.rotate_pdf_main);
 
         progressbar = findViewById(R.id.frame_layout_progressBar);
+        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.convertLoaderView);
+        if (opLoader != null) {
+            opLoader.setLoaderType(com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.PPT_1);
+            opLoader.setAccentColorRes(R.color.pptx_primary);
+        }
+        View cancelConvertBtn = findViewById(R.id.btn_cancel_convert);
+        if (cancelConvertBtn != null) {
+            cancelConvertBtn.setOnClickListener(v -> {
+                if (activeConversion != null) {
+                    activeConversion.cancel();
+                    activeConversion = null;
+                }
+                if (opLoader != null) opLoader.stopAnimation();
+                if (progressbar != null) progressbar.setVisibility(View.GONE);
+            });
+        }
 
         Pptx_Pdf_Inp_Frag pptxPdfInpFrag = null;
         if (savedInstanceState == null) {
@@ -64,6 +80,8 @@ public class Pptx_To_Pdf extends FontBaseActivity {
     private void attachInputListener(Pptx_Pdf_Inp_Frag fragment) {
         fragment.onPDFCLick((uri, name) -> {
             progressbar.setVisibility(View.VISIBLE);
+            com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.convertLoaderView);
+            if (opLoader != null) opLoader.startAnimation();
             uploadPpt(uri, name);
         });
     }
@@ -81,6 +99,8 @@ public class Pptx_To_Pdf extends FontBaseActivity {
                     @Override
                     public void onSuccess(OfficeConversionClient.ConversionResult result) {
                         if (isFinishing() || isDestroyed()) return;
+                        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.convertLoaderView);
+                        if (opLoader != null) opLoader.stopAnimation();
                         progressbar.setVisibility(View.GONE);
                         moveON(result);
                     }
@@ -88,6 +108,8 @@ public class Pptx_To_Pdf extends FontBaseActivity {
                     @Override
                     public void onNetworkError(String message) {
                         if (isFinishing() || isDestroyed()) return;
+                        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.convertLoaderView);
+                        if (opLoader != null) opLoader.stopAnimation();
                         progressbar.setVisibility(View.GONE);
                         Toast.makeText(Pptx_To_Pdf.this, message, Toast.LENGTH_LONG).show();
                         serverDown();
@@ -96,6 +118,8 @@ public class Pptx_To_Pdf extends FontBaseActivity {
                     @Override
                     public void onConversionError(String message) {
                         if (isFinishing() || isDestroyed()) return;
+                        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.convertLoaderView);
+                        if (opLoader != null) opLoader.stopAnimation();
                         progressbar.setVisibility(View.GONE);
                         Toast.makeText(Pptx_To_Pdf.this, message, Toast.LENGTH_LONG).show();
                         conversionFailed();

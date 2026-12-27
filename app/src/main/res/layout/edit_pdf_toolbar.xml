@@ -1,99 +1,115 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:gravity="center_horizontal"
-    android:layout_gravity="center_horizontal"
-    android:background="@color/edit_pdf_toolbar_bg"
-    android:elevation="2dp"
-    android:paddingStart="@dimen/margin_5dp"
-    android:paddingTop="@dimen/margin_30dp"
-    android:paddingBottom="@dimen/margin_8dp"
-    android:paddingEnd="@dimen/margin_5dp"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="@drawable/ocr_toolbar_bg"
+    android:elevation="4dp">
 
+    <View
+        android:layout_width="50dp"
+        android:layout_height="50dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="-17dp"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/ocr_bg_circle_light" />
 
-    <ImageView
-        android:id="@+id/backArrow_edit_pdf_inp_frag"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:padding="10dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/back"
-        app:tint="@color/color_text_primary"
-        android:layout_gravity="center"
-        app:srcCompat="@drawable/ic_back_arrow" />
+    <View
+        android:layout_width="70dp"
+        android:layout_height="70dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="-30dp"
+        android:background="@drawable/ocr_bg_circle_light" />
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="2"
-        android:text="Edit PDF"
-        android:layout_gravity="center"
-        android:textColor="@color/color_text_primary"
-        android:textSize="@dimen/margin_18dp"
-        android:textStyle="bold"
-        android:layout_marginStart="@dimen/margin_8dp"
-        />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/margin_5dp"
+        android:paddingTop="@dimen/margin_30dp"
+        android:paddingEnd="@dimen/margin_8dp"
+        android:paddingBottom="@dimen/margin_8dp">
 
-    <ImageView
-        android:id="@+id/undo_btn"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:padding="12dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Undo"
-        android:src="@drawable/undo_icon"
-        app:tint="@color/grey"
-        android:layout_gravity="center"
-        android:layout_marginEnd="@dimen/margin_4dp"
-        />
+        <ImageView
+            android:id="@+id/backArrow_edit_pdf_inp_frag"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/back"
+            android:focusable="true"
+            android:padding="10dp"
+            app:srcCompat="@drawable/ic_back_arrow"
+            app:tint="@color/color_on_primary" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginStart="@dimen/margin_8dp"
+            android:layout_weight="2"
+            android:text="Edit PDF"
+            android:textColor="@color/color_on_primary"
+            android:textSize="@dimen/margin_18dp"
+            android:textStyle="bold" />
 
-    <ImageView
-        android:id="@+id/redo_btn"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:padding="12dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Redo"
-        app:tint="@color/grey"
-        android:layout_gravity="center"
-        android:src="@drawable/redo_icon"
-        android:layout_marginEnd="@dimen/margin_8dp"
-        />
+        <ImageView
+            android:id="@+id/undo_btn"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:layout_marginEnd="@dimen/margin_4dp"
+            android:alpha="0.45"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="Undo"
+            android:focusable="true"
+            android:padding="12dp"
+            android:src="@drawable/undo_icon"
+            app:tint="@color/color_on_primary" />
 
-    <Space
-        android:id="@+id/edit_pdf_toolbar_space_layout"
-        android:layout_width="0dp"
-        android:visibility="gone"
-        android:layout_height="0dp"
-        android:layout_weight="1"/>
+        <ImageView
+            android:id="@+id/redo_btn"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:layout_marginEnd="@dimen/margin_8dp"
+            android:alpha="0.45"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="Redo"
+            android:focusable="true"
+            android:padding="12dp"
+            android:src="@drawable/redo_icon"
+            app:tint="@color/color_on_primary" />
 
-    <TextView
-        android:id="@+id/preview_or_save_edit_pdf"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:gravity="center"
-        android:paddingHorizontal="14dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
-        android:textSize="@dimen/margin_15dp"
-        android:layout_gravity="center"
-        android:layout_marginEnd="@dimen/margin_5dp"
-        android:textColor="@color/edit_pdf_preview_btn_text"
-        android:fontFamily="@font/inter_medium"
-        android:text="Preview"
-        android:background="@drawable/rounder_blue_outline"
-        />
+        <Space
+            android:id="@+id/edit_pdf_toolbar_space_layout"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:visibility="gone" />
 
-</LinearLayout>
+        <TextView
+            android:id="@+id/preview_or_save_edit_pdf"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginEnd="@dimen/margin_4dp"
+            android:background="@drawable/bg_edit_pdf_toolbar_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/inter_medium"
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center"
+            android:minHeight="40dp"
+            android:paddingHorizontal="14dp"
+            android:text="Preview"
+            android:textColor="@color/color_on_primary"
+            android:textSize="@dimen/margin_15dp" />
+
+    </LinearLayout>
+</FrameLayout>

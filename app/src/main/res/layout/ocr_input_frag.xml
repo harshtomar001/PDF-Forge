@@ -44,7 +44,7 @@
                         android:layout_width="@dimen/margin_50dp"
                         android:layout_height="@dimen/margin_50dp"
                         android:contentDescription="@null"
-                        app:srcCompat="@drawable/ocr_tool_icon" />
+                        app:srcCompat="@drawable/ic_ocr_tool" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -604,14 +604,12 @@
                 android:orientation="vertical"
                 android:padding="24dp">
 
-                <com.google.android.material.progressindicator.CircularProgressIndicator
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:indeterminate="true"
-                    app:indicatorColor="@color/blue_color"
-                    app:indicatorSize="56dp"
-                    app:trackColor="@color/color_surface_variant"
-                    app:trackThickness="5dp" />
+                <com.harsh.pdfstudio.custom_view.PdfOperationLoaderView
+                    android:id="@+id/ocr_loader_view"
+                    android:layout_width="148dp"
+                    android:layout_height="96dp"
+                    app:loaderAccentColor="@color/blue_color"
+                    app:loaderType="OCR_1" />
 
                 <TextView
                     android:layout_width="wrap_content"

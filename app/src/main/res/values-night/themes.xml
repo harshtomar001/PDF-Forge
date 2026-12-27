@@ -31,4 +31,36 @@
         <item name="colorOnError">@color/color_on_error</item>
 
     </style>
+
+    <!-- ========================================================= -->
+    <!-- ACCENT COLOR OVERLAYS (DARK MODE)                         -->
+    <!-- ========================================================= -->
+
+    <style name="ThemeOverlay.PdfStudio.Accent.Blue" parent="">
+        <item name="colorPrimary">@color/accent_blue</item>
+        <item name="colorSecondary">#60A5FA</item>
+        <item name="colorPrimaryContainer">#243B6B</item>
+        <item name="colorOnPrimaryContainer">#E8F0FE</item>
+    </style>
+
+    <style name="ThemeOverlay.PdfStudio.Accent.Purple" parent="">
+        <item name="colorPrimary">@color/accent_purple</item>
+        <item name="colorSecondary">#A78BFA</item>
+        <item name="colorPrimaryContainer">#2E2252</item>
+        <item name="colorOnPrimaryContainer">#E4DCFF</item>
+    </style>
+
+    <style name="ThemeOverlay.PdfStudio.Accent.Green" parent="">
+        <item name="colorPrimary">@color/accent_green</item>
+        <item name="colorSecondary">#4ADE80</item>
+        <item name="colorPrimaryContainer">#183B26</item>
+        <item name="colorOnPrimaryContainer">#C8F3D9</item>
+    </style>
+
+    <style name="ThemeOverlay.PdfStudio.Accent.Orange" parent="">
+        <item name="colorPrimary">@color/accent_orange</item>
+        <item name="colorSecondary">#FDBA74</item>
+        <item name="colorPrimaryContainer">#4A2B11</item>
+        <item name="colorOnPrimaryContainer">#FFE0C2</item>
+    </style>
 </resources>

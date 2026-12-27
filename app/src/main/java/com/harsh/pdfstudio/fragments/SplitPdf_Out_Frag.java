@@ -165,6 +165,7 @@ public class SplitPdf_Out_Frag extends Fragment {
                     } else {
                         adapter.unselectAll();
                     }
+                    updateMultiSelectionButtons();
                 };
                 selectAllBtn.setOnClickListener(toggleAllClick);
                 selectAllText.setOnClickListener(toggleAllClick);
@@ -216,27 +217,16 @@ public class SplitPdf_Out_Frag extends Fragment {
         // download and share btn for singleton pdf
 
         downloadPDF.setOnClickListener(v -> {
-
-
-            executorService.execute(() -> {
-
-                if (singleton_Pdf_Uri==null) return;
-
-                SaveFile.savePDF(requireContext(),singleton_Pdf_Uri,pdfName,pdfPage,pdfSize);
-
-                handler.post(() -> {
-
-                    Toast.makeText(
-                            requireContext(),
-                                    "File saves to Downloads",
-                                    Toast.LENGTH_LONG
-                            )
-                            .show();
-                });
-
-            });
-
-
+            if (singleton_Pdf_Uri == null) return;
+            com.harsh.pdfstudio.utils.SavePdfDialogHelper.show(
+                    requireContext(),
+                    pdfName,
+                    androidx.core.content.ContextCompat.getColor(requireContext(), R.color.pink_split_pdf),
+                    finalFileName -> executorService.execute(() -> {
+                        if (singleton_Pdf_Uri == null) return;
+                        SaveFile.savePDF(requireContext(), singleton_Pdf_Uri, finalFileName, pdfPage, pdfSize, true, "Split PDF");
+                    })
+            );
         });
 
         sharePDF.setOnClickListener(v -> {
@@ -368,6 +358,7 @@ public class SplitPdf_Out_Frag extends Fragment {
 
                 else finalUri.remove(uri);
 
+                updateMultiSelectionButtons();
             }
 
             @Override
@@ -509,6 +500,35 @@ public class SplitPdf_Out_Frag extends Fragment {
                 count == 1 ? "" : "s",
                 Byte_MB.convertByte(totalBytes)));
         selectAllBtn.setChecked(count > 0 && finalUri.size() == count);
+        updateMultiSelectionButtons();
+    }
+
+    private void updateMultiSelectionButtons() {
+        if (download_all_mul_pdfs == null || share_all_mul_pdfs == null) return;
+        int totalCount = list_of_multiple_pdfs != null ? list_of_multiple_pdfs.size() : 0;
+        int selectedCount = finalUri.size();
+        long selectedBytes = 0L;
+        if (list_of_multiple_pdfs != null) {
+            for (FileItem item : list_of_multiple_pdfs) {
+                if (finalUri.contains(item.getUri())) {
+                    selectedBytes += item.getFileSize();
+                }
+            }
+        }
+        if (selectAllBtn != null) {
+            selectAllBtn.setChecked(totalCount > 0 && selectedCount == totalCount);
+        }
+        if (totalCount > 0 && selectedCount == totalCount) {
+            download_all_mul_pdfs.setText(String.format("Download All (%s)", Byte_MB.convertByte(selectedBytes)));
+            share_all_mul_pdfs.setText("Share All");
+        } else if (selectedCount > 0) {
+            download_all_mul_pdfs.setText(String.format(java.util.Locale.US,
+                    "Download Selected (%d • %s)", selectedCount, Byte_MB.convertByte(selectedBytes)));
+            share_all_mul_pdfs.setText(String.format(java.util.Locale.US, "Share Selected (%d)", selectedCount));
+        } else {
+            download_all_mul_pdfs.setText("Download Selected (0)");
+            share_all_mul_pdfs.setText("Share Selected (0)");
+        }
     }
 
     private  void fillUriset(){

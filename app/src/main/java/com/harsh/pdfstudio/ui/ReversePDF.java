@@ -13,6 +13,15 @@ import com.harsh.pdfstudio.fragments.InputFrag_Rev_pdf;
 import com.harsh.pdfstudio.fragments.OutputFrag_Rev_pdf;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.creation.ReversingPDF;
+import com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity;
+import com.harsh.pdfstudio.data.repository.ProcessingJobRepository;
+import com.harsh.pdfstudio.processing.PdfProcessingContract;
+import com.harsh.pdfstudio.processing.PdfProcessingManager;
+import com.harsh.pdfstudio.utils.AppExecutors;
+
+import org.json.JSONObject;
+
+import java.util.Collections;
 import com.harsh.pdfstudio.model.FileItem;
 import com.harsh.pdfstudio.utils.Byte_MB;
 import com.harsh.pdfstudio.utils.File_Size;
@@ -68,6 +77,44 @@ public class ReversePDF extends FontBaseActivity {
                 },
                 false
         );
+
+        String notificationJobId = getIntent() != null
+                ? getIntent().getStringExtra(PdfProcessingContract.EXTRA_RESULT_JOB_ID)
+                : null;
+        if (notificationJobId != null && !notificationJobId.trim().isEmpty()) {
+            getIntent().removeExtra(PdfProcessingContract.EXTRA_RESULT_JOB_ID);
+            observeReverseJob(notificationJobId);
+        } else if (savedInstanceState != null) {
+            String savedJobId = savedInstanceState.getString("active_job_id");
+            if (savedJobId != null) {
+                observeReverseJob(savedJobId);
+            }
+        }
+
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (activeReverseJobId != null) {
+                    String toCancel = activeReverseJobId;
+                    activeReverseJobId = null;
+                    isProcessing = false;
+                    PdfProcessingManager.getInstance(ReversePDF.this).cancelJob(toCancel);
+                    hideProgress();
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        });
+    }
+
+    private String activeReverseJobId;
+
+    @Override
+    protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (activeReverseJobId != null) {
+            outState.putString("active_job_id", activeReverseJobId);
+        }
     }
 
 
@@ -78,9 +125,26 @@ public class ReversePDF extends FontBaseActivity {
                         R.id.frame_layout_progressBar
                 );
         loaderLayout = findViewById(R.id.loader_layout);
-        exportProgressBar = findViewById(R.id.exportProgress);
-        progressTitleTv = findViewById(R.id.extract_progress_text);
-        progressCountTv = findViewById(R.id.extract_count_text);
+        exportProgressBar = loaderLayout != null ? loaderLayout.findViewById(R.id.exportProgress) : findViewById(R.id.exportProgress);
+        progressTitleTv = loaderLayout != null ? loaderLayout.findViewById(R.id.extract_progress_text) : findViewById(R.id.extract_progress_text);
+        progressCountTv = loaderLayout != null ? loaderLayout.findViewById(R.id.extract_count_text) : findViewById(R.id.extract_count_text);
+        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.operationLoaderView);
+        if (opLoader != null) {
+            opLoader.setLoaderType(com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.ROT_1);
+        }
+        if (loaderLayout != null) {
+            View cancelBtn = loaderLayout.findViewById(R.id.btn_cancel_loader);
+            if (cancelBtn != null) {
+                cancelBtn.setOnClickListener(v -> {
+                    String toCancel = activeReverseJobId;
+                    activeReverseJobId = null;
+                    if (toCancel != null) {
+                        PdfProcessingManager.getInstance(ReversePDF.this).cancelJob(toCancel);
+                    }
+                    hideProgress();
+                });
+            }
+        }
     }
 
 
@@ -159,198 +223,93 @@ public class ReversePDF extends FontBaseActivity {
 
 
     private void reversePdf(Uri inputUri) {
-
         isProcessing = true;
-
         showProgress();
 
+        String displayName = GetFileName.getFileName(this, inputUri);
+        JSONObject opts = new JSONObject();
+        try {
+            opts.put("outputFileName", "reversed_" + System.currentTimeMillis() + ".pdf");
+        } catch (Exception ignored) {
+        }
 
-        executor.execute(() -> {
-
-            try {
-
-                Log.d(
-                        TAG,
-                        "Starting PDF reversal"
-                );
-
-
-                // --------------------------------------------
-                // Heavy PDF operation
-                // --------------------------------------------
-
-                Uri outputUri =
-                        ReversingPDF.reversePDF(
-                                this,
-                                inputUri,
-                                new ReversingPDF.ProgressCallback() {
-                                    private long lastUiPostMs = 0L;
-
-                                    @Override
-                                    public void onPageProcessed(int pagesDone, int totalPages) {
-                                        long now = android.os.SystemClock.uptimeMillis();
-                                        if (pagesDone != 0 && pagesDone != totalPages && now - lastUiPostMs < 60L) {
-                                            return;
-                                        }
-                                        lastUiPostMs = now;
-                                        int progress = (pagesDone * 100) / Math.max(1, totalPages);
-                                        runOnUiThread(() -> {
-                                            if (isFinishing() || isDestroyed()) return;
-                                            if (exportProgressBar != null) {
-                                                exportProgressBar.setProgress(progress);
-                                            }
-                                            if (progressCountTv != null) {
-                                                progressCountTv.setText(
-                                                        pagesDone == 0
-                                                                ? String.format(getString(R.string._0_d_pages_processed), totalPages)
-                                                                : String.format(getString(R.string.d_d_pages_processed), pagesDone, totalPages)
-                                                );
-                                            }
-                                        });
-                                    }
-
-                                    @Override
-                                    public void onSaving() {
-                                        runOnUiThread(() -> {
-                                            if (isFinishing() || isDestroyed()) return;
-                                            if (progressTitleTv != null) {
-                                                progressTitleTv.setText("Saving reversed PDF...");
-                                            }
-                                        });
-                                    }
-                                }
-                        );
-
-
-                // --------------------------------------------
-                // Operation failed
-                // --------------------------------------------
-
-                if (outputUri == null) {
-
-                    runOnUiThread(() -> {
+        PdfProcessingManager.getInstance(this).enqueueHeavyJobWithStagingAsync(
+                PdfProcessingContract.OP_REVERSE,
+                Collections.singletonList(inputUri),
+                Collections.singletonList(displayName != null ? displayName : "document.pdf"),
+                opts.toString(),
+                new PdfProcessingManager.EnqueueCallback() {
+                    @Override
+                    public void onEnqueued(@androidx.annotation.NonNull String jobId) {
                         if (isFinishing() || isDestroyed()) return;
-
-                        isProcessing = false;
-
-                        hideProgress();
-
-                        conversionFailed();
-
-                        Toast.makeText(
-                                this,
-                                "Failed to reverse PDF",
-                                Toast.LENGTH_SHORT
-                        ).show();
-
-                    });
-
-                    return;
-                }
-
-
-                com.harsh.pdfstudio.utils.SafeLog.d(
-                        TAG,
-                        "Output URI ready: " + com.harsh.pdfstudio.utils.SafeLog.redactUri(outputUri)
-                );
-
-
-                // --------------------------------------------
-                // Read output information
-                // --------------------------------------------
-
-                String pdfName =
-                        GetFileName.getFileName(
-                                this,
-                                outputUri
-                        );
-
-
-                long pdfSize =
-                        File_Size.getFileSize(
-                                this,
-                                outputUri
-                        );
-
-
-                int pdfPages =
-                        Page_Count.getPdfPageCount(
-                                this,
-                                outputUri
-                        );
-
-
-                // --------------------------------------------
-                // Create FileItem
-                // --------------------------------------------
-
-                FileItem pdfItem =
-                        new FileItem(
-                                pdfName,
-                                outputUri,
-                                pdfSize,
-                                pdfPages
-                        );
-
-
-                // --------------------------------------------
-                // Send result to UI
-                // --------------------------------------------
-
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-
-                    isProcessing = false;
-
-                    hideProgress();
-
-                    sendData(pdfItem);
-
-                });
-
-
-            } catch (Exception | OutOfMemoryError e) {
-
-                Log.e(
-                        TAG,
-                        "PDF reversal failed",
-                        e
-                );
-
-
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-
-                    isProcessing = false;
-
-                    hideProgress();
-
-                    conversionFailed();
-
-                    String message =
-                            e.getMessage();
-
-                    if (
-                            message == null
-                                    || message.isEmpty()
-                    ) {
-
-                        message =
-                                "Something went wrong";
-
+                        observeReverseJob(jobId);
                     }
 
+                    @Override
+                    public void onError(@androidx.annotation.NonNull Throwable error) {
+                        isProcessing = false;
+                        hideProgress();
+                        conversionFailed();
+                        Toast.makeText(ReversePDF.this, "Failed to reverse PDF", Toast.LENGTH_SHORT).show();
+                    }
+                }
+        );
+    }
 
-                    Toast.makeText(
-                            this,
-                            message,
-                            Toast.LENGTH_LONG
-                    ).show();
-
-                });
-
+    private void observeReverseJob(String jobId) {
+        activeReverseJobId = jobId;
+        ProcessingJobRepository.getInstance(this).observeById(jobId).observe(this, job -> {
+            if (job == null || isFinishing() || isDestroyed()) return;
+            String status = job.getStatus();
+            if (ProcessingJobEntity.STATUS_QUEUED.equals(status)
+                    || ProcessingJobEntity.STATUS_RUNNING.equals(status)) {
+                isProcessing = true;
+                if (progressBar == null || progressBar.getVisibility() != View.VISIBLE) {
+                    showProgress();
+                }
+                if (exportProgressBar != null) {
+                    exportProgressBar.setProgress(job.getProgress());
+                }
+                if (progressCountTv != null && job.getTotalPages() > 0) {
+                    progressCountTv.setText(
+                            job.getPagesDone() == 0
+                                    ? String.format(getString(R.string._0_d_pages_processed), job.getTotalPages())
+                                    : String.format(getString(R.string.d_d_pages_processed), job.getPagesDone(), job.getTotalPages())
+                    );
+                }
+                return;
             }
 
+            isProcessing = false;
+            if (jobId.equals(activeReverseJobId)) {
+                activeReverseJobId = null;
+            }
+            if (ProcessingJobEntity.STATUS_COMPLETED.equals(status) && job.getOutputReference() != null) {
+                Uri outputUri = Uri.parse(job.getOutputReference());
+                AppExecutors.diskIo().execute(() -> {
+                    String pdfName = GetFileName.getFileName(ReversePDF.this, outputUri);
+                    long pdfSize = File_Size.getFileSize(ReversePDF.this, outputUri);
+                    int pdfPages = job.getTotalPages() > 0
+                            ? job.getTotalPages()
+                            : Page_Count.getPdfPageCount(ReversePDF.this, outputUri);
+                    FileItem pdfItem = new FileItem(pdfName, outputUri, pdfSize, pdfPages);
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        hideProgress();
+                        sendData(pdfItem);
+                    });
+                });
+            } else {
+                hideProgress();
+                conversionFailed();
+                if (ProcessingJobEntity.STATUS_FAILED.equals(status)) {
+                    Toast.makeText(
+                            this,
+                            job.getErrorMessage() != null ? job.getErrorMessage() : "Failed to reverse PDF",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                }
+            }
         });
     }
 
@@ -372,6 +331,8 @@ public class ReversePDF extends FontBaseActivity {
             loaderLayout.setClickable(true);
             loaderLayout.bringToFront();
             loaderLayout.requestFocus();
+            com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.operationLoaderView);
+            if (opLoader != null) opLoader.startAnimation();
             return;
         }
 
@@ -388,6 +349,8 @@ public class ReversePDF extends FontBaseActivity {
 
 
     private void hideProgress() {
+        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = findViewById(R.id.operationLoaderView);
+        if (opLoader != null) opLoader.stopAnimation();
         if (loaderLayout != null) {
             loaderLayout.setVisibility(View.GONE);
         }

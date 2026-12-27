@@ -3,7 +3,7 @@
 <FrameLayout android:id="@+id/loading_overlay"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#80000000"
+    android:background="#CC0B1220"
     android:visibility="gone"
     android:clickable="true"
     android:focusable="true"
@@ -11,30 +11,42 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <LinearLayout
-        android:layout_width="wrap_content"
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="290dp"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:orientation="vertical"
-        android:gravity="center">
+        app:cardBackgroundColor="@color/color_surface"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="8dp"
+        app:strokeColor="@color/color_border"
+        app:strokeWidth="1dp">
 
-        <com.google.android.material.progressindicator.CircularProgressIndicator
-            android:id="@+id/progress_bar"
-            android:layout_width="70dp"
-            android:layout_height="70dp"
-            android:indeterminate="true"
-            app:indicatorColor="#C0392B"
-            app:trackColor="#FDECEC"
-           />
-
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:id="@+id/text_LoadingBar"
-            android:text="@string/compressPDf"
-            android:textColor="@android:color/white"
-            android:textSize="18sp"
-            android:layout_marginTop="12dp"/>
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="24dp">
 
-    </LinearLayout>
+            <com.harsh.pdfstudio.custom_view.PdfOperationLoaderView
+                android:id="@+id/operationLoaderView"
+                android:layout_width="148dp"
+                android:layout_height="96dp"
+                app:loaderAccentColor="@color/blue_color"
+                app:loaderType="EDT_1" />
+
+            <TextView
+                android:id="@+id/text_LoadingBar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:text="@string/compressPDf"
+                android:textColor="@color/color_text_primary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
 </FrameLayout>

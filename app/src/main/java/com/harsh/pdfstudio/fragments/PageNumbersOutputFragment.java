@@ -91,10 +91,11 @@ public class PageNumbersOutputFragment extends Fragment {
 
         View saveBtn = view.findViewById(R.id.pn_out_save_btn);
         if (saveBtn != null) {
-            saveBtn.setOnClickListener(v -> {
-                SaveFile.savePDF(requireContext(), outputUri, fileName, pageCount, fileSize, true);
-                Toast.makeText(requireContext(), "Saved to Downloads", Toast.LENGTH_SHORT).show();
-            });
+            saveBtn.setOnClickListener(v -> com.harsh.pdfstudio.utils.SavePdfDialogHelper.show(
+                    requireContext(),
+                    fileName,
+                    finalFileName -> SaveFile.savePDF(requireContext(), outputUri, finalFileName, pageCount, fileSize, true, "Page Numbers")
+            ));
         }
 
         View shareBtn = view.findViewById(R.id.pn_out_share_btn);

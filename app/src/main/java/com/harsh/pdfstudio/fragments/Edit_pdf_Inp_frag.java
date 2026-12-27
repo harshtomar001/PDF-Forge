@@ -158,7 +158,7 @@ public class Edit_pdf_Inp_frag extends Fragment {
 
     private View exportLoaderOverlay;
     private TextView exportLoaderStatus;
-    private com.harsh.pdfstudio.controllers.PdfLoaderController pageStackLoader;
+    private com.harsh.pdfstudio.custom_view.PdfOperationLoaderView exportLoaderView;
 
     private final Stack<List<PageItem>> undoPagesStack = new Stack<>();
 
@@ -354,12 +354,10 @@ public class Edit_pdf_Inp_frag extends Fragment {
         updateUndoRedoUi();
         exportLoaderOverlay=view.findViewById(R.id.export_loader_overlay);
         exportLoaderStatus=view.findViewById(R.id.export_loader_status);
-        View p1 = view.findViewById(R.id.loader_page_1);
-        View p2 = view.findViewById(R.id.loader_page_2);
-        View p3 = view.findViewById(R.id.loader_page_3);
-        if (p1 != null && p2 != null && p3 != null) {
-            pageStackLoader = new com.harsh.pdfstudio.controllers.PdfLoaderController(
-                    R.animator.loader_page_stack_bounce, p1, p2, p3
+        exportLoaderView=view.findViewById(R.id.export_loader_view);
+        if (exportLoaderView != null) {
+            exportLoaderView.setLoaderType(
+                    com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.EDT_1
             );
         }
         showPreviewBtn=view.findViewById(R.id.preview_or_save_edit_pdf);
@@ -914,13 +912,15 @@ public class Edit_pdf_Inp_frag extends Fragment {
 
     private void updateUndoRedoUi() {
         if (!isAdded()) return;
+        android.content.res.ColorStateList whiteTint =
+                ContextCompat.getColorStateList(requireContext(), R.color.color_on_primary);
         if (undoBtn != null) {
-            int undoColor = undoPagesStack.isEmpty() ? R.color.grey : R.color.color_text_primary;
-            undoBtn.setImageTintList(ContextCompat.getColorStateList(requireContext(), undoColor));
+            undoBtn.setImageTintList(whiteTint);
+            undoBtn.setAlpha(undoPagesStack.isEmpty() ? 0.45f : 1.0f);
         }
         if (redoBtn != null) {
-            int redoColor = redoPagesStack.isEmpty() ? R.color.grey : R.color.color_text_primary;
-            redoBtn.setImageTintList(ContextCompat.getColorStateList(requireContext(), redoColor));
+            redoBtn.setImageTintList(whiteTint);
+            redoBtn.setAlpha(redoPagesStack.isEmpty() ? 0.45f : 1.0f);
         }
     }
 
@@ -1029,7 +1029,7 @@ public class Edit_pdf_Inp_frag extends Fragment {
                     if (!previewOnly) {
                         int pageCount = Page_Count.getPdfPageCount(appContext, fileUri);
                         String fileSize = Byte_MB.convertByte(outFile.length());
-                        SaveFile.savePDF(appContext, fileUri, outFile.getName(), pageCount, fileSize, false);
+                        SaveFile.savePDF(appContext, fileUri, outFile.getName(), pageCount, fileSize, false, "Edit PDF");
                     }
 
                     handler.post(() -> {
@@ -1090,14 +1090,14 @@ public class Edit_pdf_Inp_frag extends Fragment {
         if (exportLoaderOverlay != null) {
             exportLoaderOverlay.setVisibility(View.VISIBLE);
         }
-        if (pageStackLoader != null) {
-            pageStackLoader.showLoader();
+        if (exportLoaderView != null) {
+            exportLoaderView.startAnimation();
         }
     }
 
     private void hideExportLoader() {
-        if (pageStackLoader != null) {
-            pageStackLoader.hideLoader();
+        if (exportLoaderView != null) {
+            exportLoaderView.stopAnimation();
         }
         if (exportLoaderOverlay != null) {
             exportLoaderOverlay.setVisibility(View.GONE);

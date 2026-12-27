@@ -129,6 +129,15 @@ public class MergePdfActivity extends FontBaseActivity
                 factory
         ).get(MergePdfViewModel.class);
 
+        String notificationJobId = getIntent() != null
+                ? getIntent().getStringExtra(com.harsh.pdfstudio.processing.PdfProcessingContract.EXTRA_RESULT_JOB_ID)
+                : null;
+        if (notificationJobId != null && !notificationJobId.trim().isEmpty()) {
+            getIntent().removeExtra(com.harsh.pdfstudio.processing.PdfProcessingContract.EXTRA_RESULT_JOB_ID);
+            openedFromNotification = true;
+            viewModel.openJobById(this, notificationJobId);
+        }
+
 
         mergePdfInputFragment = (MergePdfInputFragment)
                 fragmentManager.findFragmentByTag(TAG_MERGE_FRAGMENT);
@@ -180,7 +189,21 @@ public class MergePdfActivity extends FontBaseActivity
                     @Override
                     public void handleOnBackPressed() {
                         if (getSupportFragmentManager().getBackStackEntryCount() > 0) {
+                            if (openedFromNotification) {
+                                openedFromNotification = false;
+                                if (viewModel != null) {
+                                    viewModel.clearAllData();
+                                }
+                                finish();
+                                return;
+                            }
                             getSupportFragmentManager().popBackStack();
+                            if (viewModel != null) {
+                                viewModel.clearAllData();
+                            }
+                        } else if (viewModel != null && viewModel.getState().getValue() == MergePdfState.MERGING) {
+                            viewModel.cancelCurrentJob(MergePdfActivity.this);
+                            finish();
                         } else {
                             finish();
                         }
@@ -188,6 +211,24 @@ public class MergePdfActivity extends FontBaseActivity
                 }
         );
 
+    }
+
+    private boolean openedFromNotification = false;
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && viewModel != null) {
+            String notificationJobId = intent.getStringExtra(
+                    com.harsh.pdfstudio.processing.PdfProcessingContract.EXTRA_RESULT_JOB_ID
+            );
+            if (notificationJobId != null && !notificationJobId.trim().isEmpty()) {
+                intent.removeExtra(com.harsh.pdfstudio.processing.PdfProcessingContract.EXTRA_RESULT_JOB_ID);
+                openedFromNotification = true;
+                viewModel.openJobById(this, notificationJobId);
+            }
+        }
     }
 
 
@@ -205,14 +246,16 @@ public class MergePdfActivity extends FontBaseActivity
 
     @Override
     public void onBackClick() {
-
+        if (viewModel != null && viewModel.getState().getValue() == MergePdfState.MERGING) {
+            viewModel.cancelCurrentJob(this);
+        }
         finish();
-
     }
 
     private void showMergeResult() {
 
-        MergePdfResult fragment = MergePdfResult.newInstance();
+        String jobId = viewModel != null ? viewModel.getCurrentOperationJobId() : null;
+        MergePdfResult fragment = MergePdfResult.newInstance(jobId);
 
         getSupportFragmentManager()
                 .beginTransaction()

@@ -18,6 +18,20 @@ import com.harsh.pdfstudio.fragments.SplitPdf_Inp_Frag;
 import com.harsh.pdfstudio.fragments.SplitPdf_Out_Frag;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.creation.Spliting_PDF;
+import com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity;
+import com.harsh.pdfstudio.data.repository.ProcessingJobRepository;
+import com.harsh.pdfstudio.processing.PdfProcessingContract;
+import com.harsh.pdfstudio.processing.PdfProcessingManager;
+import com.harsh.pdfstudio.processing.engines.PdfEngineSupport;
+import com.harsh.pdfstudio.utils.AppExecutors;
+import com.harsh.pdfstudio.utils.File_Size;
+import com.harsh.pdfstudio.utils.GetFileName;
+import com.harsh.pdfstudio.utils.Page_Count;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.Collections;
 import com.harsh.pdfstudio.model.FileItem;
 import com.harsh.pdfstudio.model.SharingViewModel_sp_pdf;
 
@@ -32,7 +46,7 @@ public class SplitPDF extends FontBaseActivity {
     Handler handler=new Handler(Looper.getMainLooper());
     FrameLayout frameLayoutProgressBar;
     TextView progressbarText;
-    WebView loader;
+    com.harsh.pdfstudio.custom_view.PdfOperationLoaderView operationLoaderView;
 
     ArrayList<FileItem> list_Of_Multiple_Pdfs;
 
@@ -51,27 +65,28 @@ public class SplitPDF extends FontBaseActivity {
 
         frameLayoutProgressBar=findViewById(R.id.frame_layout_progressBar);
         progressbarText=findViewById(R.id.loadingBar_textview);
-        loader=findViewById(R.id.webViewLoadingBar);
-
-
-        loader.getSettings().setJavaScriptEnabled(true);
-        loader.setBackgroundColor(Color.TRANSPARENT);
-
-        loader.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                loader.evaluateJavascript("setOperation('convert');", null);
-            }
-        });
-
-        loader.loadUrl("file:///android_asset/pdf_loader.html");
-        loader.setVerticalScrollBarEnabled(false);
-        loader.setHorizontalScrollBarEnabled(false);
-
-        loader.evaluateJavascript(
-                "setOperation('convert'); startAnim();",
-                null
-        );
+        operationLoaderView=findViewById(R.id.operationLoaderView);
+        if (operationLoaderView != null) {
+            operationLoaderView.setLoaderType(
+                    com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.SPL_2
+            );
+            operationLoaderView.setAccentColorRes(R.color.pink_split_pdf);
+        }
+        if (progressbarText != null) {
+            progressbarText.setText("Splitting PDF...");
+        }
+        View cancelLoaderBtn = findViewById(R.id.btn_cancel_loader);
+        if (cancelLoaderBtn != null) {
+            cancelLoaderBtn.setOnClickListener(v -> {
+                String toCancel = activeSplitJobId;
+                activeSplitJobId = null;
+                if (toCancel != null) {
+                    PdfProcessingManager.getInstance(SplitPDF.this).cancelJob(toCancel);
+                }
+                if (operationLoaderView != null) operationLoaderView.stopAnimation();
+                if (frameLayoutProgressBar != null) frameLayoutProgressBar.setVisibility(View.GONE);
+            });
+        }
 
 
         SplitPdf_Inp_Frag splitPdfInpFrag = null;
@@ -107,6 +122,45 @@ public class SplitPDF extends FontBaseActivity {
 
         if (splitPdfInpFrag != null) {
             attachSplitInputListener(splitPdfInpFrag);
+        }
+
+        String notificationJobId = getIntent() != null
+                ? getIntent().getStringExtra(PdfProcessingContract.EXTRA_RESULT_JOB_ID)
+                : null;
+        if (notificationJobId != null && !notificationJobId.trim().isEmpty()) {
+            getIntent().removeExtra(PdfProcessingContract.EXTRA_RESULT_JOB_ID);
+            observeSplitJob(notificationJobId);
+        } else if (bundle != null) {
+            String savedJobId = bundle.getString("active_job_id");
+            if (savedJobId != null) {
+                observeSplitJob(savedJobId);
+            }
+        }
+
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (activeSplitJobId != null) {
+                    String toCancel = activeSplitJobId;
+                    activeSplitJobId = null;
+                    PdfProcessingManager.getInstance(SplitPDF.this).cancelJob(toCancel);
+                    if (frameLayoutProgressBar != null) {
+                        frameLayoutProgressBar.setVisibility(View.GONE);
+                    }
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        });
+    }
+
+    private String activeSplitJobId;
+
+    @Override
+    protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (activeSplitJobId != null) {
+            outState.putString("active_job_id", activeSplitJobId);
         }
     }
 
@@ -152,36 +206,103 @@ public class SplitPDF extends FontBaseActivity {
             multiplePDfs = (fromPage == Integer.MIN_VALUE && toPage == Integer.MIN_VALUE);
             original_pdf_name = original_PDF_Name;
             frameLayoutProgressBar.setVisibility(View.VISIBLE);
+            if (operationLoaderView != null) operationLoaderView.startAnimation();
 
-            executorService.execute(() -> executeSplitTask(
-                    getApplicationContext(),
-                    pdfUri,
-                    fromPage,
-                    toPage,
-                    multiplePDfs,
-                    (outputUri, multipleList, cancelled, failed) -> {
-                        if (multiplePDfs && multipleList != null) {
-                            list_Of_Multiple_Pdfs = multipleList;
+            JSONObject opts = new JSONObject();
+            try {
+                opts.put("splitIndividual", multiplePDfs);
+                opts.put("fromPage", fromPage);
+                opts.put("toPage", toPage);
+                opts.put("originalPdfName", original_PDF_Name != null ? original_PDF_Name : "document.pdf");
+            } catch (Exception ignored) {
+            }
+
+            PdfProcessingManager.getInstance(this).enqueueHeavyJobWithStagingAsync(
+                    PdfProcessingContract.OP_SPLIT,
+                    Collections.singletonList(pdfUri),
+                    Collections.singletonList(original_PDF_Name != null ? original_PDF_Name : "document.pdf"),
+                    opts.toString(),
+                    new PdfProcessingManager.EnqueueCallback() {
+                        @Override
+                        public void onEnqueued(@androidx.annotation.NonNull String jobId) {
+                            if (isFinishing() || isDestroyed()) return;
+                            observeSplitJob(jobId);
+                        }
+
+                        @Override
+                        public void onError(@androidx.annotation.NonNull Throwable error) {
+                            if (isFinishing() || isDestroyed()) return;
+                            frameLayoutProgressBar.setVisibility(View.GONE);
+                            android.widget.Toast.makeText(SplitPDF.this, "Failed to split PDF", android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    }
+            );
+        });
+    }
+
+    private void observeSplitJob(String jobId) {
+        activeSplitJobId = jobId;
+        ProcessingJobRepository.getInstance(this).observeById(jobId).observe(this, job -> {
+            if (job == null || isFinishing() || isDestroyed()) return;
+            String status = job.getStatus();
+            if (ProcessingJobEntity.STATUS_QUEUED.equals(status)
+                    || ProcessingJobEntity.STATUS_RUNNING.equals(status)) {
+                frameLayoutProgressBar.setVisibility(View.VISIBLE);
+            if (operationLoaderView != null) operationLoaderView.startAnimation();
+                return;
+            }
+
+            if (jobId.equals(activeSplitJobId)) {
+                activeSplitJobId = null;
+            }
+            JSONObject opts = PdfEngineSupport.parseOptions(job.getOptionsJson());
+            boolean isMulti = opts.optBoolean("splitIndividual", false);
+            int fromPage = opts.optInt("fromPage", 1);
+            int toPage = opts.optInt("toPage", 1);
+            String origName = opts.optString("originalPdfName", original_pdf_name);
+            multiplePDfs = isMulti;
+            original_pdf_name = origName;
+
+            if (ProcessingJobEntity.STATUS_COMPLETED.equals(status) && job.getOutputReference() != null) {
+                if (isMulti) {
+                    AppExecutors.diskIo().execute(() -> {
+                        ArrayList<FileItem> items = new ArrayList<>();
+                        try {
+                            JSONArray arr = new JSONArray(job.getOutputReference());
+                            for (int i = 0; i < arr.length(); i++) {
+                                Uri u = Uri.parse(arr.getString(i));
+                                String name = GetFileName.getFileName(SplitPDF.this, u);
+                                long size = File_Size.getFileSize(SplitPDF.this, u);
+                                int pages = Page_Count.getPdfPageCount(SplitPDF.this, u);
+                                items.add(new FileItem(name, u, size, pages));
+                            }
+                        } catch (Exception ignored) {
                         }
                         handler.post(() -> {
                             if (isFinishing() || isDestroyed()) return;
-                            loader.evaluateJavascript("completeAnim();", null);
-
-                            handler.postDelayed(() -> {
-                                if (isFinishing() || isDestroyed()) return;
-                                frameLayoutProgressBar.setVisibility(View.GONE);
-                                if (cancelled) {
-                                    return;
-                                }
-                                if (failed) {
-                                    android.widget.Toast.makeText(this, "Failed to split PDF", android.widget.Toast.LENGTH_SHORT).show();
-                                    return;
-                                }
-                                moveOn(outputUri, fromPage, toPage);
-                            }, 1600);
+                            list_Of_Multiple_Pdfs = items;
+                            if (operationLoaderView != null) operationLoaderView.stopAnimation();
+                            frameLayoutProgressBar.setVisibility(View.GONE);
+                            if (items.isEmpty()) {
+                                android.widget.Toast.makeText(this, "Failed to split PDF", android.widget.Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            moveOn(null, fromPage, toPage);
                         });
-                    }
-            ));
+                    });
+                } else {
+                    Uri outUri = Uri.parse(job.getOutputReference());
+                    if (operationLoaderView != null) operationLoaderView.stopAnimation();
+                    frameLayoutProgressBar.setVisibility(View.GONE);
+                    moveOn(outUri, fromPage, toPage);
+                }
+            } else {
+                if (operationLoaderView != null) operationLoaderView.stopAnimation();
+                frameLayoutProgressBar.setVisibility(View.GONE);
+                if (ProcessingJobEntity.STATUS_FAILED.equals(status)) {
+                    android.widget.Toast.makeText(this, "Failed to split PDF", android.widget.Toast.LENGTH_SHORT).show();
+                }
+            }
         });
     }
 

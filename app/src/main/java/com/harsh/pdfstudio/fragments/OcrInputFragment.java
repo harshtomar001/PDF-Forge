@@ -82,6 +82,7 @@ public class OcrInputFragment extends Fragment {
     private MaterialSwitch switchBinarize;
 
     private View loaderOverlay;
+    private com.harsh.pdfstudio.custom_view.PdfOperationLoaderView ocrLoaderView;
     private TextView tvLoaderProgress;
 
     @Nullable
@@ -204,6 +205,12 @@ public class OcrInputFragment extends Fragment {
 
         // Start CTA + Loader
         loaderOverlay = view.findViewById(R.id.ocr_loader_overlay);
+        ocrLoaderView = view.findViewById(R.id.ocr_loader_view);
+        if (ocrLoaderView != null) {
+            ocrLoaderView.setLoaderType(
+                    com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.OCR_1
+            );
+        }
         tvLoaderProgress = view.findViewById(R.id.ocr_tv_loader_progress);
         view.findViewById(R.id.ocr_btn_cancel_processing).setOnClickListener(v -> cancelOcr());
         view.findViewById(R.id.ocr_btn_start).setOnClickListener(v -> onStartOcrClicked());
@@ -407,6 +414,9 @@ public class OcrInputFragment extends Fragment {
                 : 1;
         tvLoaderProgress.setText(String.format(Locale.getDefault(), "0 / %d pages processed", totalPages));
         loaderOverlay.setVisibility(View.VISIBLE);
+        if (ocrLoaderView != null) {
+            ocrLoaderView.startAnimation();
+        }
 
         final Context appContext = requireContext().getApplicationContext();
         activeTask = AppExecutors.cpu().submit(() -> {
@@ -499,6 +509,7 @@ public class OcrInputFragment extends Fragment {
                 recycleList(previewPages);
                 mainHandler.post(() -> {
                     if (!isAdded()) return;
+                    if (ocrLoaderView != null) ocrLoaderView.stopAnimation();
                     loaderOverlay.setVisibility(View.GONE);
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
                 });
@@ -521,6 +532,7 @@ public class OcrInputFragment extends Fragment {
                     recycleList(previewPages);
                     return;
                 }
+                if (ocrLoaderView != null) ocrLoaderView.stopAnimation();
                 loaderOverlay.setVisibility(View.GONE);
                 viewModel.setPreviewPages(previewPages);
                 viewModel.setLastResult(ocrResult);
@@ -539,6 +551,9 @@ public class OcrInputFragment extends Fragment {
         if (activeTask != null) {
             activeTask.cancel(true);
             activeTask = null;
+        }
+        if (ocrLoaderView != null) {
+            ocrLoaderView.stopAnimation();
         }
         if (loaderOverlay != null) {
             loaderOverlay.setVisibility(View.GONE);

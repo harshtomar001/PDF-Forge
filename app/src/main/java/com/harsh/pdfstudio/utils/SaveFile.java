@@ -21,13 +21,15 @@ import java.util.ArrayList;
 
 public class SaveFile {
 
-    public static void savePDF(Context context,Uri uri,String fileName,int pageCount,String fileSize){
-
-        savePDF(context,uri,fileName,pageCount,fileSize,true);
-
+    public static void savePDF(Context context, Uri uri, String fileName, int pageCount, String fileSize) {
+        savePDF(context, uri, fileName, pageCount, fileSize, true, null);
     }
 
-    public static void savePDF(Context context, Uri uri, String fileName,int pageCount,String fileSize,boolean makeToast){
+    public static void savePDF(Context context, Uri uri, String fileName, int pageCount, String fileSize, boolean makeToast) {
+        savePDF(context, uri, fileName, pageCount, fileSize, makeToast, null);
+    }
+
+    public static void savePDF(Context context, Uri uri, String fileName, int pageCount, String fileSize, boolean makeToast, String toolSource) {
         if (context == null || uri == null) {
             return;
         }
@@ -71,6 +73,14 @@ public class SaveFile {
                     } catch (Exception ignored) {
                     }
                 }
+            }
+
+            // Record the source tool for PDF History badge display.
+            String resolvedSource = (toolSource != null && !toolSource.trim().isEmpty())
+                    ? toolSource.trim()
+                    : HistorySourceStore.inferFromString(fileName, uri.toString());
+            if (!"PDF Document".equals(resolvedSource)) {
+                HistorySourceStore.record(context, downloadUri.toString(), fileName, resolvedSource);
             }
 
             // Save the successfully created PDF to Room history.

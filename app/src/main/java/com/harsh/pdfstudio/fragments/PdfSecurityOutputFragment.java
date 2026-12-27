@@ -116,10 +116,11 @@ public class PdfSecurityOutputFragment extends Fragment {
 
         View saveBtn = view.findViewById(R.id.sec_out_save_btn);
         if (saveBtn != null) {
-            saveBtn.setOnClickListener(v -> {
-                SaveFile.savePDF(requireContext(), outputUri, fileName, pageCount, fileSize, true);
-                Toast.makeText(requireContext(), "Saved to Downloads", Toast.LENGTH_SHORT).show();
-            });
+            saveBtn.setOnClickListener(v -> com.harsh.pdfstudio.utils.SavePdfDialogHelper.show(
+                    requireContext(),
+                    fileName,
+                    finalFileName -> SaveFile.savePDF(requireContext(), outputUri, finalFileName, pageCount, fileSize, true, isLockMode ? "Lock PDF" : "Unlock PDF")
+            ));
         }
 
         View shareBtn = view.findViewById(R.id.sec_out_share_btn);

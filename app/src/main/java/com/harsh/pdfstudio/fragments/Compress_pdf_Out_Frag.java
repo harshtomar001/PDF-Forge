@@ -130,31 +130,38 @@ public class Compress_pdf_Out_Frag extends Fragment {
         }
         downloadPdf.setOnClickListener(v -> {
             if (list.isEmpty()) return;
-            android.content.Context appCtx = requireContext().getApplicationContext();
             FileItem item = list.get(0);
-            downloadPdf.setEnabled(false);
-            handler.post(downloadingRunnable);
+            com.harsh.pdfstudio.utils.SavePdfDialogHelper.show(
+                    requireContext(),
+                    item.getName(),
+                    androidx.core.content.ContextCompat.getColor(requireContext(), R.color.cmp_text_red),
+                    finalFileName -> {
+                        if (!isAdded()) return;
+                        android.content.Context appCtx = requireContext().getApplicationContext();
+                        downloadPdf.setEnabled(false);
+                        handler.post(downloadingRunnable);
 
-            loading.bringToFront();
-            loading.setVisibility(View.VISIBLE);
+                        loading.bringToFront();
+                        loading.setVisibility(View.VISIBLE);
 
+                        executorService.execute(() -> {
+                            SaveFile.savePDF(appCtx,
+                                    item.getUri(),
+                                    finalFileName,
+                                    item.getPageCount(),
+                                    Byte_MB.convertByte(item.getFileSize()),
+                                    true,
+                                    "Compress PDF");
 
-            executorService.execute(() -> {
-
-                SaveFile.savePDF(appCtx,
-                        item.getUri(),
-                        item.getName(),
-                        item.getPageCount(),
-                        Byte_MB.convertByte(item.getFileSize()));
-
-                handler.post(() -> {
-                   if (!isAdded()) return;
-                   handler.removeCallbacks(downloadingRunnable);
-                   downloadPdf.setEnabled(true);
-                   loading.setVisibility(View.GONE);
-                });
-            });
-
+                            handler.post(() -> {
+                                if (!isAdded()) return;
+                                handler.removeCallbacks(downloadingRunnable);
+                                downloadPdf.setEnabled(true);
+                                loading.setVisibility(View.GONE);
+                            });
+                        });
+                    }
+            );
         });
 
 

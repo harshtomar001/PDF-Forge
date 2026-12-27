@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="PdfOperationLoaderView">
+        <attr name="loaderType" format="enum">
+            <enum name="CRT_1" value="0" />
+            <enum name="CMP_1" value="1" />
+            <enum name="MRG_1" value="2" />
+            <enum name="OCR_1" value="3" />
+            <enum name="ROT_1" value="4" />
+            <enum name="PPT_1" value="5" />
+            <enum name="DOC_3" value="6" />
+            <enum name="WTM_2" value="7" />
+            <enum name="EDT_1" value="8" />
+            <enum name="NUM_1" value="9" />
+            <enum name="LCK_1" value="10" />
+            <enum name="UNL_1" value="11" />
+            <enum name="IMG_1" value="12" />
+            <enum name="SPL_2" value="13" />
+        </attr>
+        <attr name="loaderAccentColor" format="color" />
+    </declare-styleable>
+</resources>

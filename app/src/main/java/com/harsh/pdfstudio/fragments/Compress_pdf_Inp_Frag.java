@@ -135,16 +135,6 @@ public class Compress_pdf_Inp_Frag extends Fragment {
 
         selectCard(0);
 
-        requireActivity().getOnBackPressedDispatcher().addCallback(
-                getViewLifecycleOwner(), new OnBackPressedCallback(true) {
-                    @Override
-                    public void handleOnBackPressed() {
-                        requireActivity().finish();
-                    }
-                }
-        );
-
-
         lowCard.setOnClickListener(v -> {
             selectCard(0);
             selectedRadio[0]=0;
@@ -166,9 +156,8 @@ public class Compress_pdf_Inp_Frag extends Fragment {
 
         });
 
-        back_arrow_compress.setOnClickListener(v -> {
-            requireActivity().finish();
-        });
+        back_arrow_compress.setOnClickListener(v ->
+                requireActivity().getOnBackPressedDispatcher().onBackPressed());
 
         uploadPDF_btn.setOnClickListener(v -> {
             Intent intent=PDF_Picker.pick_pdf();

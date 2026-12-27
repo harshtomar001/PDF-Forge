@@ -74,10 +74,9 @@ public class PdfViewerInstrumentedTest {
                 TextView title = activity.findViewById(R.id.tvPdfTitle);
                 View btnBack = activity.findViewById(R.id.btnBack);
                 View btnMore = activity.findViewById(R.id.btnMore);
-                View downloadBtn = activity.findViewById(R.id.download_card_btn);
 
                 assertEquals(longName, title.getText().toString());
-                assertEquals(View.GONE, downloadBtn.getVisibility());
+                assertEquals(View.VISIBLE, btnMore.getVisibility());
 
                 // Verify title does not overlap back or more buttons
                 assertTrue(title.getLeft() >= btnBack.getRight());
@@ -110,7 +109,7 @@ public class PdfViewerInstrumentedTest {
     }
 
     @Test
-    public void pdfViewerPreviewModeShowsDownloadButton() throws Exception {
+    public void pdfViewerPreviewModeShowsOverflowMenuButton() throws Exception {
         Context ctx = ApplicationProvider.getApplicationContext();
         File pdfFile = createSamplePdf(ctx, "Short.pdf", 2);
 
@@ -121,8 +120,8 @@ public class PdfViewerInstrumentedTest {
         try (ActivityScenario<PdfViewerActivity> scenario = ActivityScenario.launch(intent)) {
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             scenario.onActivity(activity -> {
-                View downloadBtn = activity.findViewById(R.id.download_card_btn);
-                if (downloadBtn.getVisibility() != View.VISIBLE) {
+                View btnMore = activity.findViewById(R.id.btnMore);
+                if (btnMore.getVisibility() != View.VISIBLE) {
                     // If the 2.5s auto-hide timer fired during slow launch, touch-down restores controls
                     long now = android.os.SystemClock.uptimeMillis();
                     android.view.MotionEvent down = android.view.MotionEvent.obtain(
@@ -131,13 +130,14 @@ public class PdfViewerInstrumentedTest {
                     activity.dispatchTouchEvent(down);
                     down.recycle();
                 }
-                assertEquals(View.VISIBLE, downloadBtn.getVisibility());
+                assertEquals(View.VISIBLE, btnMore.getVisibility());
+                assertTrue(btnMore.isClickable());
             });
         }
     }
 
     @Test
-    public void pdfViewerViewModeHidesDownloadButton() throws Exception {
+    public void pdfViewerViewModeShowsOverflowMenuAndRestoresOnTouch() throws Exception {
         Context ctx = ApplicationProvider.getApplicationContext();
         File pdfFile = createSamplePdf(ctx, "ShortView.pdf", 2);
 
@@ -148,8 +148,8 @@ public class PdfViewerInstrumentedTest {
         try (ActivityScenario<PdfViewerActivity> scenario = ActivityScenario.launch(intent)) {
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             scenario.onActivity(activity -> {
-                View downloadBtn = activity.findViewById(R.id.download_card_btn);
-                assertEquals(View.GONE, downloadBtn.getVisibility());
+                View btnMore = activity.findViewById(R.id.btnMore);
+                assertEquals(View.VISIBLE, btnMore.getVisibility());
 
                 long now = android.os.SystemClock.uptimeMillis();
                 android.view.MotionEvent down = android.view.MotionEvent.obtain(
@@ -157,7 +157,7 @@ public class PdfViewerInstrumentedTest {
                 );
                 activity.dispatchTouchEvent(down);
                 down.recycle();
-                assertEquals(View.GONE, downloadBtn.getVisibility());
+                assertEquals(View.VISIBLE, btnMore.getVisibility());
             });
         }
     }

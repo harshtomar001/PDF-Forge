@@ -75,7 +75,7 @@ public class EditImage extends FontBaseActivity {
 
         frame_progress = findViewById(R.id.frame_layout_progressBar);
         progressBar = findViewById(R.id.exportProgress);
-        loader_layout = findViewById(R.id.loader_layout);
+        loader_layout = findViewById(R.id.edit_img_loader_layout);
         progressBartv = findViewById(R.id.extract_progress_text);
         progressBarPageCount = findViewById(R.id.extract_count_text);
 

@@ -7,43 +7,63 @@
     android:layout_height="match_parent"
     android:background="@color/media_tool_bg">
 
-    <!-- Header -->
-    <LinearLayout
+    <!-- Header Toolbar -->
+    <FrameLayout
         android:id="@+id/title_extract_out_Img"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="10dp"
+        android:background="@drawable/ocr_toolbar_bg"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ImageButton
-            android:id="@+id/back_arrow_edit_image"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_media_circle_btn"
-            android:contentDescription="@string/back"
-            android:foreground="?attr/selectableItemBackgroundBorderless"
-            android:padding="13dp"
-            android:scaleType="centerInside"
-            app:srcCompat="@drawable/ic_media_chevron_left"
-            app:tint="@color/media_tool_text_primary" />
+        <View
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="-17dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/ocr_bg_circle_light" />
 
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="0dp"
+        <View
+            android:layout_width="70dp"
+            android:layout_height="70dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="-30dp"
+            android:background="@drawable/ocr_bg_circle_light" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:text="Images extracted"
-            android:textColor="@color/media_tool_text_primary"
-            android:textSize="21sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="10dp">
+
+            <ImageButton
+                android:id="@+id/back_arrow_edit_image"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/back"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                app:srcCompat="@drawable/ic_back_arrow"
+                app:tint="@color/color_on_primary" />
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="Images extracted"
+                android:textColor="@color/color_on_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
 
     <!-- Green Success Banner -->
     <LinearLayout

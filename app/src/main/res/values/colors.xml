@@ -576,23 +576,24 @@
     <color name="office_preview_thumb_border">#E2E8F0</color>
 
     <!-- Extract Images & Convert Images Theme Tokens (Light Mode) -->
-    <color name="media_tool_bg">#F6F8FC</color>
-    <color name="media_tool_surface">#FFFFFF</color>
-    <color name="media_tool_surface_elevated">#EEF3FB</color>
+    <!-- Media Tool Colors (aligned with Light theme) -->
+    <color name="media_tool_bg">@color/color_background</color>
+    <color name="media_tool_surface">@color/color_surface</color>
+    <color name="media_tool_surface_elevated">@color/color_surface_variant</color>
     <color name="media_tool_surface_alt">#E4ECF9</color>
-    <color name="media_tool_border">#DCE5F3</color>
-    <color name="media_tool_border_subtle">#E7EDF7</color>
-    <color name="media_tool_text_primary">#0F172A</color>
-    <color name="media_tool_text_secondary">#64748B</color>
-    <color name="media_tool_text_muted">#8A94A6</color>
-    <color name="media_tool_blue">#2563EB</color>
-    <color name="media_tool_blue_soft">#2563EB</color>
-    <color name="media_tool_blue_pill_bg">#E6EEFF</color>
+    <color name="media_tool_border">@color/color_border</color>
+    <color name="media_tool_border_subtle">@color/color_divider</color>
+    <color name="media_tool_text_primary">@color/color_text_primary</color>
+    <color name="media_tool_text_secondary">@color/color_text_secondary</color>
+    <color name="media_tool_text_muted">@color/color_text_muted</color>
+    <color name="media_tool_blue">@color/color_primary</color>
+    <color name="media_tool_blue_soft">@color/color_secondary</color>
+    <color name="media_tool_blue_pill_bg">@color/color_primary_container</color>
     <color name="media_tool_blue_pill_border">#C7D9FF</color>
-    <color name="media_tool_blue_icon_bg">#2563EB</color>
-    <color name="media_tool_hero_start">#E9F1FF</color>
-    <color name="media_tool_hero_end">#F7FAFF</color>
-    <color name="media_tool_hero_border">#D3E2FE</color>
+    <color name="media_tool_blue_icon_bg">@color/color_primary</color>
+    <color name="media_tool_hero_start">@color/color_surface</color>
+    <color name="media_tool_hero_end">@color/color_surface_variant</color>
+    <color name="media_tool_hero_border">@color/color_border</color>
     <color name="media_tool_success_start">#E7F8EF</color>
     <color name="media_tool_success_end">#F6FCF9</color>
     <color name="media_tool_success_border">#BBEBD1</color>

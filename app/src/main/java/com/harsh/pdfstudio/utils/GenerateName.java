@@ -4,7 +4,7 @@ public class GenerateName {
 
     public static String generateUniqueName(String prefix){
 
-        String uniqueNumber=(System.currentTimeMillis()+"").substring(6,13);
+        String uniqueNumber=(System.currentTimeMillis()+"").substring(7,13);
 
         return String.format("%s%s.pdf",prefix.toLowerCase(),uniqueNumber);
 

@@ -67,16 +67,17 @@ public class CreatePDF_Inp_Frag extends Fragment {
 
 
 
-        //  page stack
-        loaderController = new   PdfLoaderController(
-                R.animator.loader_page_stack_bounce ,
-                binding.page1 ,
-                binding.page2 ,
-                binding.page3
+        // Native operation loader (CRT_1)
+        binding.operationLoaderView.setLoaderType(
+                com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.CRT_1
         );
+        binding.btnCancelLoader.setOnClickListener(v -> {
+            if (viewModel != null) {
+                viewModel.cancelCurrentJob(requireContext());
+            }
+        });
 
         initializeImageRecyclerView();
-        initializeLoader();
         initializeClickListeners();
         observeViewModel();
 
@@ -174,19 +175,17 @@ public class CreatePDF_Inp_Frag extends Fragment {
 
             if(loading){
 
-                loaderController.showLoader();
-
                 binding.loaderLayout.bringToFront();
                 binding.loaderLayout.setVisibility(View.VISIBLE);
                 binding.loaderLayout.setFocusable(true);
                 binding.loaderLayout.setClickable(true);
                 binding.loaderPageCount.setVisibility(View.VISIBLE);
+                binding.operationLoaderView.startAnimation();
 
             }
             else {
 
-                loaderController.hideLoader();
-
+                binding.operationLoaderView.stopAnimation();
                 binding.loaderPageCount.setVisibility(View.GONE);
                 binding.loaderLayout.setVisibility(View.GONE);
                 binding.loaderLayout.setFocusable(false);
@@ -313,13 +312,13 @@ public class CreatePDF_Inp_Frag extends Fragment {
         };
         GeneratePDF.PageSizeOption current = viewModel.getPageSize().getValue();
         int checked = current != null ? current.ordinal() : 0;
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.create_page_size)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    viewModel.setPageSize(options[which]);
-                    dialog.dismiss();
-                })
-                .show();
+        showModernOptionSheet(
+                getString(R.string.create_page_size),
+                "Choose how image pages are sized in the PDF",
+                labels,
+                checked,
+                which -> viewModel.setPageSize(options[which])
+        );
     }
 
     private void showMarginDialog() {
@@ -331,13 +330,65 @@ public class CreatePDF_Inp_Frag extends Fragment {
         };
         GeneratePDF.PageMarginOption current = viewModel.getPageMargin().getValue();
         int checked = current != null ? current.ordinal() : 0;
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.create_margin)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    viewModel.setPageMargin(options[which]);
-                    dialog.dismiss();
-                })
-                .show();
+        showModernOptionSheet(
+                getString(R.string.create_margin),
+                "Choose page padding around each image",
+                labels,
+                checked,
+                which -> viewModel.setPageMargin(options[which])
+        );
+    }
+
+    private void showModernOptionSheet(
+            String title,
+            String subtitle,
+            String[] labels,
+            int selectedIndex,
+            java.util.function.IntConsumer onSelected
+    ) {
+        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(requireContext());
+        View sheetView = LayoutInflater.from(requireContext())
+                .inflate(R.layout.ocr_option_picker_sheet, null, false);
+        dialog.setContentView(sheetView);
+
+        android.widget.TextView titleTv = sheetView.findViewById(R.id.ocr_sheet_option_title);
+        android.widget.TextView subtitleTv = sheetView.findViewById(R.id.ocr_sheet_option_subtitle);
+        android.widget.LinearLayout listContainer = sheetView.findViewById(R.id.ocr_sheet_option_list);
+        titleTv.setText(title);
+        subtitleTv.setText(subtitle);
+
+        int accentColor = com.google.android.material.color.MaterialColors.getColor(
+                requireContext(), androidx.appcompat.R.attr.colorPrimary,
+                androidx.core.content.ContextCompat.getColor(requireContext(), R.color.color_primary));
+        int borderColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.color_border);
+        int activeStrokePx = Math.round(2f * getResources().getDisplayMetrics().density);
+        int inactiveStrokePx = Math.round(1f * getResources().getDisplayMetrics().density);
+
+        for (int i = 0; i < labels.length; i++) {
+            final int index = i;
+            View itemView = LayoutInflater.from(requireContext())
+                    .inflate(R.layout.ocr_option_picker_item, listContainer, false);
+            com.google.android.material.card.MaterialCardView card =
+                    itemView.findViewById(R.id.ocr_option_item_card);
+            android.widget.TextView labelTv = itemView.findViewById(R.id.ocr_option_item_label);
+            android.widget.ImageView checkIv = itemView.findViewById(R.id.ocr_option_item_check);
+
+            labelTv.setText(labels[i]);
+            boolean isSelected = (i == selectedIndex);
+            card.setStrokeColor(isSelected ? accentColor : borderColor);
+            card.setStrokeWidth(isSelected ? activeStrokePx : inactiveStrokePx);
+            checkIv.setVisibility(isSelected ? View.VISIBLE : View.GONE);
+            if (isSelected) {
+                checkIv.setImageTintList(android.content.res.ColorStateList.valueOf(accentColor));
+            }
+            card.setOnClickListener(v -> {
+                onSelected.accept(index);
+                dialog.dismiss();
+            });
+            listContainer.addView(itemView);
+        }
+        dialog.show();
     }
 
     private String labelForPageSize(GeneratePDF.PageSizeOption size) {
@@ -385,27 +436,10 @@ public class CreatePDF_Inp_Frag extends Fragment {
         );
     }
 
-    private void initializeLoader() {
-
-        binding.pdfLoader.getSettings().setJavaScriptEnabled(true);
-        binding.pdfLoader.setBackgroundColor(Color.TRANSPARENT);
-        binding.pdfLoader.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                if (binding == null || !isAdded()) return;
-                view.evaluateJavascript("setOperation('convert');", null);
-            }
-        });
-        binding.pdfLoader.loadUrl("file:///android_asset/pdf_loader.html");
-    }
-
-
     @Override
     public void onDestroyView() {
         if (binding != null) {
-            binding.pdfLoader.setWebViewClient(null);
-            binding.pdfLoader.stopLoading();
-            binding.pdfLoader.destroy();
+            binding.operationLoaderView.stopAnimation();
         }
         super.onDestroyView();
         binding = null;

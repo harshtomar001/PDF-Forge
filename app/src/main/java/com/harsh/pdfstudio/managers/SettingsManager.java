@@ -3,7 +3,10 @@ package com.harsh.pdfstudio.managers;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import androidx.annotation.StyleRes;
 import androidx.appcompat.app.AppCompatDelegate;
+
+import com.harsh.pdfstudio.R;
 
 /**
  * Single source of truth for every PDF Studio setting.
@@ -115,11 +118,39 @@ public class SettingsManager {
     }
 
     public AccentColor getAccentColor() {
-        return AccentColor.valueOf(prefs.getString(KEY_ACCENT_COLOR, DEFAULT_ACCENT_COLOR.name()));
+        String raw = prefs.getString(KEY_ACCENT_COLOR, DEFAULT_ACCENT_COLOR.name());
+        try {
+            return AccentColor.valueOf(raw);
+        } catch (IllegalArgumentException e) {
+            return DEFAULT_ACCENT_COLOR;
+        }
     }
 
     public void setAccentColor(AccentColor accentColor) {
         prefs.edit().putString(KEY_ACCENT_COLOR, accentColor.name()).apply();
+    }
+
+    @StyleRes
+    public static int getAccentThemeOverlayRes(AccentColor accentColor) {
+        if (accentColor == null) {
+            return R.style.ThemeOverlay_PdfStudio_Accent_Blue;
+        }
+        switch (accentColor) {
+            case PURPLE:
+                return R.style.ThemeOverlay_PdfStudio_Accent_Purple;
+            case GREEN:
+                return R.style.ThemeOverlay_PdfStudio_Accent_Green;
+            case ORANGE:
+                return R.style.ThemeOverlay_PdfStudio_Accent_Orange;
+            case BLUE:
+            default:
+                return R.style.ThemeOverlay_PdfStudio_Accent_Blue;
+        }
+    }
+
+    @StyleRes
+    public int getSavedAccentThemeOverlayRes() {
+        return getAccentThemeOverlayRes(getAccentColor());
     }
 
     // ---- PDF settings ----------------------------------------------------

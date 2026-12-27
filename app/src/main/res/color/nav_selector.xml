@@ -4,7 +4,7 @@
     <!-- Selected -->
     <item
         android:state_checked="true"
-        android:color="@color/color_nav_selected"/>
+        android:color="?attr/colorPrimary"/>
 
     <!-- Unselected -->
     <item

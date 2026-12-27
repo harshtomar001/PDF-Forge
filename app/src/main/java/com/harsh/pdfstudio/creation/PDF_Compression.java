@@ -2,6 +2,7 @@ package com.harsh.pdfstudio.creation;
 
 import android.content.Context;
 import com.harsh.pdfstudio.model.FileItem;
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.cos.COSName;
 import com.tom_roush.pdfbox.io.IOUtils;
 import com.tom_roush.pdfbox.io.MemoryUsageSetting;
@@ -31,12 +32,13 @@ public class PDF_Compression {
             throw new IOException("No valid PDF selected for compression");
         }
 
+        PDFBoxResourceLoader.init(context.getApplicationContext());
         Uri pdfUri = pdfList.get(0).getUri();
         File inputFile = copyUriToTempFile(context, pdfUri);
         File outputFile = new File(context.getCacheDir(), "cmp_" + outputFileName);
         boolean success = false;
 
-        try (PDDocument document = PDDocument.load(inputFile, MemoryUsageSetting.setupTempFileOnly())) {
+        try (PDDocument document = PDDocument.load(inputFile, MemoryUsageSetting.setupMixed(4L * 1024L * 1024L))) {
             checkInterrupted();
             document.setAllSecurityToBeRemoved(true);
 
@@ -94,6 +96,7 @@ public class PDF_Compression {
             int read;
 
             while ((read = inputStream.read(buffer)) != -1) {
+                checkInterrupted();
                 outputStream.write(buffer, 0, read);
             }
         }

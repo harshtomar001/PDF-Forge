@@ -156,9 +156,8 @@ public class SplitPdf_Inp_Frag extends Fragment {
 
 
 
-        backArrow.setOnClickListener(v -> {
-            requireActivity().finish();
-        });
+        backArrow.setOnClickListener(v ->
+                requireActivity().getOnBackPressedDispatcher().onBackPressed());
 
         pdf_preview.setOnClickListener(v -> {
             if (list.isEmpty()) return;

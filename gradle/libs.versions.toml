@@ -14,6 +14,7 @@ playServicesAds = "25.1.0"
 cardview = "1.0.0"
 collectionJvm = "1.6.0"
 room = "2.8.5"
+work = "2.10.0"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -32,6 +33,9 @@ collection-jvm = { group = "androidx.collection", name = "collection-jvm", versi
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }

@@ -1,23 +1,37 @@
 package com.harsh.pdfstudio.model;
 
 import android.content.Context;
+import android.net.Uri;
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModel;
 
 import com.harsh.pdfstudio.R;
+import com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity;
+import com.harsh.pdfstudio.data.repository.ProcessingJobRepository;
+import com.harsh.pdfstudio.processing.PdfProcessingContract;
+import com.harsh.pdfstudio.processing.PdfProcessingManager;
 import com.harsh.pdfstudio.renderer.MergePdfRenderer;
 import com.harsh.pdfstudio.ui.MergePdfActivity;
 import com.harsh.pdfstudio.ui.MergePdfActivity.MergePdfState;
 import com.harsh.pdfstudio.ui.MergePdfActivity.PageMargin;
 import com.harsh.pdfstudio.ui.MergePdfActivity.PageSizeMode;
 import com.harsh.pdfstudio.useCase.MergePdfUseCase;
+import com.harsh.pdfstudio.utils.AppExecutors;
 import com.harsh.pdfstudio.utils.Event;
+import com.harsh.pdfstudio.utils.File_Size;
+import com.vertlix.utils.file.GetFileName;
+import com.vertlix.utils.pdf.Page_Count;
+
+import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -216,89 +230,192 @@ public class MergePdfViewModel extends ViewModel {
             return;
         }
 
-        progressText.setValue(null);
+        Context safeAppCtx = context.getApplicationContext();
+        detachJobObserver();
+        mergeResult.setValue(null);
+        result.setValue(null);
+        mergeError.setValue(null);
+        error.setValue(null);
 
-        state.setValue(
-                MergePdfState.MERGING
-        );
+        currentInputFileCount = current.size();
+        progressText.setValue("Preparing " + currentInputFileCount + " PDF files...");
+        state.setValue(MergePdfState.MERGING);
 
-        executor.execute(() -> {
+        List<Uri> uris = new ArrayList<>(current.size());
+        List<String> names = new ArrayList<>(current.size());
+        for (MergePdfItem item : current) {
+            uris.add(item.getUri());
+            names.add(item.getName());
+        }
 
-            try {
+        MergePdfOptions resolvedOpts = options != null
+                ? options
+                : new MergePdfOptions(PageSizeMode.ORIGINAL, PageMargin.NONE);
+        JSONObject opts = new JSONObject();
+        try {
+            opts.put("pageSizeMode", resolvedOpts.getPageSizeMode().name());
+            opts.put("margin", resolvedOpts.getMargin().name());
+            opts.put("outputFileName", "merged_" + System.currentTimeMillis() + ".pdf");
+        } catch (Exception ignored) {
+        }
 
-                MergeResult output = mergePdfUseCase.execute(
-                                context,
-                                new ArrayList<>(current),
-                                options,
-                                (pagesDone, totalPages) -> progressText.postValue(
-                                        pagesDone == 0
-                                                ? context.getString(R.string._0_d_pages_processed, totalPages)
-                                                : context.getString(R.string.d_d_pages_processed, pagesDone, totalPages)
-                                )
-                );
+        String enqueuedJobId = PdfProcessingManager.getInstance(safeAppCtx).enqueueHeavyJobWithStagingAsync(
+                PdfProcessingContract.OP_MERGE,
+                uris,
+                names,
+                opts.toString(),
+                new PdfProcessingManager.EnqueueCallback() {
+                    @Override
+                    public void onEnqueued(@androidx.annotation.NonNull String jobId) {
+                        if (jobId.equals(activeJobId)) {
+                            observeJob(safeAppCtx, jobId);
+                        }
+                    }
 
-
-                if (output.getStatus() == MergeResult.Status.ERROR) {
-
-
-                    MergePdfErrorItem  mergePdfErrorItem = output.getErrorItem();
-
-
-                    error.postValue(new Event<>(
-                            mergePdfErrorItem
-                    ));
-
-                    state.postValue(
-                            MergePdfState.ERROR
-                    );
-
-                    mergeError.postValue(mergePdfErrorItem);
-
-                    return;
+                    @Override
+                    public void onError(@androidx.annotation.NonNull Throwable t) {
+                        MergePdfErrorItem mergePdfItemError = new MergePdfErrorItem(
+                                null,
+                                MergePdfRenderer.MergeErrorType.UNKNOWN,
+                                "Unable to merge PDFs"
+                        );
+                        error.postValue(new Event<>(mergePdfItemError));
+                        state.postValue(MergePdfState.ERROR);
+                        mergeError.postValue(mergePdfItemError);
+                    }
                 }
+        );
+        activeJobId = enqueuedJobId;
+        observeJob(safeAppCtx, enqueuedJobId);
+    }
 
-                result.postValue( new Event<>( output.getFileItem()) );
+    private final Map<String, LiveData<ProcessingJobEntity>> activeJobLiveDatas = new HashMap<>();
+    private final Map<String, Observer<ProcessingJobEntity>> activeJobObservers = new HashMap<>();
+    private String activeJobId;
+    private int currentInputFileCount = 0;
 
-                mergeResult.postValue(output.getFileItem());
+    public String getCurrentOperationJobId() {
+        return activeJobId;
+    }
 
-                state.postValue( MergePdfActivity.MergePdfState.SUCCESS );
+    public void openJobById(Context context, String jobId) {
+        if (context == null || jobId == null || jobId.trim().isEmpty()) return;
+        Context safeAppCtx = context.getApplicationContext();
+        detachJobObserver();
+        mergeResult.setValue(null);
+        result.setValue(null);
+        mergeError.setValue(null);
+        error.setValue(null);
+        activeJobId = jobId;
+        observeJob(safeAppCtx, jobId);
+    }
 
+    public void cancelCurrentJob(Context context) {
+        if (context == null || activeJobId == null) return;
+        String toCancel = activeJobId;
+        activeJobId = null;
+        detachJobObserver(toCancel);
+        PdfProcessingManager.getInstance(context.getApplicationContext()).cancelJob(toCancel);
+        state.setValue(MergePdfState.IDLE);
+        progressText.setValue(null);
+    }
+
+    private void observeJob(Context safeAppCtx, String jobId) {
+        if (activeJobObservers.containsKey(jobId)) {
+            return;
+        }
+        activeJobId = jobId;
+        LiveData<ProcessingJobEntity> liveData = ProcessingJobRepository.getInstance(safeAppCtx).observeById(jobId);
+        Observer<ProcessingJobEntity> observer = job -> {
+            if (job == null || !jobId.equals(activeJobId)) return;
+            String status = job.getStatus();
+            if (ProcessingJobEntity.STATUS_QUEUED.equals(status)
+                    || ProcessingJobEntity.STATUS_RUNNING.equals(status)) {
+                state.postValue(MergePdfState.MERGING);
+                if (job.getTotalPages() > 0) {
+                    progressText.postValue(
+                            job.getPagesDone() == 0
+                                    ? safeAppCtx.getString(R.string._0_d_pages_processed, job.getTotalPages())
+                                    : safeAppCtx.getString(R.string.d_d_pages_processed, job.getPagesDone(), job.getTotalPages())
+                    );
+                } else {
+                    progressText.postValue(currentInputFileCount > 0
+                            ? "Preparing " + currentInputFileCount + " PDF files..."
+                            : "Preparing PDF files...");
+                }
+                return;
             }
-            catch (Exception e) {
 
+            detachJobObserver(jobId);
 
-                MergePdfErrorItem mergePdfItemError = new MergePdfErrorItem(
-
+            if (ProcessingJobEntity.STATUS_COMPLETED.equals(status) && job.getOutputReference() != null) {
+                Uri outUri = Uri.parse(job.getOutputReference());
+                AppExecutors.diskIo().execute(() -> {
+                    String name = GetFileName.getFileName(safeAppCtx, outUri);
+                    long size = File_Size.getFileSize(safeAppCtx, outUri);
+                    int pages = job.getTotalPages() > 0
+                            ? job.getTotalPages()
+                            : Page_Count.getPdfPageCount(safeAppCtx, outUri);
+                    FileItem fileItem = new FileItem(name, outUri, size, pages);
+                    result.postValue(new Event<>(fileItem));
+                    mergeResult.postValue(fileItem);
+                    state.postValue(MergePdfState.SUCCESS);
+                });
+            } else if (ProcessingJobEntity.STATUS_CANCELLED.equals(status)) {
+                state.postValue(MergePdfState.IDLE);
+            } else if (ProcessingJobEntity.STATUS_FAILED.equals(status)) {
+                MergePdfErrorItem mergePdfErrorItem = new MergePdfErrorItem(
                         null,
                         MergePdfRenderer.MergeErrorType.UNKNOWN,
-                        "Unable to merge PDFs"
-
+                        job.getErrorMessage() != null ? job.getErrorMessage() : "Unable to merge PDFs"
                 );
-
-                error.postValue( new Event<>(mergePdfItemError) );
-
-                state.postValue( MergePdfState.ERROR );
-
-                mergeError.postValue(mergePdfItemError);
-
+                error.postValue(new Event<>(mergePdfErrorItem));
+                state.postValue(MergePdfState.ERROR);
+                mergeError.postValue(mergePdfErrorItem);
             }
+        };
+        activeJobLiveDatas.put(jobId, liveData);
+        activeJobObservers.put(jobId, observer);
+        liveData.observeForever(observer);
+    }
 
-        });
+    private void detachJobObserver(String jobId) {
+        LiveData<ProcessingJobEntity> liveData = activeJobLiveDatas.remove(jobId);
+        Observer<ProcessingJobEntity> observer = activeJobObservers.remove(jobId);
+        if (liveData != null && observer != null) {
+            liveData.removeObserver(observer);
+        }
+    }
+
+    private void detachJobObserver() {
+        for (Map.Entry<String, LiveData<ProcessingJobEntity>> entry : activeJobLiveDatas.entrySet()) {
+            Observer<ProcessingJobEntity> observer = activeJobObservers.get(entry.getKey());
+            if (observer != null) {
+                entry.getValue().removeObserver(observer);
+            }
+        }
+        activeJobLiveDatas.clear();
+        activeJobObservers.clear();
     }
 
 
     public void clearAllData(){
+        detachJobObserver();
+        activeJobId = null;
+        currentInputFileCount = 0;
 
         pdfs.setValue(new ArrayList<>());
 
         state.setValue(MergePdfState.IDLE);
+        progressText.setValue(null);
 
         setPageSizeMode(PageSizeMode.ORIGINAL);
         setPageMargin(PageMargin.NONE);
 
         mergeResult.setValue(null);
-
-
+        result.setValue(null);
+        mergeError.setValue(null);
+        error.setValue(null);
     }
 
 
@@ -306,7 +423,7 @@ public class MergePdfViewModel extends ViewModel {
     protected void onCleared() {
 
         super.onCleared();
-
+        detachJobObserver();
         executor.shutdownNow();
     }
 

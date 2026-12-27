@@ -671,8 +671,6 @@ public class Edit_Pdf_Edit_Page extends Fragment {
 
         loadingBar = view.findViewById(R.id.loading_overlay);
         loadingBar_text = view.findViewById(R.id.text_LoadingBar);
-        progressBar = view.findViewById(R.id.progress_bar);
-        progressBar.setIndicatorColor(ContextCompat.getColor(requireContext(),R.color.blue_color));
 
         editPageLayout = view.findViewById(R.id.edit_page);
         edit_page_imageView = view.findViewById(R.id.edit_page_image);
@@ -1956,26 +1954,19 @@ public class Edit_Pdf_Edit_Page extends Fragment {
     }
 
     private void awakeUndoRedo(boolean savedChangesClick){
-
-        int tintColor = (undoStack.isEmpty()) ? R.color.grey : R.color.color_text_primary;
-
-        undo.setImageTintList(ContextCompat.getColorStateList(requireContext(), tintColor));
-
-        tintColor = (redoStack.isEmpty()) ? R.color.grey : R.color.color_text_primary;
-
-        redo.setImageTintList(ContextCompat.getColorStateList(requireContext(), tintColor));
-
-
-        if(savedChangesClick){
-
-            undo.setImageTintList(ContextCompat.getColorStateList(requireContext(), R.color.grey));
-            redo.setImageTintList(ContextCompat.getColorStateList(requireContext(), R.color.grey));
-
-
+        android.content.res.ColorStateList whiteTint =
+                ContextCompat.getColorStateList(requireContext(), R.color.color_on_primary);
+        if (savedChangesClick) {
+            undo.setImageTintList(whiteTint);
+            redo.setImageTintList(whiteTint);
+            undo.setAlpha(0.45f);
+            redo.setAlpha(0.45f);
+            return;
         }
-
-
-
+        undo.setImageTintList(whiteTint);
+        redo.setImageTintList(whiteTint);
+        undo.setAlpha(undoStack.isEmpty() ? 0.45f : 1.0f);
+        redo.setAlpha(redoStack.isEmpty() ? 0.45f : 1.0f);
     }
 
     private static final class DeletePageUndoOp implements PageOperation {
@@ -2484,6 +2475,11 @@ public class Edit_Pdf_Edit_Page extends Fragment {
             loadingBar_text.setText(R.string.exporting);
 
             loadingBar.setVisibility(View.VISIBLE);
+            com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoader = loadingBar.findViewById(R.id.operationLoaderView);
+            if (opLoader != null) {
+                opLoader.setLoaderType(com.harsh.pdfstudio.custom_view.PdfOperationLoaderView.LoaderType.EDT_1);
+                opLoader.startAnimation();
+            }
 
             final Context appContext = requireContext().getApplicationContext();
             final String requestedName = edtTxtExpPage.getText() != null
@@ -2499,6 +2495,8 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                         if (bitmap == null || bitmap.isRecycled()) {
                             handler.post(() -> {
                                 if (!isUiAlive()) return;
+                                com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoaderDone = loadingBar.findViewById(R.id.operationLoaderView);
+                                if (opLoaderDone != null) opLoaderDone.stopAnimation();
                                 loadingBar.setVisibility(View.GONE);
                                 Toast.makeText(requireContext(), "Failed to render page for export", Toast.LENGTH_SHORT).show();
                             });
@@ -2526,7 +2524,9 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                                 if (uri == null) {
                                     handler.post(() -> {
                                         if (!isUiAlive()) return;
-                                        loadingBar.setVisibility(View.GONE);
+                                        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoaderDone = loadingBar.findViewById(R.id.operationLoaderView);
+                                if (opLoaderDone != null) opLoaderDone.stopAnimation();
+                                loadingBar.setVisibility(View.GONE);
                                         Toast.makeText(requireContext(), "Failed to export page", Toast.LENGTH_SHORT).show();
                                     });
                                     return;
@@ -2553,7 +2553,9 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                                 } catch (Exception | OutOfMemoryError e) {
                                     handler.post(() -> {
                                         if (!isUiAlive()) return;
-                                        loadingBar.setVisibility(View.GONE);
+                                        com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoaderDone = loadingBar.findViewById(R.id.operationLoaderView);
+                                if (opLoaderDone != null) opLoaderDone.stopAnimation();
+                                loadingBar.setVisibility(View.GONE);
                                         Toast.makeText(requireContext(), "Failed to export page", Toast.LENGTH_SHORT).show();
                                     });
                                     return;
@@ -2562,7 +2564,9 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                                 final Uri finalUri = uri;
                                 handler.post(() -> {
                                     if (!isUiAlive()) return;
-                                    loadingBar.setVisibility(View.GONE);
+                                    com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoaderDone = loadingBar.findViewById(R.id.operationLoaderView);
+                                if (opLoaderDone != null) opLoaderDone.stopAnimation();
+                                loadingBar.setVisibility(View.GONE);
 
                                     if (shareAfterExport) {
                                         Intent intent = new Intent(Intent.ACTION_SEND);
@@ -2582,6 +2586,8 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                         } catch (java.util.concurrent.RejectedExecutionException e) {
                             handler.post(() -> {
                                 if (!isUiAlive()) return;
+                                com.harsh.pdfstudio.custom_view.PdfOperationLoaderView opLoaderDone = loadingBar.findViewById(R.id.operationLoaderView);
+                                if (opLoaderDone != null) opLoaderDone.stopAnimation();
                                 loadingBar.setVisibility(View.GONE);
                             });
                         }

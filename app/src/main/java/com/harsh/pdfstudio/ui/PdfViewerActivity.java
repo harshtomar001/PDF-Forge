@@ -85,7 +85,6 @@ public class PdfViewerActivity extends FontBaseActivity {
     private PDFView pdfView;
     private View topAppBarContainer;
     private View bottomFloatingToolbar;
-    private MaterialCardView downloadBtn;
     private TextView tvPdfTitle;
     private MaterialCardView pageIndicatorCard;
     private TextView tvPageIndicator;
@@ -104,12 +103,12 @@ public class PdfViewerActivity extends FontBaseActivity {
     private int currentPage = 0;
     private int totalPages = 0;
     private FitPolicy currentFitPolicy = FitPolicy.WIDTH;
-    private boolean isPreviewMode = false;
 
     private boolean controlsVisible = true;
     private boolean isDraggingFastScroll = false;
     private boolean isModalOpen = false;
     private int lastFastScrollPage = -1;
+    private float fastScrollDragOffset = 0f;
 
     private PdfBookmarkStore bookmarkStore;
     private BottomSheetDialog activeBottomSheet;
@@ -158,7 +157,6 @@ public class PdfViewerActivity extends FontBaseActivity {
 
         ImageButton btnBack = findViewById(R.id.btnBack);
         ImageButton btnMore = findViewById(R.id.btnMore);
-        downloadBtn = findViewById(R.id.download_card_btn);
 
         applyTopOverlayInsets(root);
 
@@ -185,13 +183,6 @@ public class PdfViewerActivity extends FontBaseActivity {
         resolveFileNameAsync(sourceUri);
         loadPdf(renderUri, currentPage, currentFitPolicy);
 
-        String mode = launchIntent != null ? launchIntent.getStringExtra("mode") : null;
-        isPreviewMode = "preview".equals(mode);
-        if (!isPreviewMode) {
-            downloadBtn.setVisibility(View.GONE);
-        }
-
-        downloadBtn.setOnClickListener(v -> savePdfCopy(true));
         btnBack.setOnClickListener(v -> finish());
         btnMore.setOnClickListener(this::showOverflowMenu);
 
@@ -278,9 +269,6 @@ public class PdfViewerActivity extends FontBaseActivity {
         if (totalPages > 1) {
             fadeInView(fastScrollTrackContainer);
         }
-        if (isPreviewMode) {
-            fadeInView(downloadBtn);
-        }
     }
 
     private void hideControls() {
@@ -292,9 +280,6 @@ public class PdfViewerActivity extends FontBaseActivity {
         fadeOutView(bottomFloatingToolbar);
         if (fastScrollTrackContainer.getVisibility() == View.VISIBLE) {
             fadeOutView(fastScrollTrackContainer);
-        }
-        if (isPreviewMode) {
-            fadeOutView(downloadBtn);
         }
     }
 
@@ -325,21 +310,39 @@ public class PdfViewerActivity extends FontBaseActivity {
 
     @SuppressLint("ClickableViewAccessibility")
     private void setupFastScrollControls() {
+        final float touchSlopPx = 12f * getResources().getDisplayMetrics().density;
         fastScrollTrackContainer.setOnTouchListener((v, event) -> {
-            if (totalPages <= 1) return false;
+            if (totalPages <= 1 || fastScrollTrackContainer.getVisibility() != View.VISIBLE) {
+                return false;
+            }
 
             int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+            if (action == MotionEvent.ACTION_DOWN) {
+                float thumbTop = fastScrollThumb.getTranslationY();
+                float thumbBottom = thumbTop + fastScrollThumb.getHeight();
+                float y = event.getY();
+                if (y < thumbTop - touchSlopPx || y > thumbBottom + touchSlopPx) {
+                    return false;
+                }
+                isDraggingFastScroll = true;
+                fastScrollDragOffset = Math.max(0f, Math.min(fastScrollThumb.getHeight(), y - thumbTop));
+                if (v.getParent() != null) {
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                setFastScrollActiveStyle(true);
+                handler.removeCallbacks(hideControlsRunnable);
+                showCenterPageOverlay(currentPage);
+                return true;
+            } else if (action == MotionEvent.ACTION_MOVE) {
                 if (!isDraggingFastScroll) {
-                    isDraggingFastScroll = true;
-                    setFastScrollActiveStyle(true);
+                    return false;
                 }
                 handler.removeCallbacks(hideControlsRunnable);
 
                 int trackHeight = fastScrollTrackContainer.getHeight();
                 int thumbHeight = fastScrollThumb.getHeight();
                 int usableHeight = Math.max(1, trackHeight - thumbHeight);
-                float rawY = event.getY() - (thumbHeight / 2f);
+                float rawY = event.getY() - fastScrollDragOffset;
                 float clampedY = Math.max(0f, Math.min(usableHeight, rawY));
                 fastScrollThumb.setTranslationY(clampedY);
 
@@ -354,10 +357,17 @@ public class PdfViewerActivity extends FontBaseActivity {
                 }
                 return true;
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                if (!isDraggingFastScroll) {
+                    return false;
+                }
+                if (v.getParent() != null) {
+                    v.getParent().requestDisallowInterceptTouchEvent(false);
+                }
                 isDraggingFastScroll = false;
                 lastFastScrollPage = -1;
                 setFastScrollActiveStyle(false);
                 hideCenterPageOverlay();
+                showPageIndicatorBriefly();
                 scheduleControlsAutoHide();
                 return true;
             }
@@ -371,25 +381,36 @@ public class PdfViewerActivity extends FontBaseActivity {
             fastScrollTrackLine.animate().alpha(active ? 1f : 0f).setDuration(120L).start();
         }
         if (fastScrollThumb != null) {
-            fastScrollThumb.setCardBackgroundColor(ContextCompat.getColor(
-                    this, active ? R.color.color_primary : R.color.color_surface_elevated));
+            int bgColor = active
+                    ? com.google.android.material.color.MaterialColors.getColor(
+                            this, androidx.appcompat.R.attr.colorPrimary, ContextCompat.getColor(this, R.color.color_primary))
+                    : ContextCompat.getColor(this, R.color.color_surface_elevated);
+            fastScrollThumb.setCardBackgroundColor(bgColor);
         }
     }
 
     private void syncFastScrollThumbPosition() {
+        float fraction = totalPages > 1 ? (float) currentPage / (totalPages - 1) : 0f;
+        syncFastScrollThumbPosition(fraction);
+    }
+
+    private void syncFastScrollThumbPosition(float fraction) {
         if (isDraggingFastScroll || totalPages <= 1) return;
         if (controlsVisible && fastScrollTrackContainer.getVisibility() != View.VISIBLE) {
             fastScrollTrackContainer.setVisibility(View.VISIBLE);
             fastScrollTrackContainer.setAlpha(1f);
         }
-        fastScrollTrackContainer.post(() -> {
-            if (isFinishing() || isDestroyed() || isDraggingFastScroll) return;
-            int trackHeight = fastScrollTrackContainer.getHeight();
-            int thumbHeight = fastScrollThumb.getHeight();
-            int usableHeight = Math.max(1, trackHeight - thumbHeight);
-            float fraction = (float) currentPage / (totalPages - 1);
-            fastScrollThumb.setTranslationY(Math.max(0f, Math.min(usableHeight, fraction * usableHeight)));
-        });
+        float clampedFraction = Math.max(0f, Math.min(1f, fraction));
+        if (fastScrollTrackContainer.getHeight() > 0 && fastScrollThumb.getHeight() > 0) {
+            int usableHeight = Math.max(1, fastScrollTrackContainer.getHeight() - fastScrollThumb.getHeight());
+            fastScrollThumb.setTranslationY(clampedFraction * usableHeight);
+        } else {
+            fastScrollTrackContainer.post(() -> {
+                if (isFinishing() || isDestroyed() || isDraggingFastScroll) return;
+                int usableHeight = Math.max(1, fastScrollTrackContainer.getHeight() - fastScrollThumb.getHeight());
+                fastScrollThumb.setTranslationY(clampedFraction * usableHeight);
+            });
+        }
     }
 
     private void showCenterPageOverlay(int pageIndex) {
@@ -499,7 +520,7 @@ public class PdfViewerActivity extends FontBaseActivity {
                         currentPage = resolveEffectivePage(page, totalPages, positionOffset);
                         if (!isDraggingFastScroll) {
                             showPageIndicatorBriefly();
-                            syncFastScrollThumbPosition();
+                            syncFastScrollThumbPosition(positionOffset);
                         }
                     })
                     .onError(this::handlePdfLoadError)
