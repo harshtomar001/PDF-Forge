@@ -18,7 +18,7 @@ public class SaveBitmapGetUri {
             throw new IOException("Context or bitmap is invalid");
         }
 
-        File outputFile = new File(context.getCacheDir(), System.currentTimeMillis() + "jpg");
+        File outputFile = new File(FileCacheUtils.getSharedCacheDir(context), System.currentTimeMillis() + ".jpg");
         boolean success = false;
         try (FileOutputStream out = new FileOutputStream(outputFile)) {
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)) {

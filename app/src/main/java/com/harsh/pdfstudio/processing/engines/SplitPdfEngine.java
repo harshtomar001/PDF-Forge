@@ -46,25 +46,41 @@ public class SplitPdfEngine implements PdfProcessingEngine {
         reporter.onProgress(0, 0, 0);
 
         if (!splitIndividual) {
-            Uri cacheOut = Spliting_PDF.getSplitPDF(context, inputUri, fromPage, toPage);
-            PdfEngineSupport.checkCancelled(reporter);
-            if (cacheOut == null) {
-                throw new PermanentProcessingException(PdfProcessingContract.ERR_CORRUPT_PDF, "Failed to split PDF");
+            final Uri cacheOut;
+            try {
+                cacheOut = Spliting_PDF.getSplitPDF(context, inputUri, fromPage, toPage);
+            } catch (Spliting_PDF.SplitCancelledException cancelled) {
+                Thread.currentThread().interrupt();
+                throw new InterruptedException("PDF split cancelled");
             }
-            return PdfEngineSupport.validateAndPublishPdfUri(
-                    context, job.getJobId(), cacheOut, attemptOutputFile, "split.pdf"
-            );
+            try {
+                PdfEngineSupport.checkCancelled(reporter);
+                if (cacheOut == null) {
+                    throw new PermanentProcessingException(PdfProcessingContract.ERR_CORRUPT_PDF, "Failed to split PDF");
+                }
+                return PdfEngineSupport.validateAndPublishPdfUri(
+                        context, job.getJobId(), cacheOut, attemptOutputFile, "split.pdf"
+                );
+            } finally {
+                deleteIntermediateCacheUri(context, cacheOut);
+            }
         }
 
-        Spliting_PDF.SplitBatchResult batch = Spliting_PDF.getIndividualPDFsWithPartialOom(
-                context,
-                inputUri,
-                (created, total) -> {
-                    int safeTotal = Math.max(1, total);
-                    int pct = Math.min(90, 5 + (created * 85) / safeTotal);
-                    reporter.onProgress(pct, created, safeTotal);
-                }
-        );
+        final Spliting_PDF.SplitBatchResult batch;
+        try {
+            batch = Spliting_PDF.getIndividualPDFsWithPartialOom(
+                    context,
+                    inputUri,
+                    (created, total) -> {
+                        int safeTotal = Math.max(1, total);
+                        int pct = Math.min(90, 5 + (created * 85) / safeTotal);
+                        reporter.onProgress(pct, created, safeTotal);
+                    }
+            );
+        } catch (Spliting_PDF.SplitCancelledException cancelled) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedException("PDF split cancelled");
+        }
         PdfEngineSupport.checkCancelled(reporter);
         ArrayList<FileItem> items = batch.items;
         if (items == null || items.isEmpty()) {
@@ -80,15 +96,26 @@ public class SplitPdfEngine implements PdfProcessingEngine {
         JSONArray outputUris = new JSONArray();
         int createdCount = items.size();
         int reportedTotal = Math.max(createdCount, batch.requestedTotal);
-        for (int i = 0; i < createdCount; i++) {
-            PdfEngineSupport.checkCancelled(reporter);
-            FileItem item = items.get(i);
-            File tempPageFile = JobOutputContract.createAttemptStagingFile(context, job.getJobId(), i + 1, ".pdf");
-            ExecutionResult published = PdfEngineSupport.validateAndPublishPdfUri(
-                    context, job.getJobId(), item.getUri(), tempPageFile, "split_page_" + (i + 1) + ".pdf"
-            );
-            outputUris.put(published.outputReference);
-            reporter.onProgress(Math.min(99, 90 + ((i + 1) * 9) / createdCount), createdCount, reportedTotal);
+        boolean[] publishedFlags = new boolean[createdCount];
+        try {
+            for (int i = 0; i < createdCount; i++) {
+                PdfEngineSupport.checkCancelled(reporter);
+                FileItem item = items.get(i);
+                File tempPageFile = JobOutputContract.createAttemptStagingFile(context, job.getJobId(), i + 1, ".pdf");
+                ExecutionResult published = PdfEngineSupport.validateAndPublishPdfUri(
+                        context, job.getJobId(), item.getUri(), tempPageFile, "split_page_" + (i + 1) + ".pdf"
+                );
+                publishedFlags[i] = true;
+                deleteIntermediateCacheUri(context, item.getUri());
+                outputUris.put(published.outputReference);
+                reporter.onProgress(Math.min(99, 90 + ((i + 1) * 9) / createdCount), createdCount, reportedTotal);
+            }
+        } finally {
+            for (int i = 0; i < createdCount; i++) {
+                if (!publishedFlags[i] && items.get(i) != null) {
+                    deleteIntermediateCacheUri(context, items.get(i).getUri());
+                }
+            }
         }
 
         if (batch.partialOom) {
@@ -109,5 +136,19 @@ public class SplitPdfEngine implements PdfProcessingEngine {
         }
 
         return new ExecutionResult(outputUris.toString(), createdCount);
+    }
+
+    private static void deleteIntermediateCacheUri(@NonNull Context context, Uri uri) {
+        if (uri == null) return;
+        File file = com.harsh.pdfstudio.storage.AppStorageManager.resolveAppPrivateFile(context, uri);
+        if (file == null || !file.exists() || !file.isFile()) return;
+        try {
+            String sharedCacheCanon = new File(context.getCacheDir(), "shared_cache").getCanonicalPath();
+            if (file.getCanonicalPath().startsWith(sharedCacheCanon + File.separator)) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
+        } catch (IOException ignored) {
+        }
     }
 }

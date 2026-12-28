@@ -15,8 +15,6 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -119,7 +117,7 @@ public class CompressPDF extends FontBaseActivity {
     @Nullable
     private Session session;
 
-    @SuppressLint({"SetJavaScriptEnabled", "ClickableViewAccessibility"})
+    @SuppressLint("ClickableViewAccessibility")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
@@ -678,8 +676,7 @@ public class CompressPDF extends FontBaseActivity {
                         return;
                     }
 
-                    File dir = getExternalFilesDir(null);
-                    if (dir == null) dir = getFilesDir();
+                    File dir = com.harsh.pdfstudio.utils.FileCacheUtils.getSharedExportsDir(CompressPDF.this);
                     out = new File(dir, "compressed_" + s.jobId + ".pdf");
 
                     long total = 0;

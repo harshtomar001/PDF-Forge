@@ -122,6 +122,7 @@ public class PdfProcessingWorker extends Worker {
 
         // Promote to foreground safely before starting expensive PDF work.
         promoteToForegroundSafely(appContext, job);
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(appContext);
 
         File attemptFile = null;
         try {
@@ -196,6 +197,7 @@ public class PdfProcessingWorker extends Worker {
             return Result.success();
 
         } catch (PdfProcessingEngine.PermanentProcessingException perm) {
+            repository.updateTempOutputPathSync(jobId, null);
             deleteQuietly(attemptFile);
             String msg = perm.getMessage() != null ? perm.getMessage() : "PDF processing failed.";
             if (repository.markFailedSync(jobId, perm.errorCode, msg, System.currentTimeMillis())) {
@@ -210,6 +212,10 @@ public class PdfProcessingWorker extends Worker {
             return handleStop(appContext, repository, jobId, notifBaseId, attemptFile, inputs);
 
         } catch (OutOfMemoryError oom) {
+            try {
+                repository.updateTempOutputPathSync(jobId, null);
+            } catch (Throwable ignored) {
+            }
             deleteQuietly(attemptFile);
             System.gc();
             String msg = "Not enough memory to process this document. Try smaller batches.";
@@ -225,15 +231,17 @@ public class PdfProcessingWorker extends Worker {
             return Result.failure(errorData(PdfProcessingContract.ERR_OOM));
 
         } catch (IOException ioEx) {
-            deleteQuietly(attemptFile);
             if (isStopped()) {
                 return handleStop(appContext, repository, jobId, notifBaseId, attemptFile, inputs);
             }
             if (getRunAttemptCount() < PdfProcessingContract.MAX_TRANSIENT_RETRIES) {
                 repository.markQueuedForRetrySync(jobId, null);
+                deleteQuietly(attemptFile);
                 PdfNotificationHelper.cancelProgressNotification(appContext, notifBaseId);
                 return Result.retry();
             }
+            repository.updateTempOutputPathSync(jobId, null);
+            deleteQuietly(attemptFile);
             String msg = ioEx.getMessage() != null ? ioEx.getMessage() : "I/O error while processing PDF.";
             if (repository.markFailedSync(jobId, PdfProcessingContract.ERR_TRANSIENT_IO, msg, System.currentTimeMillis())) {
                 PdfNotificationHelper.showFailedNotification(appContext, jobId, notifBaseId, job.getOperationType(), msg);
@@ -244,6 +252,7 @@ public class PdfProcessingWorker extends Worker {
             return Result.failure(errorData(PdfProcessingContract.ERR_TRANSIENT_IO));
 
         } catch (RuntimeException runtimeEx) {
+            repository.updateTempOutputPathSync(jobId, null);
             deleteQuietly(attemptFile);
             String msg = runtimeEx.getMessage() != null ? runtimeEx.getMessage() : "Unexpected error while processing PDF.";
             if (repository.markFailedSync(jobId, PdfProcessingContract.ERR_INVALID_INPUT, msg, System.currentTimeMillis())) {
@@ -286,6 +295,7 @@ public class PdfProcessingWorker extends Worker {
             File attemptFile,
             List<JobInputReference> inputs
     ) {
+        repository.updateTempOutputPathSync(jobId, null);
         deleteQuietly(attemptFile);
         PdfNotificationHelper.cancelProgressNotification(context, notifBaseId);
         ProcessingJobEntity latest = repository.getByIdSync(jobId);

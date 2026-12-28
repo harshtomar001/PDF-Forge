@@ -373,6 +373,8 @@ public class OcrInputFragment extends Fragment {
         }
     }
 
+    private final java.util.concurrent.atomic.AtomicInteger pickGeneration = new java.util.concurrent.atomic.AtomicInteger(0);
+
     private void onSourceSelected(@NonNull Uri uri, boolean isPdf) {
         Context ctx = requireContext();
         if (isPdf) {
@@ -381,16 +383,27 @@ public class OcrInputFragment extends Fragment {
                         uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             } catch (SecurityException ignored) {
             }
+            com.harsh.pdfstudio.utils.PdfMetadataLoader.loadAsync(
+                    ctx,
+                    uri,
+                    pickGeneration,
+                    metadata -> {
+                        if (!isAdded() || isRemoving() || getView() == null) return;
+                        String name = (metadata.displayName != null && !metadata.displayName.trim().isEmpty())
+                                ? metadata.displayName
+                                : "Document.pdf";
+                        viewModel.setSource(uri, true, name, metadata.sizeBytes, Math.max(1, metadata.pageCount));
+                        syncSelectedFileUi();
+                    }
+            );
+            return;
         }
-        String name = resolveDisplayName(ctx, uri, isPdf ? "Document.pdf" : "Image.jpg");
+        String name = resolveDisplayName(ctx, uri, "Image.jpg");
         long size = resolveFileSize(ctx, uri);
-        int pages = isPdf ? Math.max(1, Page_Count.getPdfPageCount(ctx, uri)) : 1;
-        viewModel.setSource(uri, isPdf, name, size, pages);
-        if (!isPdf) {
-            // Camera/photo scans benefit from binarization by default
-            viewModel.setBinarizeScan(true);
-            switchBinarize.setChecked(true);
-        }
+        viewModel.setSource(uri, false, name, size, 1);
+        // Camera/photo scans benefit from binarization by default
+        viewModel.setBinarizeScan(true);
+        switchBinarize.setChecked(true);
         syncSelectedFileUi();
     }
 

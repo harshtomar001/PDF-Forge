@@ -205,9 +205,12 @@ public class MergePdfError extends Fragment {
         binding.tvErrorTitle.setText("Unable to read PDF");
 
         binding.tvErrorMessage.setText(
-                "PDF Studio could not read this file."
+                "PDF Forge could not read this file."
         );
-
+        binding.tvErrorDescription.setText(
+                "The selected PDF could not be opened. Check that the file still exists and that PDF Forge has permission to read it."
+        );
+        binding.tvProblemFileError.setText("Error: Unable to read file");
 
         binding.tvProblemFileName.setVisibility(View.GONE);
 
@@ -218,78 +221,49 @@ public class MergePdfError extends Fragment {
     }
 
     private void showCorruptedPdfError(MergePdfErrorItem error) {
+        com.harsh.pdfstudio.utils.SafeLog.d("MergePdfError", "Corrupted PDF error encountered");
 
-        Log.d("corrupted pdf ", error.getMessage());
-
-        binding.tvErrorTitle.setText("Corrupted PDF");
-
-        binding.tvErrorMessage.setText(
-                "This PDF appears to be corrupted or cannot be processed."
-        );
+        binding.tvErrorTitle.setText(com.harsh.pdfstudio.R.string.merge_err_corrupted_title);
+        binding.tvErrorMessage.setText(com.harsh.pdfstudio.R.string.merge_err_corrupted_message);
+        binding.tvErrorDescription.setText(com.harsh.pdfstudio.R.string.merge_err_corrupted_desc);
+        binding.tvProblemFileError.setText(com.harsh.pdfstudio.R.string.merge_err_corrupted_badge);
 
         binding.tvProblemFileName.setVisibility(View.GONE);
 
         if (error.getErrorItem() != null && error.getErrorItem().getName() != null) {
-
             binding.tvProblemFileName.setVisibility(View.VISIBLE);
             binding.tvProblemFileName.setText(error.getErrorItem().getName());
-
         }
     }
 
     private void showProtectedPdfError(MergePdfErrorItem error) {
+        com.harsh.pdfstudio.utils.SafeLog.d("MergePdfError", "Protected PDF error encountered");
 
-        Log.d(
-                "protected_pdf",
-                error.getMessage()
-        );
+        binding.tvErrorTitle.setText(com.harsh.pdfstudio.R.string.merge_err_protected_title);
+        binding.tvErrorMessage.setText(com.harsh.pdfstudio.R.string.merge_err_protected_message);
+        binding.tvErrorDescription.setText(com.harsh.pdfstudio.R.string.merge_err_protected_desc);
+        binding.tvProblemFileError.setText(com.harsh.pdfstudio.R.string.merge_err_protected_badge);
 
-        binding.tvErrorTitle.setText(
-                "Password Protected PDF"
-        );
-
-        binding.tvErrorMessage.setText(
-                "This PDF is password protected and cannot be processed without the password."
-        );
-
-        binding.tvProblemFileName.setVisibility(
-                View.GONE
-        );
+        binding.tvProblemFileName.setVisibility(View.GONE);
 
         if (error.getErrorItem() != null && error.getErrorItem().getName() != null) {
-
-            binding.tvProblemFileName.setVisibility(
-                    View.VISIBLE
-            );
-
-            binding.tvProblemFileName.setText(
-                    error.getErrorItem().getName()
-            );
+            binding.tvProblemFileName.setVisibility(View.VISIBLE);
+            binding.tvProblemFileName.setText(error.getErrorItem().getName());
         }
     }
 
     private void showOutputDirectoryError(MergePdfErrorItem error) {
-
-        binding.tvErrorTitle.setText(
-                "Storage error"
-        );
-
-        binding.tvErrorMessage.setText(
-                "PDF Studio could not prepare storage for the merged PDF."
-        );
+        binding.tvErrorTitle.setText(com.harsh.pdfstudio.R.string.merge_err_storage_title);
+        binding.tvErrorMessage.setText(com.harsh.pdfstudio.R.string.merge_err_storage_message);
+        binding.tvErrorDescription.setText(com.harsh.pdfstudio.R.string.merge_err_storage_desc);
+        binding.tvProblemFileError.setText(com.harsh.pdfstudio.R.string.merge_err_storage_badge);
 
         binding.tvProblemFileName.setVisibility(View.GONE);
     }
 
     private void showOutputCreationError(MergePdfErrorItem error) {
-
-        binding.tvErrorTitle.setText(
-                "Merge failed"
-        );
-
-        binding.tvErrorMessage.setText(
-                "The merged PDF could not be created."
-        );
+        binding.tvErrorTitle.setText(com.harsh.pdfstudio.R.string.merge_err_creation_title);
+        binding.tvErrorMessage.setText(com.harsh.pdfstudio.R.string.merge_err_creation_message);
 
         binding.tvProblemFileName.setVisibility(View.GONE);
     }

@@ -25,6 +25,7 @@ public class PDF_Merging {
         if (context == null || pdfUris == null || pdfUris.isEmpty()) {
             return null;
         }
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
 
         ArrayList<InputStream> inputStreams = new ArrayList<>();
         File outputFile = null;
@@ -83,7 +84,7 @@ public class PDF_Merging {
             if (Thread.currentThread().isInterrupted()
                     || !outputFile.exists()
                     || outputFile.length() == 0) {
-                Log.e(TAG, "Merge failed, cancelled, or produced empty file");
+                com.harsh.pdfstudio.utils.SafeLog.e(TAG, "Merge failed, cancelled, or produced empty file", null);
                 return null;
             }
 
@@ -104,7 +105,7 @@ public class PDF_Merging {
             return new FileItem(fileName, outputUri, fileSize, pageCount);
 
         } catch (Exception e) {
-            Log.e(TAG, "Fatal error", e);
+            com.harsh.pdfstudio.utils.SafeLog.e(TAG, "Fatal error", e);
         } finally {
             closeStreams(inputStreams);
             if (!success && outputFile != null && outputFile.exists()) {
@@ -122,7 +123,7 @@ public class PDF_Merging {
              PdfRenderer renderer = new PdfRenderer(pfd)) {
             return renderer.getPageCount();
         } catch (Exception e) {
-            Log.w(TAG, "Unable to count merged pages directly", e);
+            com.harsh.pdfstudio.utils.SafeLog.e(TAG, "Unable to count merged pages directly", e);
             return 0;
         }
     }

@@ -210,6 +210,117 @@ public class PdfEditorUiVerificationInstrumentedTest {
     }
 
     @Test
+    public void singlePageEditor_cropController_backAndApply_preserveStackAndOperation() throws Exception {
+        try (ActivityScenario<EditPDF> scenario = ActivityScenario.launch(EditPDF.class)) {
+            loadSamplePdfIntoFragment(scenario);
+
+            scenario.onActivity(activity -> {
+                Edit_pdf_Inp_frag inp = getInpFragment(activity);
+                PageItem page0 = inp.pdfPages.get(0);
+                inp.sharingData_viewModel.clearSelectedPageItems();
+                inp.sharingData_viewModel.addSelectedPageItem(page0);
+                invokePrivate(inp, "openEditPageFragment", new Class<?>[]{String.class}, (Object) null);
+            });
+            waitForFragment(scenario, Edit_Pdf_Edit_Page.class);
+
+            // 1. Open Crop overlay -> verify activeOverlay -> dismiss via backBtnCropLayout
+            scenario.onActivity(activity -> {
+                Edit_Pdf_Edit_Page editFrag = getEditPageFragment(activity);
+                editFrag.crop.performClick();
+                assertEquals(View.VISIBLE, editFrag.cropLayout.getVisibility());
+                assertEquals(editFrag.cropLayout, editFrag.activeOverlay.peek());
+                editFrag.requireView().findViewById(R.id.backBtnCropLayout).performClick();
+                assertEquals(View.GONE, editFrag.cropLayout.getVisibility());
+                assertTrue(editFrag.activeOverlay.isEmpty());
+            });
+
+            // 2. Reopen Crop overlay -> wait for bitmap -> apply via applyBtnCropLayout
+            scenario.onActivity(activity -> {
+                Edit_Pdf_Edit_Page editFrag = getEditPageFragment(activity);
+                editFrag.crop.performClick();
+                assertEquals(View.VISIBLE, editFrag.cropLayout.getVisibility());
+            });
+            for (int i = 0; i < 40; i++) {
+                final boolean[] ready = new boolean[1];
+                scenario.onActivity(activity -> {
+                    Edit_Pdf_Edit_Page editFrag = getEditPageFragment(activity);
+                    ready[0] = editFrag.cropImageView.getSourceBitmapWidth() > 0;
+                });
+                if (ready[0]) break;
+                Thread.sleep(150);
+            }
+            scenario.onActivity(activity -> {
+                Edit_Pdf_Edit_Page editFrag = getEditPageFragment(activity);
+                assertTrue(editFrag.cropImageView.getSourceBitmapWidth() > 0);
+                editFrag.requireView().findViewById(R.id.applyBtnCropLayout).performClick();
+                assertEquals(View.GONE, editFrag.cropLayout.getVisibility());
+                assertTrue(editFrag.activeOverlay.isEmpty());
+                assertTrue(editFrag.hasUnsavedChanges);
+                assertEquals(1, editFrag.undoStack.size());
+                assertTrue(editFrag.undoStack.peek() instanceof com.harsh.pdfstudio.operations.CropOperation);
+            });
+        }
+    }
+
+    @Test
+    public void singlePageEditor_eraserController_backAndSliderAndColorUpdate_preserveStack() throws Exception {
+        try (ActivityScenario<EditPDF> scenario = ActivityScenario.launch(EditPDF.class)) {
+            loadSamplePdfIntoFragment(scenario);
+
+            scenario.onActivity(activity -> {
+                Edit_pdf_Inp_frag inp = getInpFragment(activity);
+                PageItem page0 = inp.pdfPages.get(0);
+                inp.sharingData_viewModel.clearSelectedPageItems();
+                inp.sharingData_viewModel.addSelectedPageItem(page0);
+                invokePrivate(inp, "openEditPageFragment", new Class<?>[]{String.class}, (Object) null);
+            });
+            waitForFragment(scenario, Edit_Pdf_Edit_Page.class);
+
+            // 1. Open Eraser overlay -> verify activeOverlay -> wait for bitmap
+            scenario.onActivity(activity -> {
+                Edit_Pdf_Edit_Page editFrag = getEditPageFragment(activity);
+                editFrag.eraser.performClick();
+                assertEquals(View.VISIBLE, editFrag.eraserOverlay.getVisibility());
+                assertEquals(editFrag.eraserOverlay, editFrag.activeOverlay.peek());
+            });
+            for (int i = 0; i < 40; i++) {
+                final boolean[] ready = new boolean[1];
+                scenario.onActivity(activity -> {
+                    Edit_Pdf_Edit_Page editFrag = getEditPageFragment(activity);
+                    com.harsh.pdfstudio.custom_view.EraserView ev =
+                            editFrag.requireView().findViewById(R.id.eraserView);
+                    ready[0] = ev != null && ev.getWorkingBitmap() != null;
+                });
+                if (ready[0]) break;
+                Thread.sleep(150);
+            }
+
+            // 2. Adjust slider -> open color picker -> apply color -> dismiss eraser via back arrow
+            scenario.onActivity(activity -> {
+                Edit_Pdf_Edit_Page editFrag = getEditPageFragment(activity);
+                com.google.android.material.slider.Slider slider =
+                        editFrag.requireView().findViewById(R.id.eraserSizeSlider);
+                android.widget.TextView sizeTv =
+                        editFrag.requireView().findViewById(R.id.tvEraserSizeValue);
+                slider.setValue(30f);
+                assertEquals("30", sizeTv.getText().toString());
+
+                editFrag.requireView().findViewById(R.id.eraserColorPreview).performClick();
+                assertEquals(View.VISIBLE, editFrag.colorPicker.getVisibility());
+                assertEquals(editFrag.colorPicker, editFrag.activeOverlay.peek());
+                editFrag.applyTextColor.performClick();
+                assertEquals(View.GONE, editFrag.colorPicker.getVisibility());
+                assertEquals(editFrag.eraserOverlay, editFrag.activeOverlay.peek());
+
+                editFrag.requireView().findViewById(R.id.back_arrow_eraser).performClick();
+                assertEquals(View.GONE, editFrag.eraserOverlay.getVisibility());
+                assertTrue(editFrag.activeOverlay.isEmpty());
+                assertFalse(editFrag.hasUnsavedChanges);
+            });
+        }
+    }
+
+    @Test
     public void singlePageEditor_rotateSaveRepeatedSaveAndDiscard_retainsStateAndSavesValidPdf() throws Exception {
         try (ActivityScenario<EditPDF> scenario = ActivityScenario.launch(EditPDF.class)) {
             loadSamplePdfIntoFragment(scenario);
@@ -447,7 +558,7 @@ public class PdfEditorUiVerificationInstrumentedTest {
         }
     }
 
-    private void loadSamplePdfIntoFragment(ActivityScenario<EditPDF> scenario) {
+    private void loadSamplePdfIntoFragment(ActivityScenario<EditPDF> scenario) throws InterruptedException {
         scenario.onActivity(activity -> {
             Edit_pdf_Inp_frag inp = getInpFragment(activity);
             inp.pdfList[0] = new FileItem(
@@ -458,7 +569,19 @@ public class PdfEditorUiVerificationInstrumentedTest {
             );
             invokePrivate(inp, "loadData", new Class<?>[0]);
         });
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        for (int i = 0; i < 50; i++) {
+            final boolean[] loaded = new boolean[1];
+            scenario.onActivity(activity -> {
+                Edit_pdf_Inp_frag inp = getInpFragment(activity);
+                loaded[0] = inp.pdfPages != null && !inp.pdfPages.isEmpty();
+            });
+            if (loaded[0]) {
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                return;
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("Timed out waiting for sample PDF pages to load");
     }
 
     private Edit_pdf_Inp_frag getInpFragment(EditPDF activity) {

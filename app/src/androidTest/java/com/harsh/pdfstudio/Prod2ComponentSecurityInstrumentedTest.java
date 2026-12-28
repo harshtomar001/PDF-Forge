@@ -67,8 +67,8 @@ public class Prod2ComponentSecurityInstrumentedTest {
             // Finishes cleanly without forwarding
         }
 
-        // Valid FileProvider PDF URI
-        File validPdf = new File(ctx.getCacheDir(), "prod2_valid_sample.pdf");
+        // Valid FileProvider PDF URI (in shared_cache/)
+        File validPdf = new File(com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(ctx), "prod2_valid_sample.pdf");
         try (FileOutputStream fos = new FileOutputStream(validPdf)) {
             fos.write("%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII));
         }
@@ -148,8 +148,8 @@ public class Prod2ComponentSecurityInstrumentedTest {
         //noinspection ResultOfMethodCallIgnored
         genPdf.delete();
 
-        // Allowed: cacheDir/
-        File cachePdf = new File(ctx.getCacheDir(), "prod2_cache.pdf");
+        // Allowed: cacheDir/shared_cache/
+        File cachePdf = new File(com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(ctx), "prod2_cache.pdf");
         try (FileOutputStream fos = new FileOutputStream(cachePdf)) {
             fos.write("%PDF-1.4\n".getBytes(StandardCharsets.US_ASCII));
         }
@@ -157,6 +157,15 @@ public class Prod2ComponentSecurityInstrumentedTest {
         assertNotNull(cacheUri);
         //noinspection ResultOfMethodCallIgnored
         cachePdf.delete();
+
+        // Blocked: raw cacheDir/ root (Phase 7B restriction)
+        File rawCacheFile = new File(ctx.getCacheDir(), "prod2_raw_cache.pdf");
+        try {
+            FileProvider.getUriForFile(ctx, authority, rawCacheFile);
+            fail("Expected IllegalArgumentException for raw cacheDir root");
+        } catch (IllegalArgumentException expected) {
+            // Expected
+        }
 
         // Blocked: filesDir root & filesDir/fonts_repo & databases/
         File privateRootFile = new File(ctx.getFilesDir(), "prod2_private.txt");

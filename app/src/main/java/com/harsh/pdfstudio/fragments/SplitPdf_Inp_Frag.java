@@ -341,28 +341,55 @@ public class SplitPdf_Inp_Frag extends Fragment {
             for (int i = 1; i <= list.get(0).getPageCount(); i++) previewPages.add(i);
 
             closeRendererResources();
-            ParcelFileDescriptor openedPfd = null;
-            PdfRenderer openedRenderer = null;
-            try {
-                openedPfd = requireContext()
-                        .getContentResolver()
-                        .openFileDescriptor(list.get(0).getUri(), "r");
-                if (openedPfd != null) {
+            final int previewReqId = previewGeneration.incrementAndGet();
+            final android.content.Context appCtx = requireContext().getApplicationContext();
+            final Uri targetUri = list.get(0).getUri();
+
+            com.harsh.pdfstudio.utils.AppExecutors.diskIo().execute(() -> {
+                if (previewGeneration.get() != previewReqId) return;
+                ParcelFileDescriptor openedPfd = null;
+                PdfRenderer openedRenderer = null;
+                try {
+                    openedPfd = appCtx.getContentResolver().openFileDescriptor(targetUri, "r");
+                    if (openedPfd == null) {
+                        throw new IOException("Unable to open PDF descriptor");
+                    }
                     openedRenderer = new PdfRenderer(openedPfd);
-                    activePfd = openedPfd;
-                    activePdfRenderer = openedRenderer;
+                    if (previewGeneration.get() != previewReqId) {
+                        PdfRendererLock.closeSafely(openedRenderer, openedPfd);
+                        return;
+                    }
+                    final ParcelFileDescriptor finalPfd = openedPfd;
+                    final PdfRenderer finalRenderer = openedRenderer;
                     openedPfd = null;
                     openedRenderer = null;
-                    adapter = new Split_PDF_Adap_1(previewPages, activePdfRenderer);
-                    pdf_page_preview_recyclerView.setAdapter(adapter);
+
+                    mainHandler.post(() -> {
+                        if (!isAdded() || isRemoving() || getView() == null
+                                || previewGeneration.get() != previewReqId) {
+                            PdfRendererLock.closeSafely(finalRenderer, finalPfd);
+                            return;
+                        }
+                        closeRendererResources();
+                        activePfd = finalPfd;
+                        activePdfRenderer = finalRenderer;
+                        adapter = new Split_PDF_Adap_1(previewPages, activePdfRenderer);
+                        pdf_page_preview_recyclerView.setAdapter(adapter);
+                    });
+                } catch (IOException | RuntimeException e) {
+                    PdfRendererLock.closeSafely(openedRenderer, openedPfd);
+                    mainHandler.post(() -> {
+                        if (!isAdded() || isRemoving() || getView() == null
+                                || previewGeneration.get() != previewReqId) {
+                            return;
+                        }
+                        if (activePdfRenderer != null || activePfd != null) {
+                            closeRendererResources();
+                        }
+                        Toast.makeText(requireContext(), "Can't Fetch the PDF Pages", Toast.LENGTH_SHORT).show();
+                    });
                 }
-            } catch (IOException | RuntimeException e) {
-                PdfRendererLock.closeSafely(openedRenderer, openedPfd);
-                if (activePdfRenderer != null || activePfd != null) {
-                    closeRendererResources();
-                }
-                Toast.makeText(requireContext(), "Can't Fetch the PDF Pages", Toast.LENGTH_SHORT).show();
-            }
+            });
 
 
 
@@ -440,35 +467,27 @@ public class SplitPdf_Inp_Frag extends Fragment {
                         com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(requireContext(), data);
 
                         if (data.getData()!=null){
-                            Uri uri=data.getData();
-//                            loadingBar.setVisibility(View.VISIBLE);
-//                            loadingBarText.setText(R.string.fetching_metadata);
-//                            Executors.newSingleThreadExecutor().execute(() -> {
-
-                                String name = com.vertlix.utils.file.GetFileName.getFileName(requireContext(), uri);
-                                long size = com.vertlix.utils.file.File_Size.getFileSize(requireContext(),uri);
-                                int pages = Page_Count.getPdfPageCount(requireContext(),uri);
-
-
-                                if (pages<=1){
-                                    Toast.makeText(requireContext(),"This PDF has only 1 page. Please select a PDF with at least 2 pages.",Toast.LENGTH_LONG).show();
-                                    return;
-                                }
-
-//                                requireActivity().runOnUiThread(() -> {
-                                    list.clear();
-//                                    loadingBar.setVisibility(View.GONE);
-
-                                    list.add(new FileItem(
-                                            name,
-                                            uri,
-                                            size,
-                                            pages
-                                    ));
-
-                                    updateUi();
-//                                });
-//                            });
+                            Uri uri = data.getData();
+                            com.harsh.pdfstudio.utils.PdfMetadataLoader.loadAsync(
+                                    requireContext(),
+                                    uri,
+                                    pickGeneration,
+                                    metadata -> {
+                                        if (!isAdded() || isRemoving() || getView() == null) return;
+                                        if (metadata.pageCount <= 1) {
+                                            Toast.makeText(requireContext(), "This PDF has only 1 page. Please select a PDF with at least 2 pages.", Toast.LENGTH_LONG).show();
+                                            return;
+                                        }
+                                        list.clear();
+                                        list.add(new FileItem(
+                                                metadata.displayName,
+                                                uri,
+                                                metadata.sizeBytes,
+                                                metadata.pageCount
+                                        ));
+                                        updateUi();
+                                    }
+                            );
                         }
                     }
                 }
@@ -553,8 +572,16 @@ public class SplitPdf_Inp_Frag extends Fragment {
         PdfRendererLock.closeSafely(rendererToClose, pfdToClose);
     }
 
+    private final java.util.concurrent.atomic.AtomicInteger pickGeneration = new java.util.concurrent.atomic.AtomicInteger(0);
+    private final java.util.concurrent.atomic.AtomicInteger previewGeneration = new java.util.concurrent.atomic.AtomicInteger(0);
+    private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+
     @Override
     public void onDestroyView() {
+        pickGeneration.incrementAndGet();
+        previewGeneration.incrementAndGet();
+        mainHandler.removeCallbacksAndMessages(null);
+        closeRendererResources();
         if (floatingRangeHelper != null) {
             floatingRangeHelper.detach();
             floatingRangeHelper = null;

@@ -31,7 +31,7 @@
             android:contentDescription="@string/content_desc_back"
             android:padding="12dp"
             android:src="@drawable/ic_arrow_back"
-            android:tint="@color/text_primary" />
+            app:tint="@color/text_primary" />
 
         <TextView
             android:id="@+id/toolbarTitle"

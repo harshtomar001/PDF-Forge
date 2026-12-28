@@ -13,6 +13,9 @@
         android:layout_height="wrap_content"
         android:paddingBottom="10dp"
         android:background="@color/primary_col_btn"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         >
 
         <ImageView
@@ -22,6 +25,7 @@
             android:layout_gravity="center_vertical"
             android:layout_marginTop="10dp"
             android:padding="5dp"
+            android:contentDescription="@string/cd_navigate_back"
             app:srcCompat="@drawable/ic_back_arrow" />
 
         <TextView
@@ -34,7 +38,7 @@
             android:layout_marginRight="60dp"
             android:textAlignment="center"
             android:layout_marginTop="10dp"
-            android:layout_gravity="center_vertical"
+            android:gravity="center"
             android:textColor="@color/white"
             android:textStyle="bold"
             />

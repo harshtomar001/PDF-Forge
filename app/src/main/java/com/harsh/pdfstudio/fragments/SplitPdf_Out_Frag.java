@@ -480,28 +480,27 @@ public class SplitPdf_Out_Frag extends Fragment {
 
     }
 
-    private  void load_data_singleton_pdf(Uri pdfUri,int from_page,int to_page,String original_PDF_Name){
+    private final java.util.concurrent.atomic.AtomicInteger singletonLoadGeneration = new java.util.concurrent.atomic.AtomicInteger(0);
 
-        singleton_pages_range.setText(String.format("%d – %d",from_page,to_page));
+    private void load_data_singleton_pdf(Uri pdfUri, int from_page, int to_page, String original_PDF_Name) {
+        singleton_pages_range.setText(String.format("%d – %d", from_page, to_page));
+        singleton_parentPDFName.setText("Split from: " + original_PDF_Name);
+        singleton_total_pages.setText("...");
 
-        singleton_parentPDFName.setText("Split from: "+original_PDF_Name);
-
-
-        pdfPage=Page_Count.getPdfPageCount(requireContext(),pdfUri);
-
-        singleton_total_pages.setText(pdfPage+" Pages");
-
-
-        pdfSize = Byte_MB.convertByte(File_Size.getFileSize(requireContext(),pdfUri));
-
-        singleton_pdfSize.setText(pdfSize);
-
-        pdfName=GetFileName.getFileName(requireContext(),pdfUri);
-
-        singleton_pdfName.setText(pdfName);
-
-
-
+        com.harsh.pdfstudio.utils.PdfMetadataLoader.loadAsync(
+                requireContext(),
+                pdfUri,
+                singletonLoadGeneration,
+                metadata -> {
+                    if (!isAdded() || isRemoving() || getView() == null) return;
+                    pdfPage = metadata.pageCount;
+                    pdfSize = Byte_MB.convertByte(metadata.sizeBytes);
+                    pdfName = metadata.displayName;
+                    singleton_total_pages.setText(pdfPage + " Pages");
+                    singleton_pdfSize.setText(pdfSize);
+                    singleton_pdfName.setText(pdfName);
+                }
+        );
     }
 
     private int dpToPx(int dp) {

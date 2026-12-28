@@ -75,10 +75,14 @@ public class ExtractPdfPagesAdapter extends RecyclerView.Adapter<ExtractPdfPages
 
     @Override
     public void onBindViewHolder(@NonNull PageViewHolder holder, int position) {
+        bindPage(holder, position);
+    }
+
+    private void bindPage(@NonNull PageViewHolder holder, int pageIndex) {
         long generation = ++holder.renderGeneration;
         cancelPendingTask(holder);
-        holder.boundPageIndex = position;
-        holder.pageNumberText.setText(String.valueOf(position + 1));
+        holder.boundPageIndex = pageIndex;
+        holder.pageNumberText.setText(String.valueOf(pageIndex + 1));
 
         holder.itemView.setOnClickListener(v -> {
             if (onPageClickListener != null) {
@@ -89,7 +93,7 @@ public class ExtractPdfPagesAdapter extends RecyclerView.Adapter<ExtractPdfPages
             }
         });
 
-        Bitmap cached = pageCache.get(position);
+        Bitmap cached = pageCache.get(pageIndex);
         if (cached != null && !cached.isRecycled()) {
             holder.loadingOverlay.setVisibility(View.GONE);
             holder.pageImage.setImageBitmap(cached);
@@ -99,19 +103,18 @@ public class ExtractPdfPagesAdapter extends RecyclerView.Adapter<ExtractPdfPages
         holder.pageImage.setImageDrawable(null);
         holder.loadingOverlay.setVisibility(View.VISIBLE);
 
-        final int targetPage = position;
         if (!released && !renderExecutor.isShutdown()) {
             try {
                 holder.pendingTask = renderExecutor.submit(() -> {
                     if (released || holder.renderGeneration != generation) return;
-                    Bitmap rendered = renderPageBitmap(targetPage);
+                    Bitmap rendered = renderPageBitmap(pageIndex);
                     if (released || holder.renderGeneration != generation) return;
                     if (rendered != null && !rendered.isRecycled()) {
-                        pageCache.put(targetPage, rendered);
+                        pageCache.put(pageIndex, rendered);
                     }
                     mainHandler.post(() -> {
                         if (released || holder.renderGeneration != generation
-                                || holder.boundPageIndex != targetPage) {
+                                || holder.boundPageIndex != pageIndex) {
                             return;
                         }
                         holder.loadingOverlay.setVisibility(View.GONE);

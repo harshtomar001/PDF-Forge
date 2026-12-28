@@ -71,7 +71,7 @@ public final class PdfEditorExporter {
             throw new IOException("Output file is null");
         }
 
-        PDFBoxResourceLoader.init(context.getApplicationContext());
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
 
         File parent = outputFile.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs()) {

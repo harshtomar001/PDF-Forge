@@ -172,7 +172,9 @@ public class BillingPaymentsActivity extends FontBaseActivity {
             txtInvoiceAmount.setText(state.invoiceAmount);
         }
 
-        groupPremiumPromo.setVisibility(hasActiveSubscription ? View.GONE : View.VISIBLE);
+        boolean showUpgradePromo = !hasActiveSubscription
+                && com.harsh.pdfstudio.repository.BillingAvailability.isPurchaseFlowAvailable();
+        groupPremiumPromo.setVisibility(showUpgradePromo ? View.VISIBLE : View.GONE);
     }
 
     private void renderPaymentMethod(BillingState state, boolean active) {

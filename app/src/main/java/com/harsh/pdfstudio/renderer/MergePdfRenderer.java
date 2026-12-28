@@ -93,7 +93,10 @@ public class MergePdfRenderer {
 
         File inputDirectory = new File(mergeDirectory, "input");
 
-        File outputDirectory = new File(mergeDirectory, "output");
+        File outputDirectory = new File(
+                com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context),
+                "merge_pdf_output"
+        );
 
         // ---------------------------------------------------------
         // Create directories
@@ -119,7 +122,7 @@ public class MergePdfRenderer {
             );
         }
 
-        PDFBoxResourceLoader.init(context.getApplicationContext());
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
         long startMs = android.os.SystemClock.elapsedRealtime();
 
         File outputFile = new File(outputDirectory, GenerateName.generateUniqueName("mrg_"));

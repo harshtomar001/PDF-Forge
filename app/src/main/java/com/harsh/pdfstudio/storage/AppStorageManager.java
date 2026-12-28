@@ -120,7 +120,7 @@ public class AppStorageManager {
         prefs.edit().putStringSet(KEY_DOWNLOADED_PATHS, updated).apply();
     }
 
-    private static Set<String> getDownloadedPathSet(Context context) {
+    public static Set<String> getDownloadedPathSet(Context context) {
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(DOWNLOADED_PREFS, Context.MODE_PRIVATE);
         Set<String> stored = prefs.getStringSet(KEY_DOWNLOADED_PATHS, null);
@@ -201,21 +201,24 @@ public class AppStorageManager {
         return new File(appContext.getFilesDir(), JOB_INPUTS_DIR);
     }
 
-    private Set<String> getActiveJobIds() {
+    @androidx.annotation.Nullable
+    private Set<String> tryGetActiveJobIds() {
         Set<String> activeIds = new HashSet<>();
         try {
             List<ProcessingJobEntity> active =
                     ProcessingJobRepository.getInstance(appContext).getActiveJobsSync();
-            if (active != null) {
-                for (ProcessingJobEntity job : active) {
-                    if (job != null && job.getJobId() != null) {
-                        activeIds.add(job.getJobId());
-                    }
+            if (active == null) {
+                return null;
+            }
+            for (ProcessingJobEntity job : active) {
+                if (job != null && job.getJobId() != null) {
+                    activeIds.add(job.getJobId());
                 }
             }
-        } catch (Exception ignored) {
+            return activeIds;
+        } catch (Throwable t) {
+            return null;
         }
-        return activeIds;
     }
 
     public static void markDownloadedByUri(Context context, android.net.Uri uri) {
@@ -283,7 +286,11 @@ public class AppStorageManager {
         prefs.edit().clear().apply();
     }
 
-    private static File resolveAppPrivateFile(Context context, android.net.Uri uri) {
+    @androidx.annotation.VisibleForTesting
+    public static File resolveAppPrivateFile(Context context, android.net.Uri uri) {
+        if (context == null || uri == null) {
+            return null;
+        }
         Context appCtx = context.getApplicationContext();
         String scheme = uri.getScheme();
         if ("file".equalsIgnoreCase(scheme) && uri.getPath() != null) {
@@ -296,23 +303,68 @@ public class AppStorageManager {
                 String root = segments.get(0);
                 StringBuilder rel = new StringBuilder();
                 for (int i = 1; i < segments.size(); i++) {
+                    String seg = segments.get(i);
+                    if (seg == null || seg.isEmpty() || ".".equals(seg) || "..".equals(seg)) {
+                        return null;
+                    }
                     if (i > 1) rel.append(File.separatorChar);
-                    rel.append(segments.get(i));
+                    rel.append(seg);
                 }
                 String relPath = rel.toString();
-                if ("generated_pdfs".equals(root)) {
-                    return new File(new File(appCtx.getFilesDir(), GENERATED_PDFS_DIR), relPath);
-                } else if ("job_outputs".equals(root)) {
-                    return new File(new File(appCtx.getFilesDir(), JOB_OUTPUTS_DIR), relPath);
-                } else if ("cache".equals(root)) {
-                    return new File(appCtx.getCacheDir(), relPath);
-                } else if ("external_files".equals(root)) {
-                    File ext = appCtx.getExternalFilesDir(null);
-                    return ext != null ? new File(ext, relPath) : null;
+                if (relPath.isEmpty()) {
+                    return null;
+                }
+                File rootDir = resolveConfiguredRootDir(appCtx, root);
+                if (rootDir == null) {
+                    return null;
+                }
+                File target = new File(rootDir, relPath);
+                try {
+                    String rootCanon = rootDir.getCanonicalPath();
+                    String targetCanon = target.getCanonicalPath();
+                    if (!targetCanon.startsWith(rootCanon + File.separator)) {
+                        return null;
+                    }
+                    return target;
+                } catch (java.io.IOException e) {
+                    return null;
                 }
             }
         }
         return null;
+    }
+
+    private static File resolveConfiguredRootDir(Context appCtx, String root) {
+        if (root == null) return null;
+        File ext = appCtx.getExternalFilesDir(null);
+        switch (root) {
+            case "generated_pdfs":
+                return new File(appCtx.getFilesDir(), GENERATED_PDFS_DIR);
+            case "job_outputs":
+                return new File(appCtx.getFilesDir(), JOB_OUTPUTS_DIR);
+            case "pdfstudio_exports":
+                return ext != null ? new File(ext, "PDFStudio") : null;
+            case "converted_images":
+                return ext != null ? new File(ext, "ConvertedImages") : null;
+            case "shared_cache":
+                return new File(appCtx.getCacheDir(), "shared_cache");
+            case "ocr_camera":
+                return new File(appCtx.getCacheDir(), "ocr_camera");
+            case "ocr_exports":
+                return new File(appCtx.getCacheDir(), "ocr_exports");
+            case "extract_cache":
+                return new File(appCtx.getCacheDir(), appCtx.getPackageName());
+            case "editor_preview":
+                return new File(appCtx.getCacheDir(), "editor_preview");
+            case "editor_exports":
+                return new File(appCtx.getCacheDir(), "editor_exports");
+            case "cache":
+                return appCtx.getCacheDir();
+            case "external_files":
+                return ext;
+            default:
+                return null;
+        }
     }
 
     private boolean deleteCacheDirExceptMarked(
@@ -340,6 +392,89 @@ public class AppStorageManager {
             }
         }
         return success;
+    }
+
+    private boolean deleteNonCompletedJobOutputs(
+            File dir,
+            Set<String> activeJobIds,
+            Set<String> downloadedPaths
+    ) {
+        if (dir == null || !dir.exists()) return true;
+        boolean success = true;
+        File[] children = dir.listFiles();
+        if (children == null) return true;
+        com.harsh.pdfstudio.data.repository.ProcessingJobRepository repo =
+                com.harsh.pdfstudio.data.repository.ProcessingJobRepository.getInstance(appContext);
+        for (File child : children) {
+            if (!child.isDirectory()) {
+                continue;
+            }
+            String jobId = child.getName();
+            if (activeJobIds.contains(jobId)) {
+                continue;
+            }
+            com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity job;
+            try {
+                job = repo.getByIdSync(jobId);
+            } catch (Throwable t) {
+                // Fail safely: never delete a job output directory when Room state is unavailable
+                success = false;
+                continue;
+            }
+            if (job != null && (com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity.STATUS_COMPLETED.equals(job.getStatus())
+                    || !job.isTerminal())) {
+                // Preserve COMPLETED, QUEUED, and RUNNING job outputs during Clear Cache
+                continue;
+            }
+            if (containsMarkedFile(child, downloadedPaths)) {
+                continue;
+            }
+            success = deleteRecursively(child) && success;
+        }
+        return success;
+    }
+
+    private boolean deleteGeneratedPdfsCachePreservingJobs(
+            File genDir,
+            Set<String> activeJobIds,
+            Set<String> downloadedPaths
+    ) {
+        if (genDir == null || !genDir.exists()) return true;
+        boolean success = true;
+        File[] children = genDir.listFiles();
+        if (children == null) return true;
+        for (File child : children) {
+            if (child.isDirectory() && "jobs".equals(child.getName())) {
+                success = deleteNonCompletedJobOutputs(child, activeJobIds, downloadedPaths) && success;
+            } else if (child.isDirectory()) {
+                success = deleteGeneratedDirByMark(child, downloadedPaths, false) && success;
+                File[] remaining = child.listFiles();
+                if (remaining == null || remaining.length == 0) {
+                    //noinspection ResultOfMethodCallIgnored
+                    child.delete();
+                }
+            } else {
+                String path = child.getAbsolutePath();
+                if (!downloadedPaths.contains(path)) {
+                    if (!child.delete()) {
+                        success = false;
+                    }
+                }
+            }
+        }
+        return success;
+    }
+
+    private boolean containsMarkedFile(File file, Set<String> downloadedPaths) {
+        if (file == null || !file.exists() || downloadedPaths.isEmpty()) return false;
+        if (file.isFile()) return downloadedPaths.contains(file.getAbsolutePath());
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                if (containsMarkedFile(child, downloadedPaths)) return true;
+            }
+        }
+        return false;
     }
 
     private boolean deleteDirContentsExceptActiveJobs(File dir, Set<String> activeJobIds) {
@@ -439,12 +574,13 @@ public class AppStorageManager {
         ioExecutor.execute(() -> {
 
             boolean success = true;
-            Set<String> activeJobIds = clearCache ? getActiveJobIds() : new HashSet<>();
+            Set<String> activeJobIds = clearCache ? tryGetActiveJobIds() : new HashSet<>();
             Set<String> downloadedPaths = getDownloadedPathSet(appContext);
 
             if (clearGeneratedPdfs) {
                 success = deleteGeneratedDirByMark(generatedPdfsDir(), downloadedPaths, true) && success;
                 success = deleteGeneratedDirByMark(appContext.getCacheDir(), downloadedPaths, true) && success;
+                success = deleteGeneratedDirByMark(appContext.getExternalFilesDir(null), downloadedPaths, true) && success;
                 saveDownloadedPathSet(appContext, downloadedPaths);
                 try {
                     com.harsh.pdfstudio.data.local.PdfForgeDatabase
@@ -456,11 +592,17 @@ public class AppStorageManager {
             }
 
             if (clearCache) {
-                success = deleteCacheDirExceptMarked(appContext.getCacheDir(), activeJobIds, downloadedPaths) && success;
-                success = deleteDirContentsExceptActiveJobs(jobOutputsDir(), activeJobIds) && success;
-                success = deleteDirContentsExceptActiveJobs(jobInputsDir(), activeJobIds) && success;
-                success = deleteGeneratedDirByMark(generatedPdfsDir(), downloadedPaths, false) && success;
-                success = deleteContentsOf(appContext.getExternalFilesDir(null)) && success;
+                if (activeJobIds != null) {
+                    success = deleteCacheDirExceptMarked(appContext.getCacheDir(), activeJobIds, downloadedPaths) && success;
+                    success = deleteNonCompletedJobOutputs(jobOutputsDir(), activeJobIds, downloadedPaths) && success;
+                    success = deleteDirContentsExceptActiveJobs(jobInputsDir(), activeJobIds) && success;
+                    success = deleteGeneratedPdfsCachePreservingJobs(generatedPdfsDir(), activeJobIds, downloadedPaths) && success;
+                    success = deleteCacheDirExceptMarked(appContext.getExternalFilesDir(null), activeJobIds, downloadedPaths) && success;
+                } else {
+                    // Fail safely if Room active-job state cannot be read: clean only un-marked raw cacheDir
+                    // and un-marked non-job generated files, without deleting job output/input directories.
+                    success = false;
+                }
             }
 
             if (clearOther) {

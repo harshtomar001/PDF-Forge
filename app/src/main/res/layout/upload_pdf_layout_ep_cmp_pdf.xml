@@ -43,7 +43,7 @@
         android:layout_height="wrap_content"
         android:textColor="@color/color_text_secondary"
         android:textSize="@dimen/margin_12dp"
-        android:text="@string/extract_all_images_text" />
+        android:text="@string/compress_upload_subtitle" />
 
     <LinearLayout
         android:id="@+id/upload_pdf"

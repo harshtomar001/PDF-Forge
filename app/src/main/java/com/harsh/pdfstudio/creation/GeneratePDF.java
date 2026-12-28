@@ -188,7 +188,8 @@ public class GeneratePDF {
             ProgressCallback progressCallback
     ) throws IOException {
 
-        File pdfFile = new File(context.getCacheDir(), fileName);
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
+        File pdfFile = new File(com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context), fileName);
         QualityOption resolvedQuality = qualityOption != null ? qualityOption : QualityOption.BALANCED;
 
         int pagesAdded = 0;
@@ -214,6 +215,7 @@ public class GeneratePDF {
         if (smallestW == Float.MAX_VALUE) smallestW = 595f;
         if (smallestH == Float.MAX_VALUE) smallestH = 842f;
 
+        boolean success = false;
         try (PDDocument document = new PDDocument(MemoryUsageSetting.setupTempFileOnly())) {
 
             if (imageUris != null) {
@@ -269,14 +271,17 @@ public class GeneratePDF {
             }
 
             document.save(pdfFile);
+            success = true;
         } catch (IOException | RuntimeException e) {
-            if (pdfFile.exists()) {
-                pdfFile.delete();
-            }
             if (e instanceof IOException) {
                 throw (IOException) e;
             }
             throw new IOException("Failed to generate PDF.", e);
+        } finally {
+            if (!success && pdfFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                pdfFile.delete();
+            }
         }
 
         return pdfFile;
@@ -338,6 +343,7 @@ public class GeneratePDF {
         }
     }
 
+    @androidx.annotation.RequiresApi(api = Build.VERSION_CODES.P)
     private static Bitmap decodeWithImageDecoder(Context context, Uri uri, int maxDimension) throws IOException {
 
         ImageDecoder.Source source = ImageDecoder.createSource(context.getContentResolver(), uri);

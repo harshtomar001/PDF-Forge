@@ -59,6 +59,7 @@ public class Compress_pdf_Inp_Frag extends Fragment {
     LinearLayout compressPDFBtn;
     ProgressBar compressionProgressbar;
     private onCompress listener;
+    private final java.util.concurrent.atomic.AtomicInteger pickGeneration = new java.util.concurrent.atomic.AtomicInteger(0);
 
     View pdf_previewGroup;
 
@@ -269,16 +270,23 @@ public class Compress_pdf_Inp_Frag extends Fragment {
                             com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(requireContext(), data);
 
                             if (data.getData()!=null){
-                                Uri uri=data.getData();
-
-                                list.clear();
-                                list.add(new FileItem(GetFileName.getFileName(requireContext(),uri),
+                                Uri uri = data.getData();
+                                com.harsh.pdfstudio.utils.PdfMetadataLoader.loadAsync(
+                                        requireContext(),
                                         uri,
-                                        File_Size.getFileSize(requireContext(),uri),
-                                        Page_Count.getPdfPageCount(requireContext(),uri)));
-                                updateUI();
-
-
+                                        pickGeneration,
+                                        metadata -> {
+                                            if (!isAdded() || isRemoving() || getView() == null) return;
+                                            list.clear();
+                                            list.add(new FileItem(
+                                                    metadata.displayName,
+                                                    uri,
+                                                    metadata.sizeBytes,
+                                                    metadata.pageCount
+                                            ));
+                                            updateUI();
+                                        }
+                                );
                             }
 
                         }
@@ -322,21 +330,21 @@ public class Compress_pdf_Inp_Frag extends Fragment {
             int selectedRadioBtn = selectedRadio[0];
             if (selectedRadioBtn == 0) {
                 long estSize = pdfSize * 9 / 10;
-                EstimatedPdfSize.setText(Byte_MB.convertByte(estSize));
-                sizeReduction.setText(R.string._10);
+                EstimatedPdfSize.setText("~" + Byte_MB.convertByte(estSize));
+                sizeReduction.setText("Up to ~10%");
                 compressionProgressbar.setProgress(10);
 
 
             } else if (selectedRadioBtn == 1) {
                 long estSize = pdfSize * 7 / 10;
-                EstimatedPdfSize.setText(Byte_MB.convertByte(estSize));
-                sizeReduction.setText(R.string._30);
+                EstimatedPdfSize.setText("~" + Byte_MB.convertByte(estSize));
+                sizeReduction.setText("Up to ~30%");
                 compressionProgressbar.setProgress(30);
 
             } else {
                 long estSize = pdfSize * 4 / 10;
-                EstimatedPdfSize.setText(Byte_MB.convertByte(estSize));
-                sizeReduction.setText(R.string._60);
+                EstimatedPdfSize.setText("~" + Byte_MB.convertByte(estSize));
+                sizeReduction.setText("Up to ~60%");
                 compressionProgressbar.setProgress(60);
 
             }

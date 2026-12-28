@@ -491,7 +491,8 @@ public class PdfViewerActivity extends FontBaseActivity {
             return;
         }
         try {
-            com.github.barteksc.pdfviewer.PDFView.Configurator configurator = pdfView.fromUri(uri)
+            pdfView.setEnabled(false);
+        com.github.barteksc.pdfviewer.PDFView.Configurator configurator = pdfView.fromUri(uri)
                     .defaultPage(Math.max(0, targetPage))
                     .enableSwipe(true)
                     .swipeHorizontal(false)
@@ -505,6 +506,7 @@ public class PdfViewerActivity extends FontBaseActivity {
             }
             configurator
                     .onLoad(nbPages -> {
+                    pdfView.setEnabled(true);
                         totalPages = nbPages;
                         if (currentPage >= nbPages && nbPages > 0) {
                             currentPage = nbPages - 1;
@@ -946,7 +948,7 @@ public class PdfViewerActivity extends FontBaseActivity {
             File nextTemp = null;
             boolean success = false;
             try {
-                PDFBoxResourceLoader.init(appCtx);
+                com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(appCtx);
                 nextTemp = File.createTempFile("rotated_view_", ".pdf", getCacheDir());
                 try (InputStream is = appCtx.getContentResolver().openInputStream(inputUri);
                      PDDocument doc = PDDocument.load(is, MemoryUsageSetting.setupTempFileOnly());
@@ -1217,6 +1219,13 @@ public class PdfViewerActivity extends FontBaseActivity {
         cancelViewAnimation(fastScrollTrackContainer);
         cancelViewAnimation(fastScrollTrackLine);
         if (pdfView != null) {
+            long now = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent cancelEvent = android.view.MotionEvent.obtain(
+                    now, now, android.view.MotionEvent.ACTION_CANCEL, 0f, 0f, 0
+            );
+            pdfView.dispatchTouchEvent(cancelEvent);
+            cancelEvent.recycle();
+            pdfView.setEnabled(false);
             pdfView.recycle();
         }
         if (rotatedTempFile != null && rotatedTempFile.exists()) {

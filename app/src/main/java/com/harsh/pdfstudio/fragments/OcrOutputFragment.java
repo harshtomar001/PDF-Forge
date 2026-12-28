@@ -256,7 +256,7 @@ public class OcrOutputFragment extends Fragment {
                     com.harsh.pdfstudio.utils.DownloadLoaderOverlay.show(this, "Downloading File...");
                     AppExecutors.diskIo().execute(() -> {
                         try {
-                            PDFBoxResourceLoader.init(appCtx);
+                            com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(appCtx);
                             File outDir = new File(appCtx.getCacheDir(), "ocr_exports");
                             if (!outDir.exists() && !outDir.mkdirs()) {
                                 throw new IOException("Unable to create export directory");

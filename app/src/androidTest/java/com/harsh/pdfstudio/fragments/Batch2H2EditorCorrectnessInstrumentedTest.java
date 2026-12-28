@@ -199,7 +199,28 @@ public class Batch2H2EditorCorrectnessInstrumentedTest {
                     Method loadData = Edit_pdf_Inp_frag.class.getDeclaredMethod("loadData");
                     loadData.setAccessible(true);
                     loadData.invoke(inp);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
 
+            long deadline = System.currentTimeMillis() + 5000L;
+            final int[] loadedSize = new int[1];
+            while (System.currentTimeMillis() < deadline) {
+                scenario.onActivity(activity -> {
+                    Edit_pdf_Inp_frag inp = (Edit_pdf_Inp_frag) activity.getSupportFragmentManager()
+                            .findFragmentById(R.id.Fragment_container);
+                    loadedSize[0] = inp != null && inp.pdfPages != null ? inp.pdfPages.size() : 0;
+                });
+                if (loadedSize[0] == 3) break;
+                Thread.sleep(50);
+            }
+
+            scenario.onActivity(activity -> {
+                try {
+                    Edit_pdf_Inp_frag inp = (Edit_pdf_Inp_frag) activity.getSupportFragmentManager()
+                            .findFragmentById(R.id.Fragment_container);
+                    assertNotNull(inp);
                     assertEquals(3, inp.pdfPages.size());
 
                     Uri img1 = Uri.parse("file:///tmp/img_1.png");

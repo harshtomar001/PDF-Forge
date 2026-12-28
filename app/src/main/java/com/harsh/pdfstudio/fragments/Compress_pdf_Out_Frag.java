@@ -223,15 +223,31 @@ public class Compress_pdf_Out_Frag extends Fragment {
 
     private void updateUi() {
 
-        long cmp_size= File_Size.getFileSize(requireContext(),pdfUri);
-        long difference=originalSize-cmp_size;
-        String diffSize=Byte_MB.convertByte(difference);
-        String cmpSize=Byte_MB.convertByte(cmp_size);
-        int pdf_pages= Page_Count.getPdfPageCount(requireContext(),pdfUri);
+        long cmp_size = File_Size.getFileSize(requireContext(), pdfUri);
+        long difference = originalSize - cmp_size;
+        String diffSize = Byte_MB.convertByte(difference);
+        String cmpSize = Byte_MB.convertByte(cmp_size);
+        String name = GenerateName.generateUniqueName("compressed_");
 
-        String name=GenerateName.generateUniqueName("compressed_");
+        list.clear();
+        list.add(new FileItem(name, pdfUri, cmp_size, 0));
 
-        list.add(new FileItem(name,pdfUri,cmp_size,pdf_pages));
+        pdfName.setText(name);
+        pdfPages.setText("...");
+        pdfSize.setText(cmpSize);
+
+        final java.util.concurrent.atomic.AtomicInteger metaGen = new java.util.concurrent.atomic.AtomicInteger(0);
+        com.harsh.pdfstudio.utils.PdfMetadataLoader.loadAsync(
+                requireContext(),
+                pdfUri,
+                metaGen,
+                metadata -> {
+                    if (!isAdded() || isRemoving() || getView() == null) return;
+                    list.clear();
+                    list.add(new FileItem(name, pdfUri, cmp_size, metadata.pageCount));
+                    pdfPages.setText(metadata.pageCount + " Pages");
+                }
+        );
 
         int percent = originalSize > 0
                 ? Math.max(0, Math.round(((float) difference / originalSize) * 100))
@@ -286,7 +302,6 @@ public class Compress_pdf_Out_Frag extends Fragment {
         compressedPdfSize.setText(cmpSize);
 
         pdfName.setText(name);
-        pdfPages.setText(pdf_pages+" Pages");
         pdfSize.setText(cmpSize);
 
         // calculating images and videos minute from the saved bytes
@@ -303,9 +318,20 @@ public class Compress_pdf_Out_Frag extends Fragment {
         else if(!noReduction)  {
             minStorageSavedCard.setVisibility(View.VISIBLE);
             equivalentLayout.setVisibility(View.GONE);
-
-//            if(quality!=2) tipCard.setVisibility(View.VISIBLE);
-
+            android.widget.TextView minTitle = minStorageSavedCard.findViewById(R.id.tvTitle);
+            android.widget.TextView minSubtitle = minStorageSavedCard.findViewById(R.id.tvSubtitle);
+            if (minTitle != null && minSubtitle != null) {
+                if (percent >= 50) {
+                    minTitle.setText("Significant Space Saved");
+                    minSubtitle.setText(String.format("You reduced the file by %s (%d%%).", diffSize, percent));
+                } else if (percent >= 15) {
+                    minTitle.setText("Storage Saved");
+                    minSubtitle.setText(String.format("Saved %s (%d%%) compared to the original PDF.", diffSize, percent));
+                } else {
+                    minTitle.setText("Storage Saved");
+                    minSubtitle.setText("The original file was small, so the total storage saved is limited.");
+                }
+            }
         }
 
         // getting the first page of pdf for the preview

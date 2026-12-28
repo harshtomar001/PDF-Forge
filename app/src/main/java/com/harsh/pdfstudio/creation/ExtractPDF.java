@@ -485,7 +485,7 @@ public class ExtractPDF {
                     // number is unique per task, nanoTime adds
                     // sub-millisecond uniqueness on top.
                     outputFile = new File(
-                            appContext.getCacheDir(),
+                            com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(appContext),
                             pageNum + "_" + System.nanoTime() + actualFormat
                     );
 

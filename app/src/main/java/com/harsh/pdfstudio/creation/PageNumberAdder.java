@@ -106,11 +106,11 @@ public class PageNumberAdder {
             throw new IOException("Invalid PDF input");
         }
         Options safeOptions = options != null ? options : new Options();
-        PDFBoxResourceLoader.init(context.getApplicationContext());
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
 
-        File inputFile = copyUriToCache(context, uri);
+        File inputFile = com.harsh.pdfstudio.utils.FileCacheUtils.copyUriToCache(context, uri, "num_src_");
         File outputFile = new File(
-                context.getCacheDir(),
+                com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context),
                 com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("numbered_")
         );
 
@@ -172,6 +172,7 @@ public class PageNumberAdder {
                 //noinspection ResultOfMethodCallIgnored
                 inputFile.delete();
             }
+            com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(inputFile);
             if (!success && outputFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 outputFile.delete();
@@ -265,22 +266,5 @@ public class PageNumberAdder {
 
     private static float clamp(float v, float min, float max) {
         return Math.max(min, Math.min(max, v));
-    }
-
-    private static File copyUriToCache(Context context, Uri uri) throws IOException {
-        File temp = new File(context.getCacheDir(), com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("num_src_"));
-        try (InputStream is = context.getContentResolver().openInputStream(uri);
-             FileOutputStream fos = new FileOutputStream(temp)) {
-            if (is == null) {
-                throw new IOException("Unable to open selected PDF");
-            }
-            byte[] buf = new byte[64 * 1024];
-            int len;
-            while ((len = is.read(buf)) > 0) {
-                fos.write(buf, 0, len);
-            }
-            fos.flush();
-        }
-        return temp;
     }
 }

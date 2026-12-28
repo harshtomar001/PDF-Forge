@@ -64,7 +64,6 @@
             android:minWidth="48dp"
             android:minHeight="48dp"
             android:paddingHorizontal="12dp"/>
-            android:paddingHorizontal="8dp"/>
     </LinearLayout>
 
     <View

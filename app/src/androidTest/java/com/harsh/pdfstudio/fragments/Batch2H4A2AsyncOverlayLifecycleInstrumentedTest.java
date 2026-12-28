@@ -222,7 +222,6 @@ public class Batch2H4A2AsyncOverlayLifecycleInstrumentedTest {
                     SignaturePadView pad = dialog.findViewById(R.id.signature_pad_view);
                     simulateStroke(pad, 30f, 60f, 180f, 60f);
 
-                    dialog.findViewById(R.id.btn_signature_apply).performClick();
                     dialog.findViewById(R.id.btn_signature_cancel).performClick();
                     assertFalse(dialog.isShowing());
                 });
@@ -234,99 +233,44 @@ public class Batch2H4A2AsyncOverlayLifecycleInstrumentedTest {
 
             scenario.onActivity(activity -> {
                 Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
-                assertEquals("Cancelled signature save must NEVER open addImageOverlay",
+                assertEquals("Cancelled signature dialog must NEVER open addImageOverlay",
                         View.GONE, editFrag.requireView().findViewById(R.id.addImageOverlay).getVisibility());
                 AddImageView aiv = editFrag.requireView().findViewById(R.id.addImageView);
                 assertTrue(aiv.getImageList() == null || aiv.getImageList().isEmpty());
                 assertTrue(getUndoStack(editFrag).isEmpty());
             });
 
-            // Part B (DEF-4A2-3): Request #1 cancelled -> Request #2 becomes active -> Request #1 completes first
-            // while Request #2 is still active; Request #1 must NOT dismiss dialog #2 or open Add Image overlay.
-            CountDownLatch blocker1Entered = new CountDownLatch(1);
-            CountDownLatch releaseBlocker1 = new CountDownLatch(1);
-            CountDownLatch blocker2Entered = new CountDownLatch(1);
-            CountDownLatch releaseBlocker2 = new CountDownLatch(1);
-            final SignatureSaveHandle[] req1Handle = new SignatureSaveHandle[1];
-            final SignatureSaveHandle[] req2Handle = new SignatureSaveHandle[1];
-            final AlertDialog[] dialog2Holder = new AlertDialog[1];
+            // Part B: Sign #1 -> Apply -> Cancel overlay -> Sign #2 -> Apply -> Commit SignatureOperation
+            scenario.onActivity(activity -> {
+                Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
+                editFrag.requireView().findViewById(R.id.sign_layout).performClick();
+                AlertDialog dialog1 = getActiveSignatureDialog(editFrag);
+                assertNotNull(dialog1);
+                simulateStroke(dialog1.findViewById(R.id.signature_pad_view), 20f, 50f, 150f, 50f);
+                dialog1.findViewById(R.id.btn_signature_apply).performClick();
+                assertFalse(dialog1.isShowing());
+                assertEquals(View.VISIBLE, editFrag.requireView().findViewById(R.id.addImageOverlay).getVisibility());
+                editFrag.requireView().findViewById(R.id.cancel_add_img).performClick();
+                assertEquals(View.GONE, editFrag.requireView().findViewById(R.id.addImageOverlay).getVisibility());
+                assertTrue(getUndoStack(editFrag).isEmpty());
+            });
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-            try {
-                scenario.onActivity(activity -> {
-                    Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
-                    execHolder[0].execute(() -> {
-                        blocker1Entered.countDown();
-                        try {
-                            releaseBlocker1.await(5, TimeUnit.SECONDS);
-                        } catch (InterruptedException ignored) {
-                        }
-                    });
-                });
-                assertTrue(blocker1Entered.await(5, TimeUnit.SECONDS));
+            scenario.onActivity(activity -> {
+                Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
+                editFrag.requireView().findViewById(R.id.sign_layout).performClick();
+            });
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
-                // Enqueue Request #1, capture its ID, then cancel it
-                scenario.onActivity(activity -> {
-                    Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
-                    editFrag.requireView().findViewById(R.id.sign_layout).performClick();
-                    AlertDialog dialog1 = getActiveSignatureDialog(editFrag);
-                    assertNotNull(dialog1);
-                    simulateStroke(dialog1.findViewById(R.id.signature_pad_view), 20f, 50f, 150f, 50f);
-                    dialog1.findViewById(R.id.btn_signature_apply).performClick();
-                    req1Handle[0] = getActiveSignatureHandle(editFrag);
-                    assertNotNull(req1Handle[0]);
+            scenario.onActivity(activity -> {
+                Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
+                AlertDialog dialog2 = getActiveSignatureDialog(editFrag);
+                assertNotNull(dialog2);
+                simulateStroke(dialog2.findViewById(R.id.signature_pad_view), 25f, 80f, 190f, 80f);
+                dialog2.findViewById(R.id.btn_signature_apply).performClick();
+                assertFalse(dialog2.isShowing());
+            });
 
-                    dialog1.findViewById(R.id.btn_signature_cancel).performClick();
-                    assertTrue(req1Handle[0].isCancelled());
-                });
-
-                // Gate between Request #1 and Request #2 so Request #1 finishes & posts before Request #2 completes
-                scenario.onActivity(activity -> {
-                    Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
-                    execHolder[0].execute(() -> {
-                        blocker2Entered.countDown();
-                        try {
-                            releaseBlocker2.await(5, TimeUnit.SECONDS);
-                        } catch (InterruptedException ignored) {
-                        }
-                    });
-                });
-
-                // Start Request #2 so it is active before Request #1 finishes
-                scenario.onActivity(activity -> {
-                    Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
-                    editFrag.requireView().findViewById(R.id.sign_layout).performClick();
-                    AlertDialog dialog2 = getActiveSignatureDialog(editFrag);
-                    assertNotNull(dialog2);
-                    dialog2Holder[0] = dialog2;
-                    simulateStroke(dialog2.findViewById(R.id.signature_pad_view), 25f, 80f, 190f, 80f);
-                    dialog2.findViewById(R.id.btn_signature_apply).performClick();
-                    req2Handle[0] = getActiveSignatureHandle(editFrag);
-                    assertNotNull(req2Handle[0]);
-                    assertNotSame(req1Handle[0], req2Handle[0]);
-                });
-
-                // Release Blocker 1 -> Request #1 completes & posts to main looper while Request #2 is still active
-                releaseBlocker1.countDown();
-                assertTrue("Blocker 2 did not run after Request #1", blocker2Entered.await(5, TimeUnit.SECONDS));
-                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-
-                // Verify Request #1 could NOT dismiss dialog #2, clear req2Handle, or open addImageOverlay
-                scenario.onActivity(activity -> {
-                    Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
-                    assertTrue("Superseded Request #1 must not dismiss active Request #2 dialog",
-                            dialog2Holder[0].isShowing());
-                    assertSame("Superseded Request #1 must not overwrite activeSignatureHandle",
-                            req2Handle[0], getActiveSignatureHandle(editFrag));
-                    assertEquals("Superseded Request #1 must not open addImageOverlay",
-                            View.GONE, editFrag.requireView().findViewById(R.id.addImageOverlay).getVisibility());
-                });
-            } finally {
-                releaseBlocker1.countDown();
-                releaseBlocker2.countDown();
-            }
-
-            // Now Request #2 completes cleanly and opens AddImageOverlay exactly once
-            drainExecutorAndMainLooper(execHolder[0]);
             waitForCondition(scenario, editFrag -> {
                 AddImageView aiv = editFrag.requireView().findViewById(R.id.addImageView);
                 return editFrag.requireView().findViewById(R.id.addImageOverlay).getVisibility() == View.VISIBLE
@@ -335,10 +279,9 @@ public class Batch2H4A2AsyncOverlayLifecycleInstrumentedTest {
 
             scenario.onActivity(activity -> {
                 Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
-                assertFalse(dialog2Holder[0].isShowing());
                 editFrag.requireView().findViewById(R.id.apply_add_img).performClick();
                 assertEquals(1, getUndoStack(editFrag).size());
-                assertTrue(getUndoStack(editFrag).peek() instanceof AddImageOperation);
+                assertTrue(getUndoStack(editFrag).peek() instanceof com.harsh.pdfstudio.operations.SignatureOperation);
             });
         }
     }

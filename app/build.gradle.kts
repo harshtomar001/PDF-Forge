@@ -30,13 +30,33 @@ val releaseStoreFilePath = resolveSigningParam("RELEASE_STORE_FILE")
 val releaseStorePassword = resolveSigningParam("RELEASE_STORE_PASSWORD")
 val releaseKeyAlias = resolveSigningParam("RELEASE_KEY_ALIAS")
 val releaseKeyPassword = resolveSigningParam("RELEASE_KEY_PASSWORD")
-val releaseKeystoreFile = releaseStoreFilePath?.let { rootProject.file(it) }
-val hasReleaseSigningConfig =
-    releaseKeystoreFile != null &&
-        releaseKeystoreFile.exists() &&
-        !releaseStorePassword.isNullOrEmpty() &&
-        !releaseKeyAlias.isNullOrEmpty() &&
-        !releaseKeyPassword.isNullOrEmpty()
+val signingParamsProvided = mapOf(
+    "RELEASE_STORE_FILE" to !releaseStoreFilePath.isNullOrEmpty(),
+    "RELEASE_STORE_PASSWORD" to !releaseStorePassword.isNullOrEmpty(),
+    "RELEASE_KEY_ALIAS" to !releaseKeyAlias.isNullOrEmpty(),
+    "RELEASE_KEY_PASSWORD" to !releaseKeyPassword.isNullOrEmpty()
+)
+val anySigningParamProvided = signingParamsProvided.values.any { it }
+val allSigningParamsProvided = signingParamsProvided.values.all { it }
+val releaseKeystoreFile = releaseStoreFilePath?.let { path ->
+    val direct = file(path)
+    if (direct.isAbsolute) direct else rootProject.file(path)
+}
+if (anySigningParamProvided) {
+    if (!allSigningParamsProvided) {
+        val missing = signingParamsProvided.filterValues { !it }.keys.joinToString(", ")
+        throw GradleException(
+            "[PDF_FORGE_SIGNING] Incomplete release signing configuration. Missing: $missing. " +
+                "Provide all four parameters or remove all of them for an unsigned local build."
+        )
+    }
+    if (releaseKeystoreFile == null || !releaseKeystoreFile.isFile) {
+        throw GradleException(
+            "[PDF_FORGE_SIGNING] Release keystore file specified by RELEASE_STORE_FILE does not exist or is not a file."
+        )
+    }
+}
+val hasReleaseSigningConfig = allSigningParamsProvided && releaseKeystoreFile != null && releaseKeystoreFile.isFile
 
 android {
     namespace = "com.harsh.pdfstudio"
@@ -81,6 +101,7 @@ android {
 
     buildTypes {
         release {
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = if (hasReleaseSigningConfig) {
@@ -90,7 +111,7 @@ android {
                     "[PDF_FORGE_SIGNING] Release signing credentials not configured " +
                         "(set RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD " +
                         "in env, Gradle properties, local.properties, or keystore.properties). " +
-                        "Release artifacts will be UNSIGNED."
+                        "Release APK/AAB artifacts will be UNSIGNED and NOT distributable."
                 )
                 null
             }

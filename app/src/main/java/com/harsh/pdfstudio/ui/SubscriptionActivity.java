@@ -164,16 +164,27 @@ public class SubscriptionActivity extends FontBaseActivity {
         // Plan card
 
         binding.tvPlanTitle.setText(getString(R.string.free_plan_title));
-        binding.tvPlanSubtitle.setText(getString(R.string.free_plan_subtitle));
+        boolean purchaseAvailable = com.harsh.pdfstudio.repository.BillingAvailability.isPurchaseFlowAvailable();
+        if (purchaseAvailable) {
+            binding.tvPlanSubtitle.setText(getString(R.string.free_plan_subtitle));
+            binding.tvUpgradeHeading.setVisibility(View.VISIBLE);
+            binding.tvPriceCaption.setVisibility(View.VISIBLE);
+            binding.tvPrice.setVisibility(View.VISIBLE);
+            binding.tvPrice.setText(data.priceLabel);
+            binding.groupActionsFree.setVisibility(View.VISIBLE);
+            binding.tvSecurityNote.setText(getString(R.string.security_free));
+        } else {
+            binding.tvPlanSubtitle.setText(getString(R.string.subscription_free_release_subtitle));
+            binding.tvUpgradeHeading.setVisibility(View.GONE);
+            binding.tvPriceCaption.setVisibility(View.GONE);
+            binding.tvPrice.setVisibility(View.GONE);
+            binding.groupActionsFree.setVisibility(View.GONE);
+            binding.tvSecurityNote.setText(getString(R.string.subscription_free_release_note));
+        }
 
         binding.tvStatusBadge.setText(getString(R.string.status_free));
         binding.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_neutral);
         binding.tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.colorNeutral));
-
-        binding.tvUpgradeHeading.setVisibility(View.VISIBLE);
-        binding.tvPriceCaption.setVisibility(View.VISIBLE);
-
-        binding.tvPrice.setText(data.priceLabel);
 
         binding.imgCrownDecorative.setVisibility(View.GONE);
         binding.layoutDates.setVisibility(View.GONE);
@@ -184,10 +195,6 @@ public class SubscriptionActivity extends FontBaseActivity {
 
         // Actions
         binding.groupActionsPremium.setVisibility(View.GONE);
-        binding.groupActionsFree.setVisibility(View.VISIBLE);
-
-        // Footer
-        binding.tvSecurityNote.setText(getString(R.string.security_free));
 
     }
 

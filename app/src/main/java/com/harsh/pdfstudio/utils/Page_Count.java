@@ -25,10 +25,11 @@ public class Page_Count {
             return renderer.getPageCount();
 
         } catch (Exception e) {
-            e.printStackTrace();
+            SafeLog.w("Page_Count", "Failed to read PDF page count", e);
             return 0;
 
         } finally {
+            // Best-effort cleanup so close failures do not mask the computed page count or fallback
             try {
                 if (renderer != null) renderer.close();
                 if (pfd != null) pfd.close();

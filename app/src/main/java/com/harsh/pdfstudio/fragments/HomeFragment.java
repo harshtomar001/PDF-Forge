@@ -358,12 +358,14 @@ public class HomeFragment extends Fragment {
         LinearLayout unlockPremiumBtn = view.findViewById(R.id.unlockPremiumBtn);
 
         if (unlockPremiumBtn != null) {
-
-            unlockPremiumBtn.setOnClickListener(v -> {
-                Intent intent = new Intent(requireContext(), UpgradeActivity.class);
-                startActivity(intent);
-            });
-
+            if (!com.harsh.pdfstudio.repository.BillingAvailability.isPurchaseFlowAvailable()) {
+                unlockPremiumBtn.setVisibility(View.GONE);
+            } else {
+                unlockPremiumBtn.setOnClickListener(v -> {
+                    Intent intent = new Intent(requireContext(), UpgradeActivity.class);
+                    startActivity(intent);
+                });
+            }
         }
 
 

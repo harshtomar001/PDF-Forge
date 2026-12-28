@@ -224,7 +224,7 @@ public class Batch2H3SignInstrumentedTest {
 
                 Stack<PageOperation> undo = getUndoStack(editFrag);
                 assertEquals(1, undo.size());
-                assertTrue(undo.peek() instanceof AddImageOperation);
+                assertTrue(undo.peek() instanceof com.harsh.pdfstudio.operations.SignatureOperation);
 
                 // Undo removes signature
                 editFrag.undo.performClick();

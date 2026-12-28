@@ -56,11 +56,12 @@ public class RotatingPDF {
             ProgressCallback progressCallback
     ) throws IOException {
 
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
         int normalizedDelta = normalizeRotationDelta(rotationDegrees);
-        File inputFile = copyUriToCache(context, uri);
+        File inputFile = com.harsh.pdfstudio.utils.FileCacheUtils.copyUriToCache(context, uri);
 
         File outputFile = new File(
-                context.getCacheDir(),
+                com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context),
                 com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("rotated_")
         );
 
@@ -98,6 +99,7 @@ public class RotatingPDF {
             if (inputFile.exists()) {
                 inputFile.delete();
             }
+            com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(inputFile);
             if (!success && outputFile.exists()) {
                 outputFile.delete();
             }
@@ -114,42 +116,6 @@ public class RotatingPDF {
     public static int normalizeRotationDelta(int degrees) {
         int mod = ((degrees % 360) + 360) % 360;
         return ((mod + 45) / 90 * 90) % 360;
-    }
-
-    public static File copyUriToCache(Context context, Uri uri) throws IOException {
-
-        String fileName = com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("input_");
-
-        File outputFile = new File(
-                context.getCacheDir(),
-                fileName
-        );
-
-        try (
-                InputStream inputStream =
-                        context.getContentResolver()
-                                .openInputStream(uri);
-
-                FileOutputStream outputStream =
-                        new FileOutputStream(outputFile)
-        ) {
-
-            if (inputStream == null) {
-                throw new IOException("Unable to open input URI");
-            }
-
-            byte[] buffer = new byte[64 * 1024];
-
-            int bytesRead;
-
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                outputStream.write(buffer, 0, bytesRead);
-            }
-
-            outputStream.flush();
-        }
-
-        return outputFile;
     }
 
 }

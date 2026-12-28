@@ -140,6 +140,7 @@
                     <ImageView
                         android:layout_height="@dimen/margin_15dp"
                         android:layout_width="@dimen/margin_15dp"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/folder"
                         android:alpha=".7"
                         />
@@ -164,6 +165,7 @@
                     <ImageView
                         android:layout_height="@dimen/margin_15dp"
                         android:layout_width="@dimen/margin_15dp"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/fullstop"
                         android:alpha=".7"
                         />
@@ -171,6 +173,7 @@
                     <ImageView
                         android:layout_height="@dimen/margin_15dp"
                         android:layout_width="@dimen/margin_15dp"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/blankpage"
                         android:alpha=".7"
                         />

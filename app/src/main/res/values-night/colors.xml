@@ -297,8 +297,8 @@
     <color name="history_toolbar_text">@color/color_text_primary</color>
     <color name="history_toolbar_icon">@color/color_icon_primary</color>
     <color name="home_empty_recent_text">@color/color_text_secondary</color>
-    <color name="hero_banner_cta_bg">@color/color_surface_variant</color>
-    <color name="hero_banner_cta_text">@color/color_primary</color>
+    <color name="hero_banner_cta_bg">#FFFFFF</color>
+    <color name="hero_banner_cta_text">#2563EB</color>
 
     <!-- Loaded-State Redesign Tokens (Batch 2N.3) -->
     <color name="create_count_chip_bg">#33E5493A</color>

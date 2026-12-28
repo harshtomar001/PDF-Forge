@@ -41,6 +41,7 @@ public class ExtractRenderer {
             Bitmap bitmap,
             String fileName) {
         if (context == null || bitmap == null || bitmap.isRecycled()) return null;
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
 
         Bitmap whiteBitmap = null;
         File file = null;
@@ -92,6 +93,7 @@ public class ExtractRenderer {
             Bitmap bitmap,
             String fileName) {
         if (context == null || bitmap == null || bitmap.isRecycled()) return null;
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
 
         Bitmap whiteBitmap = null;
         File file = null;
@@ -144,6 +146,7 @@ public class ExtractRenderer {
             Bitmap bitmap,
             String fileName) {
         if (context == null || bitmap == null || bitmap.isRecycled()) return null;
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
 
         File outputFile = null;
         boolean saved = false;

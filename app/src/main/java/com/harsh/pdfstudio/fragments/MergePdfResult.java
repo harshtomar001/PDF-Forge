@@ -133,15 +133,32 @@ public class MergePdfResult  extends Fragment {
                                 && com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity.STATUS_COMPLETED.equals(job.getStatus())
                                 && job.getOutputReference() != null) {
                             Uri outUri = Uri.parse(job.getOutputReference());
-                            String name = com.vertlix.utils.file.GetFileName.getFileName(requireContext(), outUri);
-                            long size = com.harsh.pdfstudio.utils.File_Size.getFileSize(requireContext(), outUri);
-                            int pages = job.getTotalPages() > 0
-                                    ? job.getTotalPages()
-                                    : com.vertlix.utils.pdf.Page_Count.getPdfPageCount(requireContext(), outUri);
-                            FileItem loaded = new FileItem(name, outUri, size, pages);
-                            loadedFileItem = loaded;
-                            fileStorageState = FileStorageState.CACHE_STORAGE;
-                            setupMetaData(loaded);
+                            if (job.getTotalPages() > 0) {
+                                String name = com.vertlix.utils.file.GetFileName.getFileName(requireContext(), outUri);
+                                long size = com.harsh.pdfstudio.utils.File_Size.getFileSize(requireContext(), outUri);
+                                FileItem loaded = new FileItem(name, outUri, size, job.getTotalPages());
+                                loadedFileItem = loaded;
+                                fileStorageState = FileStorageState.CACHE_STORAGE;
+                                setupMetaData(loaded);
+                            } else {
+                                com.harsh.pdfstudio.utils.PdfMetadataLoader.loadAsync(
+                                        requireContext(),
+                                        outUri,
+                                        new java.util.concurrent.atomic.AtomicInteger(0),
+                                        metadata -> {
+                                            if (!isAdded() || isRemoving() || getView() == null) return;
+                                            FileItem loaded = new FileItem(
+                                                    metadata.displayName,
+                                                    outUri,
+                                                    metadata.sizeBytes,
+                                                    metadata.pageCount
+                                            );
+                                            loadedFileItem = loaded;
+                                            fileStorageState = FileStorageState.CACHE_STORAGE;
+                                            setupMetaData(loaded);
+                                        }
+                                );
+                            }
                         }
                     });
         } else if (viewModel != null) {
@@ -260,6 +277,7 @@ public class MergePdfResult  extends Fragment {
 
                     Intent intent = ShareFiles.sharePDF();
                     intent.putExtra(Intent.EXTRA_STREAM, pdfUri);
+                    ShareFiles.attachClipData(intent, pdfUri);
                     startActivity(Intent.createChooser(intent, "Share PDF"));
 
                 }

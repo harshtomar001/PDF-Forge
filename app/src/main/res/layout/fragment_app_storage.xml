@@ -294,7 +294,7 @@
                     android:contentDescription="@string/storage_cd_cache_icon"
                     android:padding="@dimen/storage_spacing_xs"
                     android:src="@drawable/ic_delete"
-                    android:tint="@color/storage_green_500"
+                    app:tint="@color/storage_green_500"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/dividerRow1" />
 

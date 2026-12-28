@@ -11,14 +11,32 @@
         name="job_outputs"
         path="job_outputs/" />
 
-    <!-- Required by ImageConversion, CompressPDF, OfficeConversionClient, PDF_Merging -->
+    <!-- Narrowed external-files sharing directories (PDF_Merging, CompressPDF, OfficeConversionClient, ImageConversion) -->
     <external-files-path
-        name="external_files"
-        path="." />
+        name="pdfstudio_exports"
+        path="PDFStudio/" />
+    <external-files-path
+        name="converted_images"
+        path="ConvertedImages/" />
 
-    <!-- Required by ExtractPDF, GeneratePDF, PDF_Compression, ReversingPDF, RotatingPDF, Spliting_PDF, PdfToImageUri, SaveBitmapGetUri -->
+    <!-- Narrowed cache sharing directories (excludes raw cacheDir root & temp input files) -->
     <cache-path
-        name="cache"
-        path="." />
+        name="shared_cache"
+        path="shared_cache/" />
+    <cache-path
+        name="ocr_camera"
+        path="ocr_camera/" />
+    <cache-path
+        name="ocr_exports"
+        path="ocr_exports/" />
+    <cache-path
+        name="extract_cache"
+        path="com.harsh.pdfstudio/" />
+    <cache-path
+        name="editor_preview"
+        path="editor_preview/" />
+    <cache-path
+        name="editor_exports"
+        path="editor_exports/" />
 
 </paths>

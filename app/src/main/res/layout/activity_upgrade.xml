@@ -425,6 +425,20 @@
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Release-safe unavailable notice (shown only when billing is unavailable) -->
+            <TextView
+                android:id="@+id/billingUnavailableMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_badge_neutral"
+                android:gravity="center"
+                android:padding="16dp"
+                android:text="@string/billing_unavailable_message"
+                android:textColor="@color/color_text_primary"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
             <!-- CTA -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/upgradeNowButton"

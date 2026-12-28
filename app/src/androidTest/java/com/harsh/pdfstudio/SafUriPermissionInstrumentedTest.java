@@ -66,7 +66,7 @@ public class SafUriPermissionInstrumentedTest {
         HistoryRepository.initializeForTests(context, testDatabase);
 
         testDir = new File(
-                context.getCacheDir(),
+                com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context),
                 "batch2f_saf_test_" + System.currentTimeMillis()
         );
 

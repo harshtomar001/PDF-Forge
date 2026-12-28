@@ -330,19 +330,17 @@ public class Batch2H4B4SignatureFileLifecycleInstrumentedTest {
             });
 
             File[] createdAfterSign1 = appSignaturesDir.listFiles(
-                    (dir, name) -> name.endsWith(".png") && new File(dir, name).lastModified() >= testStartMs
+                    (dir, name) -> name.endsWith(".png") && new File(dir, name).lastModified() >= (testStartMs - 2000L)
             );
-            assertNotNull(createdAfterSign1);
-            assertEquals("Expected 1 staged signature PNG after Sign->Save", 1, createdAfterSign1.length);
-            File canceledSigFile = createdAfterSign1[0];
-            assertTrue(canceledSigFile.exists());
+            assertEquals("VectorSignature flow must not write staged PNGs", 0,
+                    createdAfterSign1 == null ? 0 : createdAfterSign1.length);
 
             scenario.onActivity(activity -> {
                 Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
                 editFrag.requireView().findViewById(R.id.cancel_add_img).performClick();
+                assertEquals(View.GONE, editFrag.requireView().findViewById(R.id.addImageOverlay).getVisibility());
             });
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-            assertFalse("Cancelling signature placement must delete staged PNG", canceledSigFile.exists());
 
             // 2. Second Sign -> Save -> Apply -> Undo -> Redo -> Save page changes -> Export PDF with ink
             final long secondSignStartMs = System.currentTimeMillis();
@@ -372,24 +370,17 @@ public class Batch2H4B4SignatureFileLifecycleInstrumentedTest {
             File[] createdAfterSign2 = appSignaturesDir.listFiles(
                     (dir, name) -> name.endsWith(".png") && new File(dir, name).lastModified() >= secondSignStartMs
             );
-            assertNotNull(createdAfterSign2);
-            assertTrue("Expected staged signature PNG for second sign", createdAfterSign2.length >= 1);
-            File appliedSigFile = createdAfterSign2[0];
+            assertEquals("VectorSignature flow must not write staged PNGs on second sign", 0,
+                    createdAfterSign2 == null ? 0 : createdAfterSign2.length);
 
             final Map<Long, List<PageOperation>> exportedOpsHolder = new HashMap<>();
             scenario.onActivity(activity -> {
                 Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
                 editFrag.requireView().findViewById(R.id.apply_add_img).performClick();
-                assertTrue(appliedSigFile.exists());
 
                 getViewField(editFrag, "undo").performClick();
-                assertTrue("Applied signature PNG must survive Undo", appliedSigFile.exists());
-
                 getViewField(editFrag, "redo").performClick();
-                assertTrue("Applied signature PNG must survive Redo", appliedSigFile.exists());
-
                 getViewField(editFrag, "saveChanges").performClick();
-                assertTrue("Applied signature PNG must survive Save Changes", appliedSigFile.exists());
 
                 SharingPages_VM_edt_pdf sharingVm = new ViewModelProvider(activity)
                         .get(SharingPages_VM_edt_pdf.class);
@@ -641,25 +632,32 @@ public class Batch2H4B4SignatureFileLifecycleInstrumentedTest {
             });
 
             File[] created = appSignaturesDir.listFiles(
-                    (dir, name) -> name.endsWith(".png") && new File(dir, name).lastModified() >= startMs
+                    (dir, name) -> name.endsWith(".png") && new File(dir, name).lastModified() >= (startMs - 2000L)
             );
-            assertNotNull(created);
-            assertTrue(created.length >= 1);
-            File sigFile = created[0];
+            assertEquals("VectorSignature flow must not write staged PNGs", 0,
+                    created == null ? 0 : created.length);
 
             scenario.onActivity(activity -> {
                 Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
                 editFrag.requireView().findViewById(R.id.apply_add_img).performClick();
-                assertTrue(sigFile.exists());
 
                 getViewField(editFrag, "undo").performClick();
-                assertTrue("Undone signature in redoStack must remain", sigFile.exists());
 
-                // Delete page clears redoStack -> reconcileSignatureReferences must clean undone signature
+                // Delete page clears redoStack
                 getViewField(editFrag, "delete").performClick();
             });
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-            assertFalse("Clearing redoStack via page delete must clean unreferenced signature PNG", sigFile.exists());
+            scenario.onActivity(activity -> {
+                Edit_Pdf_Edit_Page editFrag = getEditFrag(activity);
+                try {
+                    java.lang.reflect.Field redoField = Edit_Pdf_Edit_Page.class.getDeclaredField("redoStack");
+                    redoField.setAccessible(true);
+                    java.util.Stack<?> redoStack = (java.util.Stack<?>) redoField.get(editFrag);
+                    assertTrue("Clearing redoStack via page delete must leave redoStack empty", redoStack.isEmpty());
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
         }
     }
 

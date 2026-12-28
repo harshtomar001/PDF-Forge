@@ -15,7 +15,7 @@ public class PDF_View extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         Intent incomingIntent = getIntent();
-        if (!isValidPdfViewIntent(incomingIntent)) {
+        if (!isValidPdfViewIntent(this, incomingIntent)) {
             Toast.makeText(this, "Unsupported or invalid PDF request.", Toast.LENGTH_SHORT).show();
             finish();
             return;
@@ -39,6 +39,10 @@ public class PDF_View extends AppCompatActivity {
     }
 
     public static boolean isValidPdfViewIntent(Intent intent) {
+        return isValidPdfViewIntent(null, intent);
+    }
+
+    public static boolean isValidPdfViewIntent(android.content.Context context, Intent intent) {
         if (intent == null) return false;
         String action = intent.getAction();
         if (action != null && !Intent.ACTION_VIEW.equals(action)) {
@@ -51,7 +55,24 @@ public class PDF_View extends AppCompatActivity {
         Uri data = intent.getData();
         if (data == null) return false;
         String scheme = data.getScheme();
-        return "content".equalsIgnoreCase(scheme) || "file".equalsIgnoreCase(scheme);
+        if ("content".equalsIgnoreCase(scheme)) {
+            return true;
+        }
+        if ("file".equalsIgnoreCase(scheme)) {
+            String path = data.getPath();
+            if (path == null || path.contains("..")) {
+                return false;
+            }
+            if (context != null && context.getApplicationInfo() != null
+                    && context.getApplicationInfo().dataDir != null) {
+                String dataDir = context.getApplicationInfo().dataDir;
+                if (path.startsWith(dataDir)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     private boolean canReadUri(Uri uri) {

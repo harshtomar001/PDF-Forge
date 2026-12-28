@@ -100,23 +100,23 @@
                     android:background="@drawable/history_op_badge_bg"
                     android:fontFamily="@font/inter_medium"
                     android:maxLines="1"
-                    android:paddingStart="8dp"
+                    android:paddingStart="6dp"
                     android:paddingTop="2dp"
-                    android:paddingEnd="8dp"
+                    android:paddingEnd="6dp"
                     android:paddingBottom="2dp"
                     android:text="PDF Document"
                     android:textColor="@color/color_on_blue_surface"
-                    android:textSize="10.5sp"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginEnd="5dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:text="•"
                     android:textColor="@color/color_text_tertiary"
-                    android:textSize="11.5sp" />
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/pdfSize"
@@ -126,16 +126,16 @@
                     android:maxLines="1"
                     android:text="2.4 MB"
                     android:textColor="@color/color_text_secondary"
-                    android:textSize="11.5sp" />
+                    android:textSize="11sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_marginEnd="5dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:text="•"
                     android:textColor="@color/color_text_tertiary"
-                    android:textSize="11.5sp" />
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/pdfPages"
@@ -146,7 +146,7 @@
                     android:maxLines="1"
                     android:text="12 Pages"
                     android:textColor="@color/color_text_secondary"
-                    android:textSize="11.5sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <!-- Date & Time Row -->

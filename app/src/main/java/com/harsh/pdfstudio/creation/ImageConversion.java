@@ -581,10 +581,10 @@ public class ImageConversion {
 
             catch (OutOfMemoryError oom) {
 
-                Log.e(
+                com.harsh.pdfstudio.utils.SafeLog.e(
                         "CONVERT",
                         "Out of memory while processing: " +
-                                imageUri,
+                                com.harsh.pdfstudio.utils.SafeLog.redactUri(imageUri),
                         oom
                 );
 
@@ -662,9 +662,9 @@ public class ImageConversion {
         }
         catch (Exception e) {
 
-            Log.w(
+            com.harsh.pdfstudio.utils.SafeLog.e(
                     "CONVERT",
-                    "Could not read EXIF: " + uri,
+                    "Could not read EXIF: " + com.harsh.pdfstudio.utils.SafeLog.redactUri(uri),
                     e
             );
 

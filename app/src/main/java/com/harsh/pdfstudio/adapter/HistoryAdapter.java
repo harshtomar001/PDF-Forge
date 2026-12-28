@@ -168,54 +168,66 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
                 return;
             }
 
-            HistoryRepository.getInstance(appContext).deleteRecentFile(
-                    recordId,
-                    new HistoryRepository.ResultCallback<Integer>() {
+            int currentPosition = recentFileItems.indexOf(item);
+            if (currentPosition == -1) {
+                return;
+            }
 
-                        @Override
-                        public void onSuccess(Integer deletedCount) {
+            recentFileItems.remove(currentPosition);
+            invalidateCacheKey(buildCacheKey(item));
+            notifyItemRemoved(currentPosition);
+            notifyItemRangeChanged(currentPosition, recentFileItems.size());
+            if (listener != null) {
+                listener.onRemove();
+            }
 
-                            if (deletedCount == null || deletedCount == 0) {
-                                Toast.makeText(
-                                        appContext,
-                                        "History record was not found.",
-                                        Toast.LENGTH_SHORT
-                                ).show();
-                                return;
-                            }
-
-                            int currentPosition = recentFileItems.indexOf(item);
-
-                            if (currentPosition == -1) {
-                                return;
-                            }
-
-                            recentFileItems.remove(currentPosition);
-
-                            invalidateCacheKey(buildCacheKey(item));
-
-                            notifyItemRemoved(currentPosition);
-                            notifyItemRangeChanged(
-                                    currentPosition,
-                                    recentFileItems.size()
-                            );
-
-                            if (listener != null) {
-                                listener.onRemove();
-                            }
-                        }
-
-                        @Override
-                        public void onError(Exception exception) {
-
-                            Toast.makeText(
-                                    appContext,
-                                    "Unable to delete history record.",
-                                    Toast.LENGTH_SHORT
-                            ).show();
-                        }
+            final int restoreIndex = currentPosition;
+            final java.util.concurrent.atomic.AtomicBoolean undone = new java.util.concurrent.atomic.AtomicBoolean(false);
+            String label = item.getPdfName() != null && !item.getPdfName().trim().isEmpty()
+                    ? item.getPdfName()
+                    : "file";
+            com.google.android.material.snackbar.Snackbar snackbar =
+                    com.google.android.material.snackbar.Snackbar.make(
+                            v,
+                            "Removed " + label,
+                            com.google.android.material.snackbar.Snackbar.LENGTH_LONG
+                    );
+            snackbar.setAction("Undo", undoView -> {
+                undone.set(true);
+                int insertAt = Math.max(0, Math.min(restoreIndex, recentFileItems.size()));
+                recentFileItems.add(insertAt, item);
+                notifyItemInserted(insertAt);
+                notifyItemRangeChanged(insertAt, recentFileItems.size());
+                if (listener != null) {
+                    listener.onRemove();
+                }
+            });
+            snackbar.addCallback(new com.google.android.material.snackbar.Snackbar.Callback() {
+                @Override
+                public void onDismissed(com.google.android.material.snackbar.Snackbar transientBottomBar, int event) {
+                    if (undone.get() || event == DISMISS_EVENT_ACTION) {
+                        return;
                     }
-            );
+                    HistoryRepository.getInstance(appContext).deleteRecentFile(
+                            recordId,
+                            new HistoryRepository.ResultCallback<Integer>() {
+                                @Override
+                                public void onSuccess(Integer deletedCount) {
+                                }
+
+                                @Override
+                                public void onError(Exception exception) {
+                                    Toast.makeText(
+                                            appContext,
+                                            "Unable to delete history record.",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+                                }
+                            }
+                    );
+                }
+            });
+            snackbar.show();
         });
 
     }

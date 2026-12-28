@@ -68,14 +68,46 @@ public class PdfThumbnailAdapter extends RecyclerView.Adapter<PdfThumbnailAdapte
             }
         };
 
-        try {
-            this.fileDescriptor = context.getContentResolver().openFileDescriptor(pdfUri, "r");
-            if (this.fileDescriptor != null) {
-                this.pdfRenderer = new PdfRenderer(this.fileDescriptor);
-            }
-        } catch (Exception ignored) {
-            closeRenderer();
+        final Context appCtx = context != null ? context.getApplicationContext() : null;
+        if (appCtx != null && pdfUri != null) {
+            initRendererAsync(appCtx, pdfUri);
         }
+    }
+
+    private void initRendererAsync(@NonNull Context appCtx, @NonNull Uri pdfUri) {
+        renderExecutor.execute(() -> {
+            if (released) return;
+            ParcelFileDescriptor pfd = null;
+            PdfRenderer renderer = null;
+            try {
+                pfd = appCtx.getContentResolver().openFileDescriptor(pdfUri, "r");
+                if (pfd == null) return;
+                renderer = new PdfRenderer(pfd);
+                synchronized (rendererLock) {
+                    if (released) {
+                        try { renderer.close(); } catch (Exception ignored) {}
+                        try { pfd.close(); } catch (Exception ignored) {}
+                        return;
+                    }
+                    this.fileDescriptor = pfd;
+                    this.pdfRenderer = renderer;
+                    pfd = null;
+                    renderer = null;
+                }
+                mainHandler.post(() -> {
+                    if (!released) {
+                        notifyDataSetChanged();
+                    }
+                });
+            } catch (Exception ignored) {
+                if (renderer != null) {
+                    try { renderer.close(); } catch (Exception ignored2) {}
+                }
+                if (pfd != null) {
+                    try { pfd.close(); } catch (Exception ignored2) {}
+                }
+            }
+        });
     }
 
     @NonNull
@@ -88,10 +120,14 @@ public class PdfThumbnailAdapter extends RecyclerView.Adapter<PdfThumbnailAdapte
 
     @Override
     public void onBindViewHolder(@NonNull ThumbViewHolder holder, int position) {
-        Context ctx = holder.itemView.getContext();
-        holder.tvPageNumber.setText(String.valueOf(position + 1));
+        bindThumbnail(holder, position);
+    }
 
-        boolean isSelected = position == currentPage;
+    private void bindThumbnail(@NonNull ThumbViewHolder holder, int pageIndex) {
+        Context ctx = holder.itemView.getContext();
+        holder.tvPageNumber.setText(String.valueOf(pageIndex + 1));
+
+        boolean isSelected = pageIndex == currentPage;
         int strokeColor = ContextCompat.getColor(ctx,
                 isSelected ? R.color.color_primary : R.color.color_border);
         int strokeWidthPx = (int) (ctx.getResources().getDisplayMetrics().density * (isSelected ? 2.5f : 1f));
@@ -102,26 +138,33 @@ public class PdfThumbnailAdapter extends RecyclerView.Adapter<PdfThumbnailAdapte
 
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
-                listener.onPageSelected(position);
+                int adapterPos = holder.getBindingAdapterPosition();
+                if (adapterPos != RecyclerView.NO_POSITION) {
+                    listener.onPageSelected(adapterPos);
+                }
             }
         });
 
         cancelPendingTask(holder);
-        holder.boundPage = position;
+        holder.boundPage = pageIndex;
 
-        Bitmap cached = bitmapCache.get(position);
+        Bitmap cached = bitmapCache.get(pageIndex);
         if (cached != null && !cached.isRecycled()) {
             holder.ivThumb.setImageBitmap(cached);
             return;
         }
 
         holder.ivThumb.setImageBitmap(null);
+        scheduleThumbnailRender(holder, pageIndex);
+    }
+
+    private void scheduleThumbnailRender(@NonNull ThumbViewHolder holder, int targetPage) {
         holder.pendingTask = renderExecutor.submit(() -> {
-            Bitmap rendered = renderThumbnail(position);
+            Bitmap rendered = renderThumbnail(targetPage);
             if (rendered == null || released) return;
-            bitmapCache.put(position, rendered);
+            bitmapCache.put(targetPage, rendered);
             mainHandler.post(() -> {
-                if (!released && holder.boundPage == position) {
+                if (!released && holder.boundPage == targetPage) {
                     holder.ivThumb.setImageBitmap(rendered);
                 }
             });

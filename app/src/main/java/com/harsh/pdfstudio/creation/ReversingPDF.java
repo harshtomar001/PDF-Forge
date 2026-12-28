@@ -48,6 +48,7 @@ public class ReversingPDF {
         boolean success = false;
 
         try {
+            com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
 
 
             inputFile =
@@ -58,7 +59,7 @@ public class ReversingPDF {
 
 
             outputFile = new File(
-                    context.getCacheDir(),
+                    FileCacheUtils.getSharedCacheDir(context),
                     GenerateName.generateUniqueName("rev_")
                     );
 
@@ -122,9 +123,10 @@ public class ReversingPDF {
                             || outputFile.length() == 0
             ) {
 
-                Log.e(
+                com.harsh.pdfstudio.utils.SafeLog.e(
                         TAG,
-                        "Output PDF is empty"
+                        "Output PDF is empty",
+                        null
                 );
 
                 return null;
@@ -141,7 +143,7 @@ public class ReversingPDF {
 
         } catch (Exception | OutOfMemoryError e) {
 
-            Log.e(
+            com.harsh.pdfstudio.utils.SafeLog.e(
                     TAG,
                     "PDF reversal failed",
                     e
@@ -152,6 +154,7 @@ public class ReversingPDF {
             if (inputFile != null && inputFile.exists()) {
                 inputFile.delete();
             }
+            com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(inputFile);
             if (!success && outputFile != null && outputFile.exists()) {
                 outputFile.delete();
             }

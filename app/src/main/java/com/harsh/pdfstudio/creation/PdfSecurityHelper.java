@@ -30,10 +30,10 @@ public class PdfSecurityHelper {
         if (context == null || uri == null) {
             return false;
         }
-        PDFBoxResourceLoader.init(context.getApplicationContext());
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
         File temp = null;
         try {
-            temp = copyUriToCache(context, uri, "sec_chk_");
+            temp = com.harsh.pdfstudio.utils.FileCacheUtils.copyUriToCache(context, uri, "sec_chk_");
             try (PDDocument doc = PDDocument.load(temp, MemoryUsageSetting.setupTempFileOnly())) {
                 return doc.isEncrypted();
             }
@@ -46,6 +46,7 @@ public class PdfSecurityHelper {
                 //noinspection ResultOfMethodCallIgnored
                 temp.delete();
             }
+            com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(temp);
         }
     }
 
@@ -65,14 +66,14 @@ public class PdfSecurityHelper {
             throw new IOException("Password cannot be empty");
         }
 
-        PDFBoxResourceLoader.init(context.getApplicationContext());
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
         if (callback != null) {
             callback.onStageChanged("Reading PDF...");
         }
 
-        File inputFile = copyUriToCache(context, uri, "lock_src_");
+        File inputFile = com.harsh.pdfstudio.utils.FileCacheUtils.copyUriToCache(context, uri, "lock_src_");
         File outputFile = new File(
-                context.getCacheDir(),
+                com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context),
                 com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("locked_")
         );
 
@@ -125,6 +126,7 @@ public class PdfSecurityHelper {
                 //noinspection ResultOfMethodCallIgnored
                 inputFile.delete();
             }
+            com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(inputFile);
             if (!success && outputFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 outputFile.delete();
@@ -142,14 +144,14 @@ public class PdfSecurityHelper {
             throw new IOException("Invalid PDF input");
         }
 
-        PDFBoxResourceLoader.init(context.getApplicationContext());
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
         if (callback != null) {
             callback.onStageChanged("Verifying password...");
         }
 
-        File inputFile = copyUriToCache(context, uri, "unlock_src_");
+        File inputFile = com.harsh.pdfstudio.utils.FileCacheUtils.copyUriToCache(context, uri, "unlock_src_");
         File outputFile = new File(
-                context.getCacheDir(),
+                com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context),
                 com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("unlocked_")
         );
 
@@ -188,27 +190,11 @@ public class PdfSecurityHelper {
                 //noinspection ResultOfMethodCallIgnored
                 inputFile.delete();
             }
+            com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(inputFile);
             if (!success && outputFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 outputFile.delete();
             }
         }
-    }
-
-    private static File copyUriToCache(Context context, Uri uri, String prefix) throws IOException {
-        File temp = new File(context.getCacheDir(), com.harsh.pdfstudio.utils.GenerateName.generateUniqueName(prefix));
-        try (InputStream is = context.getContentResolver().openInputStream(uri);
-             FileOutputStream fos = new FileOutputStream(temp)) {
-            if (is == null) {
-                throw new IOException("Unable to open selected PDF");
-            }
-            byte[] buf = new byte[64 * 1024];
-            int len;
-            while ((len = is.read(buf)) > 0) {
-                fos.write(buf, 0, len);
-            }
-            fos.flush();
-        }
-        return temp;
     }
 }

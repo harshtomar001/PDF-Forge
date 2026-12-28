@@ -236,7 +236,7 @@ public class InpFrag_ImgFromPDF extends Fragment {
             isCustomRange = savedInstanceState.getBoolean("extract_custom_range", false);
             String savedUri = savedInstanceState.getString("extract_pdf_uri");
             if (savedUri != null && list.isEmpty()) {
-                loadPdfFromUri(Uri.parse(savedUri), false);
+                loadPdfFromUriAsync(Uri.parse(savedUri), false);
             }
         }
         syncOptionLabels();
@@ -257,30 +257,38 @@ public class InpFrag_ImgFromPDF extends Fragment {
                     com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(requireContext(), result.getData());
                     Uri uri = result.getData().getData();
                     if (uri == null) return;
-                    if (!loadPdfFromUri(uri, true)) {
-                        Toast.makeText(requireContext(), "Unable to read selected PDF", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    renderState(true);
+                    loadPdfFromUriAsync(uri, true);
                 }
         );
     }
 
-    private boolean loadPdfFromUri(Uri uri, boolean resetRange) {
-        int pageCount = Page_Count.getPdfPageCount(requireContext(), uri);
-        if (pageCount <= 0) return false;
-        list.clear();
-        list.add(new FileItem(
-                GetFileName.getFileName(requireContext(), uri),
+    private final java.util.concurrent.atomic.AtomicInteger pickGeneration = new java.util.concurrent.atomic.AtomicInteger(0);
+
+    private void loadPdfFromUriAsync(Uri uri, boolean resetRange) {
+        com.harsh.pdfstudio.utils.PdfMetadataLoader.loadAsync(
+                requireContext(),
                 uri,
-                File_Size.getFileSize(requireContext(), uri),
-                pageCount
-        ));
-        pages = pageCount;
-        if (resetRange) {
-            isCustomRange = false;
-        }
-        return true;
+                pickGeneration,
+                metadata -> {
+                    if (!isAdded() || isRemoving() || getView() == null) return;
+                    if (metadata.pageCount <= 0) {
+                        Toast.makeText(requireContext(), "Unable to read selected PDF", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    list.clear();
+                    list.add(new FileItem(
+                            metadata.displayName,
+                            uri,
+                            metadata.sizeBytes,
+                            metadata.pageCount
+                    ));
+                    pages = metadata.pageCount;
+                    if (resetRange) {
+                        isCustomRange = false;
+                    }
+                    renderState(true);
+                }
+        );
     }
 
     private void renderState(boolean hasPdf) {
@@ -389,6 +397,8 @@ public class InpFrag_ImgFromPDF extends Fragment {
         startActivity(intent);
     }
 
+    private final java.util.concurrent.atomic.AtomicInteger allPagesGeneration = new java.util.concurrent.atomic.AtomicInteger(0);
+
     private void bindAllPagesRecycler(Uri pdfUri) {
         if (pdfUri == null || getContext() == null) {
             releasePagesAdapter();
@@ -399,45 +409,65 @@ public class InpFrag_ImgFromPDF extends Fragment {
         }
         releasePagesAdapter();
 
-        ParcelFileDescriptor pfd = null;
-        PdfRenderer renderer = null;
-        try {
-            pfd = requireContext().getContentResolver().openFileDescriptor(pdfUri, "r");
-            if (pfd == null) return;
-            renderer = new PdfRenderer(pfd);
-            int total = renderer.getPageCount();
-            if (total <= 0) {
-                renderer.close();
-                pfd.close();
-                return;
+        final int reqId = allPagesGeneration.incrementAndGet();
+        final Context appCtx = requireContext().getApplicationContext();
+
+        previewExecutor.execute(() -> {
+            if (allPagesGeneration.get() != reqId) return;
+            ParcelFileDescriptor pfd = null;
+            PdfRenderer renderer = null;
+            try {
+                pfd = appCtx.getContentResolver().openFileDescriptor(pdfUri, "r");
+                if (pfd == null) return;
+                renderer = new PdfRenderer(pfd);
+                int total = renderer.getPageCount();
+                if (total <= 0 || allPagesGeneration.get() != reqId) {
+                    renderer.close();
+                    pfd.close();
+                    return;
+                }
+                final ParcelFileDescriptor finalPfd = pfd;
+                final PdfRenderer finalRenderer = renderer;
+                pfd = null;
+                renderer = null;
+
+                mainHandler.post(() -> {
+                    if (!isAdded() || isRemoving() || getView() == null
+                            || allPagesGeneration.get() != reqId) {
+                        try { finalRenderer.close(); } catch (Exception ignored) {}
+                        try { finalPfd.close(); } catch (Exception ignored) {}
+                        return;
+                    }
+                    renderedPagesUri = pdfUri;
+                    pdfPagesPreviewHint.setText(String.format(
+                            Locale.getDefault(),
+                            total == 1 ? "%d page" : "All %d pages",
+                            total
+                    ));
+                    android.view.ViewGroup.LayoutParams lp = pdfPagesRecyclerView.getLayoutParams();
+                    if (lp != null) {
+                        lp.height = total <= 3
+                                ? android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                                : Math.round(312 * getResources().getDisplayMetrics().density);
+                        pdfPagesRecyclerView.setLayoutParams(lp);
+                    }
+                    pagesAdapter = new ExtractPdfPagesAdapter(finalPfd, finalRenderer, pageIndex -> openFullPdfViewer());
+                    pdfPagesRecyclerView.setAdapter(pagesAdapter);
+                    pdfPagesRecyclerView.scrollToPosition(0);
+                });
+            } catch (Exception e) {
+                if (renderer != null) {
+                    try { renderer.close(); } catch (Exception ignored) {}
+                }
+                if (pfd != null) {
+                    try { pfd.close(); } catch (Exception ignored) {}
+                }
             }
-            renderedPagesUri = pdfUri;
-            pdfPagesPreviewHint.setText(String.format(
-                    Locale.getDefault(),
-                    total == 1 ? "%d page" : "All %d pages",
-                    total
-            ));
-            android.view.ViewGroup.LayoutParams lp = pdfPagesRecyclerView.getLayoutParams();
-            if (lp != null) {
-                lp.height = total <= 3
-                        ? android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                        : Math.round(312 * getResources().getDisplayMetrics().density);
-                pdfPagesRecyclerView.setLayoutParams(lp);
-            }
-            pagesAdapter = new ExtractPdfPagesAdapter(pfd, renderer, pageIndex -> openFullPdfViewer());
-            pdfPagesRecyclerView.setAdapter(pagesAdapter);
-            pdfPagesRecyclerView.scrollToPosition(0);
-        } catch (Exception e) {
-            if (renderer != null) {
-                try { renderer.close(); } catch (Exception ignored) {}
-            }
-            if (pfd != null) {
-                try { pfd.close(); } catch (Exception ignored) {}
-            }
-        }
+        });
     }
 
     private void releasePagesAdapter() {
+        allPagesGeneration.incrementAndGet();
         renderedPagesUri = null;
         if (pdfPagesRecyclerView != null) {
             pdfPagesRecyclerView.setAdapter(null);

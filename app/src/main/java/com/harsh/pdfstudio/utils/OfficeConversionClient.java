@@ -370,7 +370,7 @@ public final class OfficeConversionClient {
                 }
 
                 String outName = OfficeConversionValidator.buildOutputPdfName(safeName, docType.defaultFileName);
-                File outFile = new File(appCtx.getExternalFilesDir(null), outName);
+                File outFile = new File(FileCacheUtils.getSharedExportsDir(appCtx), outName);
                 generateSamplePdf(outFile, safeName, docType);
 
                 if (!verifySavedPdfFile(outFile)) {
@@ -590,7 +590,7 @@ public final class OfficeConversionClient {
                     }
 
                     String outName = OfficeConversionValidator.buildOutputPdfName(safeName, docType.defaultFileName);
-                    pdfFile = new File(appCtx.getExternalFilesDir(null), outName);
+                    pdfFile = new File(FileCacheUtils.getSharedExportsDir(appCtx), outName);
 
                     try (InputStream inputStream = resp.body().byteStream();
                          FileOutputStream outputStream = new FileOutputStream(pdfFile)) {

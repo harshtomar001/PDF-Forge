@@ -92,8 +92,7 @@
 
         <activity
             android:name=".ui.PDF_View"
-            android:exported="true"
-            android:grantUriPermissions="true">
+            android:exported="true">
 
             <intent-filter>
 

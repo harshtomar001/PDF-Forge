@@ -13,6 +13,7 @@
         android:layout_width="match_parent"
         android:background="#4B90EB"
         android:gravity="center_vertical"
+        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
     >
@@ -25,6 +26,7 @@
         android:paddingLeft="10dp"
         android:paddingTop="10dp"
         android:src="@drawable/ic_back_arrow"
+        android:contentDescription="@string/cd_navigate_back"
         android:clickable="true"
         />
 

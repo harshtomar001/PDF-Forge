@@ -37,7 +37,7 @@ public class PdfToImageUri {
                         throw new InterruptedIOException("PDF to image conversion cancelled");
                     }
 
-                    File tempFile = new File(context.getCacheDir(),
+                    File tempFile = new File(FileCacheUtils.getSharedCacheDir(context),
                             "pdf_page_" + System.currentTimeMillis() + (i + 1) + ".png");
                     boolean pageSaved = false;
                     try (PdfRenderer.Page page = pdfRenderer.openPage(i)) {

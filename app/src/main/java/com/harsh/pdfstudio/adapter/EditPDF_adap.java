@@ -161,7 +161,7 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
                 try {
                     op.apply(ctx);
                 } catch (Exception e) {
-                    Log.e("EditPDF_adap", "Failed applying page operation", e);
+                    com.harsh.pdfstudio.utils.SafeLog.e("EditPDF_adap", "Failed applying page operation", e);
                 }
             }
         }
@@ -225,7 +225,7 @@ public class EditPDF_adap extends RecyclerView.Adapter<EditPDF_adap.ViewHolder> 
                                 bitmap = renderBitmap.renderPage(item.getPdfPageIndex(), activeRenderer);
                                 bitmap = applyOperationsIfPresent(itemId, bitmap);
                             } catch (Exception e) {
-                                Log.e("EditPDF_adap", "Failed to render page " + item.getPdfPageIndex(), e);
+                                com.harsh.pdfstudio.utils.SafeLog.e("EditPDF_adap", "Failed to render page " + item.getPdfPageIndex(), e);
                             }
 
                             if (isShutdown || holder.renderGeneration != generation) {

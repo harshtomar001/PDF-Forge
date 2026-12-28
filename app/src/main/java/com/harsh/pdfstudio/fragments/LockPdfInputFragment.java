@@ -130,18 +130,29 @@ public class LockPdfInputFragment extends Fragment {
         }
     }
 
+    private final java.util.concurrent.atomic.AtomicInteger pickGeneration = new java.util.concurrent.atomic.AtomicInteger(0);
+
     private void onPdfSelected(Uri uri) {
         selectedPdfUri = uri;
-        String name = GetFileName.getFileName(requireContext(), uri);
-        long bytes = File_Size.getFileSize(requireContext(), uri);
-        int pages = Page_Count.getPdfPageCount(requireContext(), uri);
-
-        if (fileNameTv != null) fileNameTv.setText(name != null ? name : "Selected PDF");
-        if (fileMetaTv != null) {
-            String pageStr = pages > 0 ? (" • " + pages + " Pages") : "";
-            fileMetaTv.setText(Byte_MB.convertByte(bytes) + pageStr);
-        }
+        if (fileNameTv != null) fileNameTv.setText("Loading PDF...");
+        if (fileMetaTv != null) fileMetaTv.setText("");
         if (pickPdfBtn != null) pickPdfBtn.setText("Change");
+
+        com.harsh.pdfstudio.utils.PdfMetadataLoader.loadAsync(
+                requireContext(),
+                uri,
+                pickGeneration,
+                metadata -> {
+                    if (!isAdded() || isRemoving() || getView() == null) return;
+                    if (fileNameTv != null) {
+                        fileNameTv.setText(metadata.displayName != null ? metadata.displayName : "Selected PDF");
+                    }
+                    if (fileMetaTv != null) {
+                        String pageStr = metadata.pageCount > 0 ? (" • " + metadata.pageCount + " Pages") : "";
+                        fileMetaTv.setText(Byte_MB.convertByte(metadata.sizeBytes) + pageStr);
+                    }
+                }
+        );
     }
 
     private void updateStrengthLabel(String pwd) {

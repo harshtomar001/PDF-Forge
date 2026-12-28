@@ -85,7 +85,11 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
     }
 
     private File createMultiPagePdf(int pageCount) throws IOException {
-        File pdfFile = File.createTempFile("b2h4b2_src_", ".pdf", context.getCacheDir());
+        File pdfFile = File.createTempFile(
+                "b2h4b2_src_",
+                ".pdf",
+                com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context)
+        );
         tempFiles.add(pdfFile);
         PdfDocument doc = new PdfDocument();
         try {
@@ -107,6 +111,19 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
     private Set<String> snapshotCacheNames(String prefix) {
         Set<String> names = new HashSet<>();
         File[] files = context.getCacheDir().listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (f.getName().startsWith(prefix)) {
+                    names.add(f.getName());
+                }
+            }
+        }
+        return names;
+    }
+
+    private Set<String> snapshotSharedCacheNames(String prefix) {
+        Set<String> names = new HashSet<>();
+        File[] files = com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context).listFiles();
         if (files != null) {
             for (File f : files) {
                 if (f.getName().startsWith(prefix)) {
@@ -316,7 +333,7 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
         Uri pdfUri = FileProvider.getUriForFile(
                 context, context.getPackageName() + ".provider", pdfFile);
 
-        Set<String> cacheBefore = snapshotCacheNames("");
+        Set<String> cacheBefore = snapshotSharedCacheNames("");
         java.util.concurrent.CountDownLatch firstWorkerPaused = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.CountDownLatch releaseWorker = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.atomic.AtomicInteger callbackCount = new java.util.concurrent.atomic.AtomicInteger(0);
@@ -369,7 +386,7 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
             assertTrue("Cancelled extract must throw IOException", thrown[0] instanceof IOException);
             assertEquals("Page 2 callback must not fire after cancellation", 1, callbackCount.get());
             assertEquals("No orphaned extract files may remain in cacheDir",
-                    cacheBefore, snapshotCacheNames(""));
+                    cacheBefore, snapshotSharedCacheNames(""));
         } finally {
             releaseWorker.countDown();
             new ExtractPDF().setOnPageExtract(null);
@@ -379,8 +396,9 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
     @Test
     public void imageConversion_midBatchCancellation_waitsForActiveWorkerAndLeavesNoOrphanedFiles()
             throws Exception {
-        File img1 = File.createTempFile("b2h4b2_ic1_", ".png", context.getCacheDir());
-        File img2 = File.createTempFile("b2h4b2_ic2_", ".png", context.getCacheDir());
+        File sharedDir = com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context);
+        File img1 = File.createTempFile("b2h4b2_ic1_", ".png", sharedDir);
+        File img2 = File.createTempFile("b2h4b2_ic2_", ".png", sharedDir);
         tempFiles.add(img1);
         tempFiles.add(img2);
         for (File f : Arrays.asList(img1, img2)) {
@@ -528,7 +546,7 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
         Uri pdfUri = FileProvider.getUriForFile(
                 context, context.getPackageName() + ".provider", pdfFile);
 
-        Set<String> cacheBefore = snapshotCacheNames("");
+        Set<String> cacheBefore = snapshotSharedCacheNames("");
         java.util.concurrent.CountDownLatch workerPaused = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.CountDownLatch releaseWorker = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.atomic.AtomicInteger callbackCount = new java.util.concurrent.atomic.AtomicInteger(0);
@@ -574,16 +592,16 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
 
             // While worker is STILL active, caller must NOT have deleted the already-published file
             assertTrue("Already-published file must not be deleted concurrently before last worker exits",
-                    snapshotCacheNames("").size() > cacheBefore.size());
+                    snapshotSharedCacheNames("").size() > cacheBefore.size());
 
             // Release active worker; last worker to exit must clean up all published outputs
             releaseWorker.countDown();
             long cleanDeadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
-            while (!snapshotCacheNames("").equals(cacheBefore) && System.nanoTime() < cleanDeadline) {
+            while (!snapshotSharedCacheNames("").equals(cacheBefore) && System.nanoTime() < cleanDeadline) {
                 Thread.yield();
             }
             assertEquals("Last exiting worker must clean all published ExtractPDF outputs",
-                    cacheBefore, snapshotCacheNames(""));
+                    cacheBefore, snapshotSharedCacheNames(""));
         } finally {
             releaseWorker.countDown();
             new ExtractPDF().setOnPageExtract(null);
@@ -593,9 +611,10 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
     @Test
     public void imageConversion_twoWorkersTimeout_callerDoesNotRaceAndLastWorkerCleansExternalDirOutputs()
             throws Exception {
-        File img1 = File.createTempFile("b2h4b2_to1_", ".png", context.getCacheDir());
-        File img2 = File.createTempFile("b2h4b2_to2_", ".png", context.getCacheDir());
-        File img3 = File.createTempFile("b2h4b2_to3_", ".png", context.getCacheDir());
+        File sharedDir = com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context);
+        File img1 = File.createTempFile("b2h4b2_to1_", ".png", sharedDir);
+        File img2 = File.createTempFile("b2h4b2_to2_", ".png", sharedDir);
+        File img3 = File.createTempFile("b2h4b2_to3_", ".png", sharedDir);
         tempFiles.add(img1);
         tempFiles.add(img2);
         tempFiles.add(img3);
@@ -702,7 +721,7 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
         Uri pdfUri = FileProvider.getUriForFile(
                 context, context.getPackageName() + ".provider", pdfFile);
 
-        Set<String> cacheBefore = snapshotCacheNames("");
+        Set<String> cacheBefore = snapshotSharedCacheNames("");
         java.util.concurrent.CountDownLatch workerPaused = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.CountDownLatch releaseWorker = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.CountDownLatch poolTerminated = new java.util.concurrent.CountDownLatch(1);
@@ -756,14 +775,14 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
             assertTrue("Cancelled extract must throw IOException", thrown[0] instanceof IOException);
             assertTrue("Caller interrupt status must be preserved", interruptPreserved[0]);
             assertTrue("Published file must remain until active worker finishes",
-                    snapshotCacheNames("").size() > cacheBefore.size());
+                    snapshotSharedCacheNames("").size() > cacheBefore.size());
 
             releaseWorker.countDown();
             assertTrue("Single-thread pool must terminate after active worker exits",
                     poolTerminated.await(10, java.util.concurrent.TimeUnit.SECONDS));
             assertEquals("No success callback may fire after cancellation", 1, callbackCount.get());
             assertEquals("Active worker must clean published files even though queued task never ran",
-                    cacheBefore, snapshotCacheNames(""));
+                    cacheBefore, snapshotSharedCacheNames(""));
         } finally {
             releaseWorker.countDown();
             singleThreadPool.shutdownNow();
@@ -774,9 +793,10 @@ public class Batch2H4B2StreamsResourceCleanupInstrumentedTest {
     @Test
     public void imageConversion_queuedTaskRemovedByShutdownNow_activeWorkerCleansExternalDirOutputs()
             throws Exception {
-        File img1 = File.createTempFile("b2h4b2_q1_", ".png", context.getCacheDir());
-        File img2 = File.createTempFile("b2h4b2_q2_", ".png", context.getCacheDir());
-        File img3 = File.createTempFile("b2h4b2_q3_", ".png", context.getCacheDir());
+        File sharedDir = com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context);
+        File img1 = File.createTempFile("b2h4b2_q1_", ".png", sharedDir);
+        File img2 = File.createTempFile("b2h4b2_q2_", ".png", sharedDir);
+        File img3 = File.createTempFile("b2h4b2_q3_", ".png", sharedDir);
         tempFiles.add(img1);
         tempFiles.add(img2);
         tempFiles.add(img3);

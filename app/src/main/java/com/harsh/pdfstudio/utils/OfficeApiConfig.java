@@ -43,7 +43,7 @@ public final class OfficeApiConfig {
 
     private static volatile Mode activeMode = Mode.REMOTE;
     private static volatile String baseUrl =
-            "https://pdfforge-api.bravecliff-57fc8ba7.indonesiacentral..azurecontainerapps.io";
+            "https://pdfforge-api.bravecliff-57fc8ba7.indonesiacentral.azurecontainerapps.io";
     private static volatile String fallbackBaseUrl =
             "https://pdfforge-render-api.onrender.com";
 

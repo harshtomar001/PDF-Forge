@@ -73,13 +73,17 @@ public class ProfileActivity extends FontBaseActivity {
         binding.profileNotificationsButton.setVisibility(android.view.View.GONE);
         binding.profileNotifications.setVisibility(android.view.View.GONE);
 
-        binding.upgradeButton.setOnClickListener(v -> openUpgradeScreen());
+        if (!com.harsh.pdfstudio.repository.BillingAvailability.isPurchaseFlowAvailable()) {
+            binding.upgradeButton.setVisibility(View.GONE);
+            binding.profileSubscription.setVisibility(View.GONE);
+            binding.profileBilling.setVisibility(View.GONE);
+        } else {
+            binding.upgradeButton.setOnClickListener(v -> openUpgradeScreen());
+            binding.profileSubscription.setOnClickListener(v -> openSubscription());
+            binding.profileBilling.setOnClickListener(v -> openBillingAndPayments());
+        }
 
         binding.profilePersonalInfo.setOnClickListener(v -> openPersonalInformation());
-
-        binding.profileSubscription.setOnClickListener(v -> openSubscription());
-
-        binding.profileBilling.setOnClickListener(v -> openBillingAndPayments());
 
         binding.profileSecurity.setOnClickListener(v -> openSecurity());
 

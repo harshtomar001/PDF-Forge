@@ -113,6 +113,7 @@ public class PageNumbersOutputFragment extends Fragment {
             shareBtn.setOnClickListener(v -> {
                 Intent shareIntent = ShareFiles.sharePDF();
                 shareIntent.putExtra(Intent.EXTRA_STREAM, outputUri);
+                com.harsh.pdfstudio.utils.ShareFiles.attachClipData(shareIntent, outputUri);
                 startActivity(Intent.createChooser(shareIntent, "Share PDF"));
             });
         }

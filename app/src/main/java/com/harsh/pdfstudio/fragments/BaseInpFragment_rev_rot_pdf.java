@@ -42,6 +42,7 @@ import java.util.concurrent.Executors;
 public class BaseInpFragment_rev_rot_pdf extends Fragment {
 
     protected ActivityResultLauncher<Intent> pdfLauncher;
+    private final java.util.concurrent.atomic.AtomicInteger pickGeneration = new java.util.concurrent.atomic.AtomicInteger(0);
     protected  ArrayList<FileItem> list=new ArrayList<>(); // for selecting pdfs
     protected  ArrayList<Uri> prev_imagesUri;
     protected TextView fileName;
@@ -206,16 +207,23 @@ public class BaseInpFragment_rev_rot_pdf extends Fragment {
                         com.harsh.pdfstudio.utils.SafUriPermissionHelper.persistReadPermission(requireContext(), data);
 
                         if (data.getData()!=null){
-                            Uri  uri=data.getData();
-
-                            list.clear();
-                            list.add(new FileItem(GetFileName.getFileName(requireContext(),uri),
+                            Uri uri = data.getData();
+                            com.harsh.pdfstudio.utils.PdfMetadataLoader.loadAsync(
+                                    requireContext(),
                                     uri,
-                                    File_Size.getFileSize(requireContext(),uri),
-                                    Page_Count.getPdfPageCount(requireContext(),uri)));
-                            updateUI();
-
-
+                                    pickGeneration,
+                                    metadata -> {
+                                        if (!isAdded() || isRemoving() || getView() == null) return;
+                                        list.clear();
+                                        list.add(new FileItem(
+                                                metadata.displayName,
+                                                uri,
+                                                metadata.sizeBytes,
+                                                metadata.pageCount
+                                        ));
+                                        updateUI();
+                                    }
+                            );
                         }
 
                     }

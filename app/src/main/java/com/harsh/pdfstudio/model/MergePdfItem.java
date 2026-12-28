@@ -2,6 +2,7 @@ package com.harsh.pdfstudio.model;
 
 import android.net.Uri;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 
@@ -49,5 +50,21 @@ public class MergePdfItem {
             return String.format(Locale.getDefault(), "%.2f MB", mb);
         }
         return String.format(Locale.getDefault(), "%.0f KB", kb);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof MergePdfItem)) return false;
+        MergePdfItem that = (MergePdfItem) o;
+        return size == that.size
+                && Objects.equals(id, that.id)
+                && Objects.equals(uri, that.uri)
+                && Objects.equals(name, that.name);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, uri, name, size);
     }
 }

@@ -98,7 +98,7 @@ public class DocxViewerActivity extends FontBaseActivity {
             tempUri = getIntent().getData();
         }
 
-        if (!isSupportedDocumentUri(tempUri)) {
+        if (!isSupportedDocumentUri(this, tempUri)) {
             errorMessage = "No valid document selected or unsupported file URI.";
         } else {
             final Uri uri = tempUri;
@@ -109,9 +109,30 @@ public class DocxViewerActivity extends FontBaseActivity {
     }
 
     public static boolean isSupportedDocumentUri(Uri uri) {
+        return isSupportedDocumentUri(null, uri);
+    }
+
+    public static boolean isSupportedDocumentUri(android.content.Context context, Uri uri) {
         if (uri == null) return false;
         String scheme = uri.getScheme();
-        return "content".equalsIgnoreCase(scheme) || "file".equalsIgnoreCase(scheme);
+        if ("content".equalsIgnoreCase(scheme)) {
+            return true;
+        }
+        if ("file".equalsIgnoreCase(scheme)) {
+            String path = uri.getPath();
+            if (path == null || path.contains("..")) {
+                return false;
+            }
+            if (context != null && context.getApplicationInfo() != null
+                    && context.getApplicationInfo().dataDir != null) {
+                String dataDir = context.getApplicationInfo().dataDir;
+                if (path.startsWith(dataDir)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     public static boolean isTrustedViewerAssetUri(Uri uri) {

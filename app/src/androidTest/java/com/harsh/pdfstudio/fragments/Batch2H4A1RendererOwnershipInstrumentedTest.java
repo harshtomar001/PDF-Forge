@@ -215,53 +215,43 @@ public class Batch2H4A1RendererOwnershipInstrumentedTest {
         final ParcelFileDescriptor[] pfd2Holder = new ParcelFileDescriptor[1];
 
         try (ActivityScenario<EditPDF> scenario = ActivityScenario.launch(EditPDF.class)) {
-            // 1. Load PDF 1
+            // 1. Load PDF 1 (async via Edit_pdf_Inp_frag.loadData -> settingUpAdapter)
             scenario.onActivity(activity -> {
                 Edit_pdf_Inp_frag inp = getEditInpFrag(activity);
                 inp.pdfList[0] = new FileItem(samplePdf1.getName(), Uri.fromFile(samplePdf1), samplePdf1.length(), 2);
                 invokeNoArg(inp, "loadData");
-
-                Store_pdf_VM_edt_pdf_inp_frag vm = new ViewModelProvider(activity).get(Store_pdf_VM_edt_pdf_inp_frag.class);
-                r1Holder[0] = vm.pdfRenderer;
-                pfd1Holder[0] = vm.pdfFileDescriptor;
-                assertNotNull(r1Holder[0]);
-                assertNotNull(pfd1Holder[0]);
-                assertFalse(PdfRendererLock.isClosed(r1Holder[0]));
-                assertTrue("Expected open kernel FD for samplePdf1", hasOpenFdForPath(samplePdf1));
             });
+            waitForRendererLoaded(scenario, r1Holder, pfd1Holder, null);
+            assertFalse(PdfRendererLock.isClosed(r1Holder[0]));
+            assertTrue("Expected open kernel FD for samplePdf1", hasOpenFdForPath(samplePdf1));
 
             // 2. Replace with PDF 2 -> PDF 1's renderer and PFD must be released cleanly
             scenario.onActivity(activity -> {
                 Edit_pdf_Inp_frag inp = getEditInpFrag(activity);
                 inp.pdfList[0] = new FileItem(samplePdf2.getName(), Uri.fromFile(samplePdf2), samplePdf2.length(), 3);
                 invokeNoArg(inp, "loadData");
-
-                assertTrue("Replaced PdfRenderer must be marked closed", PdfRendererLock.isClosed(r1Holder[0]));
-                assertRendererClosed(r1Holder[0]);
-                assertPfdClosed(pfd1Holder[0]);
-                assertFalse("Replaced samplePdf1 FD must be closed", hasOpenFdForPath(samplePdf1));
-
-                Store_pdf_VM_edt_pdf_inp_frag vm = new ViewModelProvider(activity).get(Store_pdf_VM_edt_pdf_inp_frag.class);
-                r2Holder[0] = vm.pdfRenderer;
-                pfd2Holder[0] = vm.pdfFileDescriptor;
-                assertNotNull(r2Holder[0]);
-                assertNotNull(pfd2Holder[0]);
-                assertNotSame(r1Holder[0], r2Holder[0]);
-                assertFalse(PdfRendererLock.isClosed(r2Holder[0]));
-                assertTrue("Expected open kernel FD for samplePdf2", hasOpenFdForPath(samplePdf2));
             });
+            waitForRendererLoaded(scenario, r2Holder, pfd2Holder, r1Holder[0]);
+            assertTrue("Replaced PdfRenderer must be marked closed", PdfRendererLock.isClosed(r1Holder[0]));
+            assertRendererClosed(r1Holder[0]);
+            assertPfdClosed(pfd1Holder[0]);
+            assertFalse("Replaced samplePdf1 FD must be closed", hasOpenFdForPath(samplePdf1));
+            assertNotSame(r1Holder[0], r2Holder[0]);
+            assertFalse(PdfRendererLock.isClosed(r2Holder[0]));
+            assertTrue("Expected open kernel FD for samplePdf2", hasOpenFdForPath(samplePdf2));
 
-            // 3. Attempt partial load with corrupt file (openFileDescriptor succeeds, new PdfRenderer fails)
+            // 3. Attempt partial load with corrupt file (async open fails cleanly without leaking PFD)
             scenario.onActivity(activity -> {
                 Edit_pdf_Inp_frag inp = getEditInpFrag(activity);
                 inp.pdfList[0] = new FileItem(corruptPdf.getName(), Uri.fromFile(corruptPdf), corruptPdf.length(), 1);
-                try {
-                    invokeNoArg(inp, "loadData");
-                    fail("Expected RuntimeException for corrupt PDF");
-                } catch (RuntimeException expected) {
-                    // expected
-                }
-
+                invokeNoArg(inp, "loadData");
+            });
+            long corruptDeadline = System.currentTimeMillis() + 5000L;
+            while (!PdfRendererLock.isClosed(r2Holder[0]) && System.currentTimeMillis() < corruptDeadline) {
+                Thread.sleep(50);
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(activity -> {
                 Store_pdf_VM_edt_pdf_inp_frag vm = new ViewModelProvider(activity).get(Store_pdf_VM_edt_pdf_inp_frag.class);
                 assertNull(vm.pdfRenderer);
                 assertNull(vm.pdfFileDescriptor);
@@ -299,10 +289,11 @@ public class Batch2H4A1RendererOwnershipInstrumentedTest {
                 Edit_pdf_Inp_frag inp = getEditInpFrag(activity);
                 inp.pdfList[0] = new FileItem(samplePdf1.getName(), Uri.fromFile(samplePdf1), samplePdf1.length(), 2);
                 invokeNoArg(inp, "loadData");
+            });
+            waitForRendererLoaded(scenario, vmRenderer, vmPfd, null);
 
+            scenario.onActivity(activity -> {
                 Store_pdf_VM_edt_pdf_inp_frag vm = new ViewModelProvider(activity).get(Store_pdf_VM_edt_pdf_inp_frag.class);
-                vmRenderer[0] = vm.pdfRenderer;
-                vmPfd[0] = vm.pdfFileDescriptor;
                 assertNotNull(vm.adapter);
 
                 // Verify deprecated 2-arg constructor still renders thumbnails cleanly via attached RecyclerView without storing Context
@@ -362,14 +353,21 @@ public class Batch2H4A1RendererOwnershipInstrumentedTest {
                 splitFrag.list.clear();
                 splitFrag.list.add(new FileItem(samplePdf1.getName(), Uri.fromFile(samplePdf1), samplePdf1.length(), 2));
                 invokeNoArg(splitFrag, "updateUi");
-
-                activeRendererHolder[0] = (PdfRenderer) getField(splitFrag, "activePdfRenderer");
-                activePfdHolder[0] = (ParcelFileDescriptor) getField(splitFrag, "activePfd");
-                assertNotNull(activeRendererHolder[0]);
-                assertNotNull(activePfdHolder[0]);
-                assertFalse(PdfRendererLock.isClosed(activeRendererHolder[0]));
-                assertTrue("Expected open kernel FD for split samplePdf1", hasOpenFdForPath(samplePdf1));
             });
+            long splitDeadline = System.currentTimeMillis() + 5000L;
+            while (System.currentTimeMillis() < splitDeadline) {
+                scenario.onActivity(activity -> {
+                    SplitPdf_Inp_Frag splitFrag = getSplitInpFrag(activity);
+                    activeRendererHolder[0] = (PdfRenderer) getField(splitFrag, "activePdfRenderer");
+                    activePfdHolder[0] = (ParcelFileDescriptor) getField(splitFrag, "activePfd");
+                });
+                if (activeRendererHolder[0] != null && activePfdHolder[0] != null) break;
+                Thread.sleep(50);
+            }
+            assertNotNull(activeRendererHolder[0]);
+            assertNotNull(activePfdHolder[0]);
+            assertFalse(PdfRendererLock.isClosed(activeRendererHolder[0]));
+            assertTrue("Expected open kernel FD for split samplePdf1", hasOpenFdForPath(samplePdf1));
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
             PdfRenderer renderer = activeRendererHolder[0];
@@ -646,6 +644,28 @@ public class Batch2H4A1RendererOwnershipInstrumentedTest {
         } finally {
             doc.close();
         }
+    }
+
+    private static void waitForRendererLoaded(
+            ActivityScenario<EditPDF> scenario,
+            PdfRenderer[] rendererOut,
+            ParcelFileDescriptor[] pfdOut,
+            PdfRenderer previousRenderer
+    ) throws Exception {
+        long deadline = System.currentTimeMillis() + 5000L;
+        while (System.currentTimeMillis() < deadline) {
+            scenario.onActivity(activity -> {
+                Store_pdf_VM_edt_pdf_inp_frag vm = new ViewModelProvider(activity).get(Store_pdf_VM_edt_pdf_inp_frag.class);
+                rendererOut[0] = vm.pdfRenderer;
+                pfdOut[0] = vm.pdfFileDescriptor;
+            });
+            if (rendererOut[0] != null && pfdOut[0] != null && rendererOut[0] != previousRenderer) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        assertNotNull("Timed out waiting for async PdfRenderer initialization", rendererOut[0]);
+        assertNotNull("Timed out waiting for async ParcelFileDescriptor initialization", pfdOut[0]);
     }
 
     private static void deleteRecursive(File file) {

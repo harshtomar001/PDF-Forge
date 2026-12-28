@@ -46,6 +46,7 @@ public class UpgradeActivity extends FontBaseActivity {
     private TextView heroPeriod;
     private MaterialButton upgradeNowButton;
     private TextView restorePurchaseButton;
+    private TextView billingUnavailableMessage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,6 +84,7 @@ public class UpgradeActivity extends FontBaseActivity {
 
         upgradeNowButton = findViewById(R.id.upgradeNowButton);
         restorePurchaseButton = findViewById(R.id.restorePurchaseButton);
+        billingUnavailableMessage = findViewById(R.id.billingUnavailableMessage);
     }
 
     private void setupWindowInsets() {
@@ -256,6 +258,23 @@ public class UpgradeActivity extends FontBaseActivity {
                 white
         );
 
+        if (!com.harsh.pdfstudio.repository.BillingAvailability.isPurchaseFlowAvailable()) {
+            monthlyPlanCard.setVisibility(View.GONE);
+            yearlyPlanCard.setVisibility(View.GONE);
+            upgradeNowButton.setEnabled(false);
+            upgradeNowButton.setVisibility(View.GONE);
+            restorePurchaseButton.setVisibility(View.GONE);
+            if (billingUnavailableMessage != null) {
+                billingUnavailableMessage.setVisibility(View.VISIBLE);
+            }
+            heroPrice.setText(R.string.billing_unavailable_hero_title);
+            heroPeriod.setText(R.string.billing_unavailable_hero_subtitle);
+            return;
+        }
+
+        if (billingUnavailableMessage != null) {
+            billingUnavailableMessage.setVisibility(View.GONE);
+        }
         /*
          * These are intentionally isolated placeholder prices because the
          * supplied project has no BillingClient/ProductDetails implementation.
@@ -323,6 +342,9 @@ public class UpgradeActivity extends FontBaseActivity {
     }
 
     private void startPurchaseFlow() {
+        if (!com.harsh.pdfstudio.repository.BillingAvailability.isPurchaseFlowAvailable()) {
+            return;
+        }
         /*
          * TODO: Google Play Billing integration.
          *
@@ -347,6 +369,9 @@ public class UpgradeActivity extends FontBaseActivity {
     }
 
     private void restorePurchase() {
+        if (!com.harsh.pdfstudio.repository.BillingAvailability.isPurchaseFlowAvailable()) {
+            return;
+        }
         /*
          * TODO: Connect this method to the project's BillingClient query/
          * restore-purchases logic once Google Play Billing is implemented.

@@ -484,6 +484,8 @@ public class Edit_pdf_Inp_frag extends Fragment {
 
     }
 
+    private final java.util.concurrent.atomic.AtomicInteger rendererInitGeneration = new java.util.concurrent.atomic.AtomicInteger(0);
+
     private void settingUpAdapter(){
 
         Uri uri=pdfList[0].getUri();
@@ -501,38 +503,90 @@ public class Edit_pdf_Inp_frag extends Fragment {
         }
         pdfRenderer = null;
 
-        ParcelFileDescriptor openedPfd = null;
-        PdfRenderer openedRenderer = null;
-        boolean ownershipTransferred = false;
-        try{
+        final int reqId = rendererInitGeneration.incrementAndGet();
+        final android.content.Context appCtx = requireContext().getApplicationContext();
+        final int pages = pdfList[0].getPageCount();
+        final FileItem currentPdfItem = pdfList[0];
 
-           openedPfd = requireContext().getContentResolver().openFileDescriptor(uri,"r");
-           if (openedPfd == null) {
-               throw new IOException("Unable to open PDF file descriptor");
-           }
-           openedRenderer = new PdfRenderer(openedPfd);
+        if (isDestroyed || executor.isShutdown()) {
+            return;
+        }
 
-           int pages=pdfList[0].getPageCount();
+        executor.execute(() -> {
+            if (isDestroyed || rendererInitGeneration.get() != reqId) {
+                return;
+            }
+            ParcelFileDescriptor openedPfd = null;
+            PdfRenderer openedRenderer = null;
+            try {
+                openedPfd = appCtx.getContentResolver().openFileDescriptor(uri, "r");
+                if (openedPfd == null) {
+                    throw new IOException("Unable to open PDF file descriptor");
+                }
+                openedRenderer = new PdfRenderer(openedPfd);
+                if (isDestroyed || rendererInitGeneration.get() != reqId) {
+                    PdfRendererLock.closeSafely(openedRenderer, openedPfd);
+                    return;
+                }
+                final ArrayList<PageItem> newPages = new ArrayList<>(Math.max(0, pages));
+                for (int i = 0; i < pages; i++) {
+                    newPages.add(new PageItem(i));
+                }
+                final ParcelFileDescriptor finalPfd = openedPfd;
+                final PdfRenderer finalRenderer = openedRenderer;
+                openedPfd = null;
+                openedRenderer = null;
 
-           for(int i=0;i<pages;i++){
-               pdfPages.add(new PageItem(i));
-           }
+                handler.post(() -> {
+                    if (isDestroyed || !isAdded() || getView() == null
+                            || rendererInitGeneration.get() != reqId) {
+                        PdfRendererLock.closeSafely(finalRenderer, finalPfd);
+                        return;
+                    }
+                    boolean ownershipTransferred = false;
+                    try {
+                        pdfPages.clear();
+                        pdfPages.addAll(newPages);
+                        shareData_adap.setFileList(pdfPages);
 
-           shareData_adap.setFileList(pdfPages);
+                        adapter = new EditPDF_adap(finalRenderer);
+                        setItemTouchHelper();
 
-           adapter = new EditPDF_adap(openedRenderer);
-            setItemTouchHelper();
+                        storePdf_edit_pdf.setPdfResources(finalRenderer, finalPfd);
+                        ownershipTransferred = true;
+                        pdfRenderer = finalRenderer;
 
-           storePdf_edit_pdf.setPdfResources(openedRenderer, openedPfd);
-           ownershipTransferred = true;
-           pdfRenderer = openedRenderer;
+                        storePdf_edit_pdf.adapter = adapter;
+                        storePdf_edit_pdf.currentPdf = currentPdfItem;
+                        storePdf_edit_pdf.hasPdfLoaded = true;
+                        storePdf_edit_pdf.pdfSize = pages;
 
-           storePdf_edit_pdf.adapter=adapter;
-           storePdf_edit_pdf.currentPdf=pdfList[0];
-           storePdf_edit_pdf.hasPdfLoaded=true;
-           storePdf_edit_pdf.pdfSize=pdfList[0].getPageCount();
+                        adapter.setFileList(pdfPages);
+                        bindEditAdapterCallbacks();
+                    } catch (Exception e) {
+                        if (ownershipTransferred && storePdf_edit_pdf != null) {
+                            storePdf_edit_pdf.releaseOwnedPdfResources();
+                            storePdf_edit_pdf.hasPdfLoaded = false;
+                        } else {
+                            PdfRendererLock.closeSafely(finalRenderer, finalPfd);
+                        }
+                        pdfRenderer = null;
+                        Toast.makeText(requireContext(), "Unable to open PDF pages", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } catch (Exception e) {
+                PdfRendererLock.closeSafely(openedRenderer, openedPfd);
+                handler.post(() -> {
+                    if (!isDestroyed && isAdded() && getView() != null
+                            && rendererInitGeneration.get() == reqId) {
+                        Toast.makeText(requireContext(), "Unable to open PDF pages", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
+    }
 
-            adapter.setFileList(pdfPages);
+    private void bindEditAdapterCallbacks() {
 
 
             adapter.onPDFPage(new EditPDF_adap.onPDFPageClicks() {
@@ -646,19 +700,6 @@ public class Edit_pdf_Inp_frag extends Fragment {
                     }
                 });
             }
-
-
-        }
-        catch (Exception e){
-            if (ownershipTransferred && storePdf_edit_pdf != null) {
-                storePdf_edit_pdf.releaseOwnedPdfResources();
-                storePdf_edit_pdf.hasPdfLoaded = false;
-            } else {
-                PdfRendererLock.closeSafely(openedRenderer, openedPfd);
-            }
-            pdfRenderer = null;
-            throw new RuntimeException(e);
-        }
     }
 
     private void modifyUiForPageSelected(boolean hasSelection, boolean hasMultipleSelection){

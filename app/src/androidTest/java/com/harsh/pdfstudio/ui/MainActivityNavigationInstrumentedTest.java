@@ -220,16 +220,29 @@ public class MainActivityNavigationInstrumentedTest {
             });
             assertTrue(openLatch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
 
+            CountDownLatch closeLatch = new CountDownLatch(1);
             scenario.onActivity(activity -> {
+                DrawerLayout drawer = activity.findViewById(R.id.drawerLayout);
+                drawer.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+                    @Override
+                    public void onDrawerClosed(@NonNull View drawerView) {
+                        closeLatch.countDown();
+                    }
+                });
                 View privacyItem = activity.findViewById(R.id.item_privacy);
                 assertNotNull(privacyItem);
                 privacyItem.performClick();
+                if (!drawer.isDrawerOpen(GravityCompat.START)) {
+                    closeLatch.countDown();
+                }
             });
 
             Activity launched = monitor.waitForActivityWithTimeout(TIMEOUT_SECONDS * 1000L);
             assertNotNull("PrivacyPolicy should launch from drawer", launched);
             launched.finish();
 
+            assertTrue("Drawer failed to close after PrivacyPolicy navigation",
+                    closeLatch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             scenario.onActivity(activity -> {
                 DrawerLayout drawer = activity.findViewById(R.id.drawerLayout);
@@ -310,7 +323,7 @@ public class MainActivityNavigationInstrumentedTest {
                 RecyclerView rv = activity.findViewById(R.id.recyclerView_tools);
                 assertNotNull(rv);
                 assertNotNull(rv.getAdapter());
-                assertEquals(13, rv.getAdapter().getItemCount());
+                assertEquals(14, rv.getAdapter().getItemCount());
 
                 // Position 2 in MoreTools list is "Merge PDF" -> MergePdfActivity
                 RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(2);

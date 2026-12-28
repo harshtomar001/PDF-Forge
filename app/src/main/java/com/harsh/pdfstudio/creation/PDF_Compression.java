@@ -32,38 +32,53 @@ public class PDF_Compression {
             throw new IOException("No valid PDF selected for compression");
         }
 
-        PDFBoxResourceLoader.init(context.getApplicationContext());
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
         Uri pdfUri = pdfList.get(0).getUri();
         File inputFile = copyUriToTempFile(context, pdfUri);
-        File outputFile = new File(context.getCacheDir(), "cmp_" + outputFileName);
+        String safeOutName = (outputFileName == null || outputFileName.trim().isEmpty())
+                ? com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("compressed_")
+                : outputFileName.trim();
+        if (!safeOutName.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) {
+            safeOutName = safeOutName + ".pdf";
+        }
+        File outputFile = new File(com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context), "cmp_" + safeOutName);
         boolean success = false;
 
-        try (PDDocument document = PDDocument.load(inputFile, MemoryUsageSetting.setupMixed(4L * 1024L * 1024L))) {
-            checkInterrupted();
-            document.setAllSecurityToBeRemoved(true);
+        try {
+            try (PDDocument document = PDDocument.load(inputFile, MemoryUsageSetting.setupMixed(4L * 1024L * 1024L))) {
+                checkInterrupted();
+                document.setAllSecurityToBeRemoved(true);
 
-            if (mode == CompressMode.LARGE) {
-                compressImages(document, 0.65f, false);
-            } else if (mode == CompressMode.EXTREME) {
-                compressImages(document, 0.45f, true);
+                if (mode == CompressMode.LARGE) {
+                    compressImages(document, 0.65f, false);
+                } else if (mode == CompressMode.EXTREME) {
+                    compressImages(document, 0.45f, true);
+                }
+
+                checkInterrupted();
+                document.save(outputFile);
+                success = true;
+            } finally {
+                if (!success) {
+                    deleteQuietly(inputFile);
+                    deleteQuietly(outputFile);
+                }
             }
 
-            checkInterrupted();
-            document.save(outputFile);
-            success = true;
-        } finally {
-            if (!success) {
-                deleteQuietly(inputFile);
+            if (outputFile.length() > inputFile.length()) {
                 deleteQuietly(outputFile);
+                if (!inputFile.renameTo(outputFile)) {
+                    copyFile(inputFile, outputFile);
+                    deleteQuietly(inputFile);
+                }
+                return outputFile;
             }
+            deleteQuietly(inputFile);
+            return outputFile;
+        } finally {
+            deleteQuietly(inputFile);
+            com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(inputFile);
         }
-
-        if (outputFile.length() > inputFile.length()) {
-            deleteQuietly(outputFile);
-            return inputFile;
-        }
-        deleteQuietly(inputFile);
-        return outputFile;
     }
 
      private static void checkInterrupted() throws InterruptedIOException {
@@ -81,7 +96,10 @@ public class PDF_Compression {
 
      private static File copyUriToTempFile(Context context, Uri uri) throws IOException {
 
-        File tempFile = new File(context.getCacheDir(), "temp_input_" + System.currentTimeMillis());
+        File tempFile = com.harsh.pdfstudio.processing.JobStorageLifecycleManager.createProtectedTempFile(
+                "cmp_in_", ".pdf", context.getCacheDir()
+        );
+        boolean copied = false;
 
         try (
                 InputStream inputStream = context.getContentResolver().openInputStream(uri);
@@ -99,10 +117,29 @@ public class PDF_Compression {
                 checkInterrupted();
                 outputStream.write(buffer, 0, read);
             }
+            outputStream.flush();
+            copied = true;
+        } finally {
+            if (!copied) {
+                deleteQuietly(tempFile);
+                com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(tempFile);
+            }
         }
 
         return tempFile;
     }
+
+     private static void copyFile(File src, File dst) throws IOException {
+         try (InputStream in = new java.io.FileInputStream(src);
+              FileOutputStream out = new FileOutputStream(dst)) {
+             byte[] buffer = new byte[8192];
+             int read;
+             while ((read = in.read(buffer)) != -1) {
+                 out.write(buffer, 0, read);
+             }
+             out.flush();
+         }
+     }
 
      private static void compressImages(PDDocument document, float quality, boolean resize) throws InterruptedIOException {
         for (PDPage page : document.getPages()) {

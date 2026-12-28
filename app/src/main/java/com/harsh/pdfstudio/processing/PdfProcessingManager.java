@@ -100,11 +100,6 @@ public class PdfProcessingManager {
             @NonNull List<JobInputReference> inputs,
             @Nullable String optionsJson
     ) {
-        ProcessingJobEntity existing = repository.getByIdSync(jobId);
-        if (existing != null) {
-            return jobId;
-        }
-
         ProcessingJobEntity entity = new ProcessingJobEntity(
                 jobId,
                 operationType,
@@ -113,7 +108,7 @@ public class PdfProcessingManager {
                 ProcessingJobEntity.STATUS_QUEUED,
                 System.currentTimeMillis()
         );
-        if (!repository.insertSync(entity)) {
+        if (!JobStorageLifecycleManager.insertJobIfAbsentUnderLock(repository, entity)) {
             return jobId;
         }
 
@@ -149,11 +144,6 @@ public class PdfProcessingManager {
             @NonNull List<JobInputReference> inputs,
             @Nullable String optionsJson
     ) {
-        ProcessingJobEntity existing = repository.getByIdSync(jobId);
-        if (existing != null) {
-            return jobId;
-        }
-
         ProcessingJobEntity entity = new ProcessingJobEntity(
                 jobId,
                 operationType,
@@ -162,7 +152,7 @@ public class PdfProcessingManager {
                 ProcessingJobEntity.STATUS_QUEUED,
                 System.currentTimeMillis()
         );
-        if (!repository.insertSync(entity)) {
+        if (!JobStorageLifecycleManager.insertJobIfAbsentUnderLock(repository, entity)) {
             return jobId;
         }
 
@@ -200,6 +190,7 @@ public class PdfProcessingManager {
             @NonNull EnqueueCallback callback
     ) {
         String jobId = UUID.randomUUID().toString();
+        JobStorageLifecycleManager.beginInFlightJobRegistration(jobId);
         JobStorageLifecycleManager.reserveUriPermissions(jobId, uris);
         AppExecutors.diskIo().execute(() -> {
             try {
@@ -218,6 +209,7 @@ public class PdfProcessingManager {
                     refs.add(new JobInputReference(uri.toString(), name, persisted, stagedPath));
                 }
                 enqueueHeavyJobWithId(jobId, operationType, refs, optionsJson);
+                JobStorageLifecycleManager.endInFlightJobRegistration(jobId);
                 JobStorageLifecycleManager.releaseUriReservation(jobId);
                 mainHandler.post(() -> callback.onEnqueued(jobId));
                 JobStorageLifecycleManager.cleanupAbandonedFiles(
@@ -225,9 +217,11 @@ public class PdfProcessingManager {
                 );
             } catch (Throwable t) {
                 JobInputReference.cleanupJobInputs(appContext, jobId);
+                JobStorageLifecycleManager.endInFlightJobRegistration(jobId);
                 JobStorageLifecycleManager.releaseUriReservation(jobId);
                 mainHandler.post(() -> callback.onError(t));
             } finally {
+                JobStorageLifecycleManager.endInFlightJobRegistration(jobId);
                 JobStorageLifecycleManager.releaseUriReservation(jobId);
             }
         });

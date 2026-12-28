@@ -188,7 +188,7 @@
     <string name="_90">90°</string>
     <string name="preview_after_rotation_90">Preview (After rotation %1$d°)</string>
     <string name="showing_n_Pages_from_m_pages">Showing %1$d out of %2$d</string>
-    <string name="pdf_rotated_successfully">PDF Rotated SuccessFully!</string>
+    <string name="pdf_rotated_successfully">PDF Rotated Successfully!</string>
     <string name="your_pdf_is_rotated_and_is_ready_to_download">Your PDF is rotated and is ready to download.</string>
     <string name="reverse_the_pages_of_your_pdf">Reverse the pages of your PDF</string>
     <string name="reverse_pdf">Reverse PDF</string>
@@ -200,6 +200,7 @@
     <string name="your_pdf_is_reversed_and_ready_to_download">Your PDF is reversed and ready to Download</string>
     <string name="no_recent_files">No Recent Files</string>
     <string name="extract_all_images_text">Upload a PDF file to extract all images or select specific pages.</string>
+    <string name="compress_upload_subtitle">Upload a PDF file to reduce its file size while keeping it readable.</string>
     <string name="extract_images">Extract Images</string>
     <string name="fetch_images_from_pdf">Fetch Images from PDF</string>
     <string name="image_extracted">Image Extracted</string>
@@ -225,7 +226,7 @@
     <string name="_70_quality">~ 70% Quality</string>
     <string name="_40_quality">~ 40% Quality</string>
     <string name="_10">~ 10%</string>
-    <string name="pdf_compressed_successfully">PDF Compressed SuccessFully!</string>
+    <string name="pdf_compressed_successfully">PDF Compressed Successfully!</string>
     <string name="_30">~ 30%</string>
     <string name="_60">~ 60%</string>
     <string name="this_document_is_already_highly_compressed_no_significant_size_reduction_was_possible">This document is already highly compressed. No significant size reduction was possible.</string>
@@ -537,7 +538,7 @@
     <string name="action_cancel">CANCEL</string>
     <string name="action_clear">CLEAR</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_subtitle">Customize PDF Studio to your preferences</string>
+    <string name="settings_subtitle">Customize PDF Forge to your preferences</string>
     <string name="section_appearance">Appearance</string>
     <string name="section_pdf_settings">PDF Settings</string>
     <string name="section_storage">Storage</string>
@@ -545,7 +546,7 @@
     <string name="section_pdf_operations">PDF Operations</string>
     <string name="section_about">About</string>
     <string name="row_theme_title">Theme</string>
-    <string name="row_theme_desc">Choose how PDF Studio looks</string>
+    <string name="row_theme_desc">Choose how PDF Forge looks</string>
     <string name="row_accent_color_title">Accent Color</string>
     <string name="row_accent_color_desc">Customize the application accent color</string>
     <string name="dialog_theme_title">Theme</string>
@@ -574,11 +575,11 @@
     <string name="row_open_after_creation_title">Open PDF After Creation</string>
     <string name="row_open_after_creation_desc">Automatically open PDFs after they are generated</string>
     <string name="row_save_generated_title">Save Generated PDFs</string>
-    <string name="row_save_generated_desc">Keep generated PDFs inside PDF Studio history</string>
+    <string name="row_save_generated_desc">Keep generated PDFs inside PDF Forge history</string>
     <string name="row_ask_overwrite_title">Ask Before Overwriting</string>
     <string name="row_ask_overwrite_desc">Confirm before replacing an existing file</string>
-    <string name="row_about_app_title">About PDF Studio</string>
-    <string name="row_about_app_desc">Learn more about PDF Studio</string>
+    <string name="row_about_app_title">About PDF Forge</string>
+    <string name="row_about_app_desc">Learn more about PDF Forge</string>
     <string name="row_help_support_title">Help &amp; Support</string>
     <string name="row_help_support_desc">Get help or report a problem</string>
     <string name="row_terms_title">Terms &amp; Services</string>
@@ -976,5 +977,29 @@
     <string name="create_quality_original_desc">Preserves source image resolution without JPEG recompression.</string>
     <string name="create_quality_generate_cta">Generate PDF</string>
     <string name="all_pdf_processing_happens_locally_on_your_device">All PDF processing happens locally on your device.</string>
+
+    <!-- Phase 8D: Accessibility & Merge PDF error resources -->
+    <string name="menu_history">History</string>
+    <string name="merge_err_corrupted_title">Corrupted PDF</string>
+    <string name="merge_err_corrupted_message">This PDF appears to be corrupted or cannot be processed.</string>
+    <string name="merge_err_corrupted_desc">One or more selected PDF files could not be parsed. The file may be truncated, damaged, or not a valid PDF.</string>
+    <string name="merge_err_corrupted_badge">Error: Corrupted or unreadable file</string>
+    <string name="merge_err_protected_title">Password Protected PDF</string>
+    <string name="merge_err_protected_message">This PDF is password protected and cannot be merged while locked.</string>
+    <string name="merge_err_protected_desc">Unlock this PDF first using the Unlock PDF tool, or choose a different unprotected file.</string>
+    <string name="merge_err_protected_badge">Error: Password-protected PDF</string>
+    <string name="merge_err_storage_title">Storage error</string>
+    <string name="merge_err_storage_message">PDF Forge could not prepare storage for the merged PDF.</string>
+    <string name="merge_err_storage_desc">Unable to create or access the output directory on your device.</string>
+    <string name="merge_err_storage_badge">Error: Storage unavailable</string>
+    <string name="merge_err_creation_title">Merge failed</string>
+    <string name="merge_err_creation_message">The merged PDF could not be created.</string>
+
+    <!-- Phase 9C: Release-safe billing unavailable strings -->
+    <string name="billing_unavailable_hero_title">Free</string>
+    <string name="billing_unavailable_hero_subtitle">All core tools included</string>
+    <string name="billing_unavailable_message">Subscriptions and in-app purchases are not available in this release. All core PDF tools remain free to use.</string>
+    <string name="subscription_free_release_subtitle">All core PDF tools are included for free in this release.</string>
+    <string name="subscription_free_release_note">Subscriptions are not available in this release.</string>
 
 </resources>

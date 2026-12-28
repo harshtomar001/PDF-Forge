@@ -95,10 +95,10 @@ public class PdfWatermarkHelper {
             throw new IOException("Please select a watermark image");
         }
 
-        PDFBoxResourceLoader.init(context.getApplicationContext());
-        File inputFile = copyUriToCache(context, pdfUri);
+        com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(context);
+        File inputFile = com.harsh.pdfstudio.utils.FileCacheUtils.copyUriToCache(context, pdfUri, "wm_src_");
         File outputFile = new File(
-                context.getCacheDir(),
+                com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context),
                 com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("watermarked_")
         );
 
@@ -168,6 +168,7 @@ public class PdfWatermarkHelper {
                 //noinspection ResultOfMethodCallIgnored
                 inputFile.delete();
             }
+            com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(inputFile);
             if (!success && outputFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 outputFile.delete();
@@ -306,22 +307,5 @@ public class PdfWatermarkHelper {
 
     private static float clamp01(float v) {
         return Math.max(0f, Math.min(1f, v));
-    }
-
-    private static File copyUriToCache(Context context, Uri uri) throws IOException {
-        File temp = new File(context.getCacheDir(), com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("wm_src_"));
-        try (InputStream is = context.getContentResolver().openInputStream(uri);
-             FileOutputStream fos = new FileOutputStream(temp)) {
-            if (is == null) {
-                throw new IOException("Unable to open selected PDF");
-            }
-            byte[] buf = new byte[64 * 1024];
-            int len;
-            while ((len = is.read(buf)) > 0) {
-                fos.write(buf, 0, len);
-            }
-            fos.flush();
-        }
-        return temp;
     }
 }

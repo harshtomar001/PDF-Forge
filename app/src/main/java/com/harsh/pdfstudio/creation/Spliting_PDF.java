@@ -8,12 +8,12 @@ import androidx.loader.content.Loader;
 
 import com.harsh.pdfstudio.model.FileItem;
 import com.harsh.pdfstudio.utils.GenerateName;
+import com.harsh.pdfstudio.utils.PdfBoxInitializer;
 import com.tom_roush.pdfbox.io.MemoryUsageSetting;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
 import com.tom_roush.pdfbox.pdmodel.PDPage;
 import com.vertlix.utils.file.File_Size;
 import com.vertlix.utils.file.GetFileName;
-import com.vertlix.utils.pdf.Page_Count;
 
 
 import java.io.File;
@@ -25,6 +25,11 @@ import java.util.List;
 
 public class Spliting_PDF {
 
+    public static final class SplitCancelledException extends RuntimeException {
+        public SplitCancelledException(InterruptedIOException cause) {
+            super(cause != null ? cause.getMessage() : "PDF split cancelled", cause);
+        }
+    }
 
     public static Uri getSplitPDF(Context context,
                                   Uri pdfUri,
@@ -33,6 +38,7 @@ public class Spliting_PDF {
         if (context == null || pdfUri == null) {
             throw new IllegalArgumentException("Context and PDF Uri must not be null");
         }
+        PdfBoxInitializer.ensureInitialized(context);
 
         File inputFile = null;
         File outputFile = null;
@@ -53,7 +59,7 @@ public class Spliting_PDF {
                     outputDocument.importPage(page);
                 }
 
-                outputFile = new File(context.getCacheDir(),
+                outputFile = new File(com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context),
                         GenerateName.generateUniqueName(String.format("pg_%d_%d_splt_", fromPage, toPage)));
 
                 outputDocument.save(outputFile);
@@ -63,6 +69,9 @@ public class Spliting_PDF {
                 success = true;
                 return outputUri;
             }
+        } catch (InterruptedIOException e) {
+            Thread.currentThread().interrupt();
+            throw new SplitCancelledException(e);
         } catch (IOException e) {
             throw new RuntimeException(e);
         } finally {
@@ -70,6 +79,7 @@ public class Spliting_PDF {
                 //noinspection ResultOfMethodCallIgnored
                 inputFile.delete();
             }
+            com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(inputFile);
             if (!success && outputFile != null && outputFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 outputFile.delete();
@@ -106,6 +116,7 @@ public class Spliting_PDF {
         if (context == null || pdfUri == null) {
             throw new IllegalArgumentException("Context and PDF Uri must not be null");
         }
+        PdfBoxInitializer.ensureInitialized(context);
 
         ArrayList<FileItem> list = new ArrayList<>();
         List<File> createdFiles = new ArrayList<>();
@@ -140,7 +151,7 @@ public class Spliting_PDF {
                         String fileName = GenerateName.generateUniqueName(
                                 String.format("pg_%d_splt_", i + 1)); // along with .pdf extension
 
-                        outputFile = new File(context.getCacheDir(), fileName);
+                        outputFile = new File(com.harsh.pdfstudio.utils.FileCacheUtils.getSharedCacheDir(context), fileName);
                         outputPDF.save(outputFile);
 
                         Uri uri = FileProvider.getUriForFile(
@@ -150,7 +161,7 @@ public class Spliting_PDF {
                                 GetFileName.getFileName(context, uri),
                                 uri,
                                 File_Size.getFileSize(context, uri),
-                                Page_Count.getPdfPageCount(context, uri));
+                                1);
 
                         createdFiles.add(outputFile);
                         pageSaved = true;
@@ -185,6 +196,9 @@ public class Spliting_PDF {
                 System.gc();
                 return new SplitBatchResult(list, true, totalPages);
             }
+        } catch (InterruptedIOException e) {
+            Thread.currentThread().interrupt();
+            throw new SplitCancelledException(e);
         } catch (IOException e) {
             throw new RuntimeException(e);
         } finally {
@@ -192,6 +206,7 @@ public class Spliting_PDF {
                 //noinspection ResultOfMethodCallIgnored
                 inputFile.delete();
             }
+            com.harsh.pdfstudio.processing.JobStorageLifecycleManager.unregisterProtectedSharedTempFile(inputFile);
             if (!success && !partialOom) {
                 for (File f : createdFiles) {
                     if (f != null && f.exists()) {

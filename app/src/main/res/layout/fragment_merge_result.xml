@@ -130,7 +130,7 @@
                         android:id="@+id/ivPdfPreview"
                         android:layout_width="64dp"
                         android:layout_height="76dp"
-                        android:src="@drawable/ic_pdf_illustration"
+                        android:src="@drawable/ic_merge_pdf_tool"
                         android:contentDescription="@string/cd_pdf_preview"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintStart_toStartOf="parent"

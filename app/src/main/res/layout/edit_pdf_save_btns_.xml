@@ -157,6 +157,7 @@
                         <ImageView
                             android:layout_width="30dp"
                             android:layout_height="30dp"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/edit_text_icon_1" />
 
                         <TextView
@@ -191,6 +192,7 @@
                         <ImageView
                             android:layout_width="30dp"
                             android:layout_height="30dp"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/delete_tray_red" />
 
                         <TextView
@@ -222,6 +224,7 @@
                         <ImageView
                             android:layout_width="30dp"
                             android:layout_height="30dp"
+                            android:importantForAccessibility="no"
                             app:tint="@color/color_text_primary"
                             android:src="@drawable/watermark" />
 
@@ -250,8 +253,9 @@
                         <ImageView
                             android:layout_width="30dp"
                             android:layout_height="30dp"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/extract_icon"
-                            android:tint="#1074e6" />
+                            app:tint="#1074e6" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -281,6 +285,7 @@
                         <ImageView
                             android:layout_width="30dp"
                             android:layout_height="30dp"
+                            android:importantForAccessibility="no"
                             app:tint="@color/color_text_primary"
                             android:src="@drawable/three_dot_horizontal" />
 
