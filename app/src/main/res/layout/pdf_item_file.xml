@@ -85,36 +85,45 @@
                 android:textSize="14.5sp"
                 android:textStyle="bold" />
 
-            <!-- Operation / Type Pill -->
-            <TextView
-                android:id="@+id/pdfOpBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:background="@drawable/history_op_badge_bg"
-                android:fontFamily="@font/inter_medium"
-                android:paddingStart="8dp"
-                android:paddingTop="2dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="2dp"
-                android:text="PDF Document"
-                android:textColor="@color/color_on_blue_surface"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-
-            <!-- Size • Pages • Date Row -->
+            <!-- Operation / Type Pill + Size • Pages Row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="5dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/pdfOpBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/history_op_badge_bg"
+                    android:fontFamily="@font/inter_medium"
+                    android:maxLines="1"
+                    android:paddingStart="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="2dp"
+                    android:text="PDF Document"
+                    android:textColor="@color/color_on_blue_surface"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="5dp"
+                    android:text="•"
+                    android:textColor="@color/color_text_tertiary"
+                    android:textSize="11.5sp" />
 
                 <TextView
                     android:id="@+id/pdfSize"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/inter_medium"
+                    android:maxLines="1"
                     android:text="2.4 MB"
                     android:textColor="@color/color_text_secondary"
                     android:textSize="11.5sp" />
@@ -132,32 +141,26 @@
                     android:id="@+id/pdfPages"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
-                    android:text="12 Pages"
-                    android:textColor="@color/color_text_secondary"
-                    android:textSize="11.5sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_marginEnd="5dp"
-                    android:text="•"
-                    android:textColor="@color/color_text_tertiary"
-                    android:textSize="11.5sp" />
-
-                <TextView
-                    android:id="@+id/pdfDate"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
                     android:maxLines="1"
-                    android:text="Today"
+                    android:text="12 Pages"
                     android:textColor="@color/color_text_secondary"
                     android:textSize="11.5sp" />
             </LinearLayout>
+
+            <!-- Date & Time Row -->
+            <TextView
+                android:id="@+id/pdfDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif"
+                android:maxLines="1"
+                android:text="Today"
+                android:textColor="@color/color_text_secondary"
+                android:textSize="11.5sp" />
         </LinearLayout>
 
         <!-- Action Buttons -->

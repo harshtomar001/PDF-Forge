@@ -186,6 +186,11 @@ public class MergePdfError extends Fragment {
                 showProtectedPdfError(error);
                 break;
 
+            case OUT_OF_MEMORY:
+
+                showOutOfMemoryError(error);
+                break;
+
             case UNKNOWN:
 
             default:
@@ -289,14 +294,31 @@ public class MergePdfError extends Fragment {
         binding.tvProblemFileName.setVisibility(View.GONE);
     }
 
+    private void showOutOfMemoryError(MergePdfErrorItem error) {
+
+        binding.tvErrorTitle.setText("Document Too Large");
+
+        String msg = error.getMessage();
+        binding.tvErrorMessage.setText(
+                msg != null && !msg.trim().isEmpty()
+                        ? msg
+                        : "Not enough memory to merge this many pages. Try merging fewer pages or smaller batches."
+        );
+
+        binding.tvProblemFileName.setVisibility(View.GONE);
+    }
+
     private void showUnknownError(MergePdfErrorItem error) {
 
         binding.tvErrorTitle.setText(
                 "Something went wrong"
         );
 
+        String msg = error.getMessage();
         binding.tvErrorMessage.setText(
-                "PDF Studio couldn't complete this operation."
+                msg != null && !msg.trim().isEmpty()
+                        ? msg
+                        : "PDF Studio couldn't complete this operation."
         );
 
         binding.tvProblemFileName.setVisibility(View.GONE);

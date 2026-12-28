@@ -37,6 +37,7 @@ public class HistoryRepository {
 
     private final RecentFileDao recentFileDao;
 
+    private final Context appContext;
     private final PdfForgeDatabase database;
     private final boolean testInstance;
 
@@ -71,6 +72,7 @@ public class HistoryRepository {
 
         Context appContext = context.getApplicationContext();
 
+        this.appContext = appContext;
         this.database = database;
         this.testInstance = testInstance;
 
@@ -357,7 +359,12 @@ public class HistoryRepository {
             try {
                 ensureLegacyMigrated();
 
+                RecentFileEntity existing = recentFileDao.getById(id);
                 int deleted = recentFileDao.deleteById(id);
+                if (!testInstance && existing != null) {
+                    com.harsh.pdfstudio.storage.AppStorageManager
+                            .deleteDownloadedByHistoryUri(appContext, existing.getPdfUri());
+                }
 
                 mainHandler.post(() -> callback.onSuccess(deleted));
 
@@ -383,6 +390,9 @@ public class HistoryRepository {
                 ensureLegacyMigrated();
 
                 int deleted = recentFileDao.clearAll();
+                if (!testInstance) {
+                    com.harsh.pdfstudio.storage.AppStorageManager.deleteAllDownloadedPdfs(appContext);
+                }
 
                 mainHandler.post(() -> callback.onSuccess(deleted));
 

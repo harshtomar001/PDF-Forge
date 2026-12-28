@@ -53,6 +53,7 @@ public class SplitPDF extends FontBaseActivity {
     boolean multiplePDfs=false;
 
     String original_pdf_name;
+    String partialOomWarning;
 
 
 
@@ -248,7 +249,18 @@ public class SplitPDF extends FontBaseActivity {
             if (ProcessingJobEntity.STATUS_QUEUED.equals(status)
                     || ProcessingJobEntity.STATUS_RUNNING.equals(status)) {
                 frameLayoutProgressBar.setVisibility(View.VISIBLE);
-            if (operationLoaderView != null) operationLoaderView.startAnimation();
+                if (operationLoaderView != null) operationLoaderView.startAnimation();
+                if (progressbarText != null) {
+                    JSONObject runningOpts = PdfEngineSupport.parseOptions(job.getOptionsJson());
+                    boolean isMultiRunning = runningOpts.optBoolean("splitIndividual", false);
+                    if (isMultiRunning && job.getTotalPages() > 0) {
+                        progressbarText.setText(
+                                job.getPagesDone() + " / " + job.getTotalPages() + " PDFs created"
+                        );
+                    } else {
+                        progressbarText.setText("Processing PDF...");
+                    }
+                }
                 return;
             }
 
@@ -264,23 +276,40 @@ public class SplitPDF extends FontBaseActivity {
             original_pdf_name = origName;
 
             if (ProcessingJobEntity.STATUS_COMPLETED.equals(status) && job.getOutputReference() != null) {
+                partialOomWarning = null;
                 if (isMulti) {
                     AppExecutors.diskIo().execute(() -> {
                         ArrayList<FileItem> items = new ArrayList<>();
+                        String oomNotice = null;
                         try {
-                            JSONArray arr = new JSONArray(job.getOutputReference());
-                            for (int i = 0; i < arr.length(); i++) {
-                                Uri u = Uri.parse(arr.getString(i));
-                                String name = GetFileName.getFileName(SplitPDF.this, u);
-                                long size = File_Size.getFileSize(SplitPDF.this, u);
-                                int pages = Page_Count.getPdfPageCount(SplitPDF.this, u);
-                                items.add(new FileItem(name, u, size, pages));
+                            String rawRef = job.getOutputReference().trim();
+                            JSONArray arr;
+                            if (rawRef.startsWith("{")) {
+                                JSONObject obj = new JSONObject(rawRef);
+                                arr = obj.optJSONArray("uris");
+                                if (obj.optBoolean("partialOom", false)) {
+                                    oomNotice = obj.optString("warningMessage",
+                                            "Due to low memory (OOM), the rest of the PDFs were not created.");
+                                }
+                            } else {
+                                arr = new JSONArray(rawRef);
+                            }
+                            if (arr != null) {
+                                for (int i = 0; i < arr.length(); i++) {
+                                    Uri u = Uri.parse(arr.getString(i));
+                                    String name = GetFileName.getFileName(SplitPDF.this, u);
+                                    long size = File_Size.getFileSize(SplitPDF.this, u);
+                                    int pages = Page_Count.getPdfPageCount(SplitPDF.this, u);
+                                    items.add(new FileItem(name, u, size, pages));
+                                }
                             }
                         } catch (Exception ignored) {
                         }
+                        final String finalOomNotice = oomNotice;
                         handler.post(() -> {
                             if (isFinishing() || isDestroyed()) return;
                             list_Of_Multiple_Pdfs = items;
+                            partialOomWarning = finalOomNotice;
                             if (operationLoaderView != null) operationLoaderView.stopAnimation();
                             frameLayoutProgressBar.setVisibility(View.GONE);
                             if (items.isEmpty()) {
@@ -328,6 +357,9 @@ public class SplitPDF extends FontBaseActivity {
 
             viewModel.setFileList(list_Of_Multiple_Pdfs);
             bundle.putBoolean("multiple_Pdfs",true);
+            if (partialOomWarning != null && !partialOomWarning.trim().isEmpty()) {
+                bundle.putString("partial_oom_warning", partialOomWarning);
+            }
 
 
         }

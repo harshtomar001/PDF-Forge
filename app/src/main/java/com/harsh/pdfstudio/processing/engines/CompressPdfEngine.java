@@ -37,7 +37,7 @@ public class CompressPdfEngine implements PdfProcessingEngine {
 
         JSONObject opts = PdfEngineSupport.parseOptions(job.getOptionsJson());
         String modeName = opts.optString("mode", PDF_Compression.CompressMode.LARGE.name());
-        String outName = opts.optString("outputFileName", "compressed_" + System.currentTimeMillis() + ".pdf");
+        String outName = opts.optString("outputFileName", com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("compressed_"));
         PDF_Compression.CompressMode mode;
         try {
             mode = PDF_Compression.CompressMode.valueOf(modeName);

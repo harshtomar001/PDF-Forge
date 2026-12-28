@@ -8,7 +8,10 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.card.MaterialCardView;
 
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.model.CardItem;
@@ -47,6 +50,21 @@ public class MoreToolsAdapter extends RecyclerView.Adapter<MoreToolsAdapter.View
         holder.image.setImageResource(item.getImage());
         holder.title.setText(item.getTitle());
         holder.text.setText(item.getText());
+        boolean isHot = item.isHot();
+        if (holder.hotBadge != null) {
+            holder.hotBadge.setVisibility(isHot ? View.VISIBLE : View.GONE);
+        }
+        if (holder.cardContainer != null) {
+            holder.cardContainer.setBackgroundResource(
+                    isHot ? R.drawable.bg_tool_card_hot_gradient : R.drawable.bg_tool_card_gradient
+            );
+        }
+        if (holder.cardRoot != null) {
+            holder.cardRoot.setStrokeColor(ContextCompat.getColor(
+                    holder.itemView.getContext(),
+                    isHot ? R.color.tool_hot_card_stroke : R.color.color_border
+            ));
+        }
         String desc = (item.getText() == null || item.getText().trim().isEmpty())
                 ? item.getTitle()
                 : item.getTitle() + ", " + item.getText();
@@ -81,6 +99,9 @@ public class MoreToolsAdapter extends RecyclerView.Adapter<MoreToolsAdapter.View
 
         static  class ViewHolder extends RecyclerView.ViewHolder {
 
+        MaterialCardView cardRoot;
+        View cardContainer;
+        View hotBadge;
         ImageView image;
         TextView  title;
         TextView text;
@@ -88,6 +109,9 @@ public class MoreToolsAdapter extends RecyclerView.Adapter<MoreToolsAdapter.View
 
         public ViewHolder (View view){
             super(view);
+            cardRoot=view.findViewById(R.id.tool_card_root);
+            cardContainer=view.findViewById(R.id.tool_card_container);
+            hotBadge=view.findViewById(R.id.hot_badge);
             image=view.findViewById(R.id.image_card_item);
             title=view.findViewById(R.id.title_card_item);
             text=view.findViewById(R.id.text_card_item);

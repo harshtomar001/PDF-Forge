@@ -123,6 +123,10 @@ public final class PdfNotificationHelper {
                 return "Extracting Images";
             case PdfProcessingContract.OP_IMAGE_TO_PDF:
                 return "Creating PDF";
+            case PdfProcessingContract.OP_DOCX_TO_PDF:
+                return "Converting DOCX to PDF";
+            case PdfProcessingContract.OP_PPTX_TO_PDF:
+                return "Converting PPTX to PDF";
             default:
                 return "Processing PDF";
         }

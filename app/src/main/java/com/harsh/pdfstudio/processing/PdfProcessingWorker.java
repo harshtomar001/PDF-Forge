@@ -211,13 +211,17 @@ public class PdfProcessingWorker extends Worker {
 
         } catch (OutOfMemoryError oom) {
             deleteQuietly(attemptFile);
-            String msg = "Insufficient memory to process this document.";
-            if (repository.markFailedSync(jobId, PdfProcessingContract.ERR_OOM, msg, System.currentTimeMillis())) {
-                PdfNotificationHelper.showFailedNotification(appContext, jobId, notifBaseId, job.getOperationType(), msg);
-            } else {
-                PdfNotificationHelper.cancelProgressNotification(appContext, notifBaseId);
+            System.gc();
+            String msg = "Not enough memory to process this document. Try smaller batches.";
+            try {
+                if (repository.markFailedSync(jobId, PdfProcessingContract.ERR_OOM, msg, System.currentTimeMillis())) {
+                    PdfNotificationHelper.showFailedNotification(appContext, jobId, notifBaseId, job.getOperationType(), msg);
+                } else {
+                    PdfNotificationHelper.cancelProgressNotification(appContext, notifBaseId);
+                }
+                JobStorageLifecycleManager.cleanupOnTerminalJob(appContext, repository, jobId, inputs);
+            } catch (OutOfMemoryError ignored) {
             }
-            JobStorageLifecycleManager.cleanupOnTerminalJob(appContext, repository, jobId, inputs);
             return Result.failure(errorData(PdfProcessingContract.ERR_OOM));
 
         } catch (IOException ioEx) {

@@ -50,6 +50,7 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
     TextView shareTextView;
     ImageView shield_image;
     TextView shield_mainText;
+    TextView shield_sub_text;
 
     LinearLayout shieldLayout;
 
@@ -76,7 +77,15 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
         shareTextView=view.findViewById(R.id.share_textView);
         shield_image=view.findViewById(R.id.shield_image);
         shield_mainText=view.findViewById(R.id.shield_main_text);
+        shield_sub_text=view.findViewById(R.id.shield_sub_text);
         shieldLayout=view.findViewById(R.id.bottom_section_);
+
+        com.harsh.pdfstudio.utils.WindowInsetsHelper.applyEdgeToEdgeWithBottomPadding(
+                view,
+                toolbar,
+                2.0f,
+                view.findViewById(R.id.scrollView)
+        );
 
         pdfName = view.findViewById(R.id.pdfName_rot_pdf);
         pdfSize = view.findViewById(R.id.pdfSize_rot_pdf);
@@ -93,11 +102,17 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
         pdf_down=view.findViewById(R.id.ready_download);
 
 
-        backToInpFrag.setOnClickListener(v -> {
+        View.OnClickListener restartOrBack = v -> {
+            if (getActivity() instanceof com.harsh.pdfstudio.ui.ReversePDF) {
+                ((com.harsh.pdfstudio.ui.ReversePDF) getActivity()).startNewReverse();
+            } else if (getActivity() instanceof com.harsh.pdfstudio.ui.RotatePDF) {
+                ((com.harsh.pdfstudio.ui.RotatePDF) getActivity()).startNewRotate();
+            } else {
+                requireActivity().getSupportFragmentManager().popBackStack();
+            }
+        };
 
-            requireActivity().getSupportFragmentManager().popBackStack();
-
-        });
+        backToInpFrag.setOnClickListener(restartOrBack);
 
 
         Bundle bundle = getArguments();
@@ -144,19 +159,21 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
                         final Context appCtx = context.getApplicationContext();
                         final Uri uriToSave = pdfUri;
                         final String sizeSnapshot = size;
-                        new Thread(() -> {
+                        com.harsh.pdfstudio.utils.DownloadLoaderOverlay.show(this, "Downloading File...");
+                        com.harsh.pdfstudio.utils.AppExecutors.diskIo().execute(() -> {
                             int pageCount = Page_Count.getPdfPageCount(appCtx, uriToSave);
                             SaveFile.savePDF(appCtx, uriToSave, finalFileName, pageCount, sizeSnapshot);
-                        }).start();
+                            if (getActivity() != null) {
+                                getActivity().runOnUiThread(() -> com.harsh.pdfstudio.utils.DownloadLoaderOverlay.hide(this));
+                            }
+                        });
                     }
             );
 
 
         });
 
-        backArrow.setOnClickListener(v -> {
-            requireActivity().getSupportFragmentManager().popBackStack();
-        });
+        backArrow.setOnClickListener(restartOrBack);
 
 
         sharePDF.setOnClickListener(v -> {

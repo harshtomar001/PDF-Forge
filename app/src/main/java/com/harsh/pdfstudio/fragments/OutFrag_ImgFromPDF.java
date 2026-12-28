@@ -192,9 +192,15 @@ public class OutFrag_ImgFromPDF extends Fragment {
             ArrayList<ImageItem> imagesToDownload = new ArrayList<>(list);
 
             executorService.execute(() -> {
+                final int totalToDownload = imagesToDownload.size();
+                handler.post(() -> com.harsh.pdfstudio.utils.DownloadLoaderOverlay.show(
+                        this,
+                        "Downloading 0 / " + totalToDownload + " Images..."
+                ));
                 int successCount = 0;
                 int failedCount = 0;
-                for (ImageItem item : imagesToDownload) {
+                for (int idx = 0; idx < totalToDownload; idx++) {
+                    ImageItem item = imagesToDownload.get(idx);
                     try {
                         boolean saved = SaveFile.saveImageFromUri(
                                 context,
@@ -211,12 +217,18 @@ public class OutFrag_ImgFromPDF extends Fragment {
                         failedCount++;
                         e.printStackTrace();
                     }
+                    final int doneCount = idx + 1;
+                    handler.post(() -> com.harsh.pdfstudio.utils.DownloadLoaderOverlay.updateText(
+                            this,
+                            "Downloading " + doneCount + " / " + totalToDownload + " Images..."
+                    ));
                 }
 
                 int finalSuccess = successCount;
                 int finalFailed = failedCount;
 
                 handler.post(() -> {
+                    com.harsh.pdfstudio.utils.DownloadLoaderOverlay.hide(this);
                     if (!isAdded()) return;
                     downloadBtn.setEnabled(true);
                     if (finalFailed == 0) {

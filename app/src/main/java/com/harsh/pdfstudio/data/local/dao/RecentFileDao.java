@@ -108,6 +108,12 @@ public abstract class RecentFileDao {
     public abstract List<RecentFileEntity> getRecentNewestFirst(int limit);
 
     /**
+     * Returns one history record by its stable database ID.
+     */
+    @Query("SELECT * FROM recent_files WHERE id = :id LIMIT 1")
+    public abstract RecentFileEntity getById(long id);
+
+    /**
      * Deletes one history record using its stable database ID.
      */
     @Query("DELETE FROM recent_files WHERE id = :id")

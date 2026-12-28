@@ -48,7 +48,7 @@ public class MergePdfEngine implements PdfProcessingEngine {
         PdfEngineSupport.checkCancelled(reporter);
 
         JSONObject opts = PdfEngineSupport.parseOptions(job.getOptionsJson());
-        String outName = opts.optString("outputFileName", "merged_" + System.currentTimeMillis() + ".pdf");
+        String outName = opts.optString("outputFileName", com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("merged_"));
         if (!outName.endsWith(".pdf")) {
             outName = outName + ".pdf";
         }
@@ -106,7 +106,8 @@ public class MergePdfEngine implements PdfProcessingEngine {
         if (result == null || result.getStatus() == MergeResult.Status.ERROR || result.getFileItem() == null) {
             MergePdfErrorItem err = result != null ? result.getErrorItem() : null;
             String msg = err != null && err.getMessage() != null ? err.getMessage() : "PDF merge failed";
-            throw new PermanentProcessingException(PdfProcessingContract.ERR_CORRUPT_PDF, msg);
+            String errorCode = mapMergeErrorCode(err != null ? err.getErrorType() : null);
+            throw new PermanentProcessingException(errorCode, msg);
         }
 
         FileItem item = result.getFileItem();
@@ -124,6 +125,27 @@ public class MergePdfEngine implements PdfProcessingEngine {
         return PdfEngineSupport.validateAndPublishPdfUri(
                 context, job.getJobId(), outUri, attemptOutputFile, outName
         );
+    }
+
+    private static String mapMergeErrorCode(MergePdfRenderer.MergeErrorType errorType) {
+        if (errorType == null) {
+            return PdfProcessingContract.ERR_CORRUPT_PDF;
+        }
+        switch (errorType) {
+            case PASSWORD_PROTECTED:
+                return PdfProcessingContract.ERR_PASSWORD_PROTECTED;
+            case OUT_OF_MEMORY:
+                return PdfProcessingContract.ERR_OOM;
+            case INPUT_FILE_READ_ERROR:
+                return PdfProcessingContract.ERR_INVALID_INPUT;
+            case OUTPUT_DIRECTORY_ERROR:
+            case OUTPUT_CREATION_ERROR:
+                return PdfProcessingContract.ERR_STORAGE;
+            case CORRUPTED_PDF:
+            case UNKNOWN:
+            default:
+                return PdfProcessingContract.ERR_CORRUPT_PDF;
+        }
     }
 
     private static <E extends Enum<E>> E parseEnum(String name, Class<E> enumClass, E fallback) {

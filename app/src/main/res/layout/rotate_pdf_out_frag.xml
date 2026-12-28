@@ -1,436 +1,390 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_background"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
-
+    android:background="@color/color_background">
 
     <FrameLayout
         android:id="@+id/rotatePDF_toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="@dimen/margin_18dp"
         android:background="@drawable/toolbar_bg_rotp"
-        android:orientation="horizontal"
-        app:layout_constraintTop_toTopOf="parent"
-        >
+        app:layout_constraintTop_toTopOf="parent">
 
-        <ImageView
-            android:id="@+id/back_arrow_rotate_pdf_output"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="center_vertical"
-            android:layout_marginTop="-5dp"
-            android:padding="10dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/back"
-            app:srcCompat="@drawable/ic_back_arrow"
-            app:tint="@color/white" />
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="10dp">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:layout_gravity="center_vertical"
-            android:layout_marginStart="@dimen/margin_50dp"
-            >
+            <ImageView
+                android:id="@+id/back_arrow_rotate_pdf_output"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/back"
+                android:focusable="true"
+                android:padding="10dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:srcCompat="@drawable/ic_back_arrow"
+                app:tint="@color/white" />
 
             <TextView
                 android:id="@+id/output_title"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="16dp"
+                android:fontFamily="@font/inter_medium"
                 android:text="@string/rotatePDF"
                 android:textColor="@color/white"
-                android:textSize="20sp"
+                android:textSize="19sp"
                 android:textStyle="bold"
-                />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@id/back_arrow_rotate_pdf_output"
+                app:layout_constraintTop_toTopOf="parent" />
 
             <TextView
                 android:id="@+id/output_title_text"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="16dp"
+                android:alpha="0.85"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/rotate_pdf_title_text"
-                android:textSize="@dimen/margin_10dp"
-                android:alpha="0.7"
-                android:textColor="@color/white"/>
-
-        </LinearLayout>
-        <ImageView
-            android:id="@+id/imageView5"
-            android:layout_width="@dimen/margin_60dp"
-            android:layout_height="@dimen/margin_60dp"
-            android:alpha="0.4"
-            android:layout_gravity="right"
-            app:srcCompat="@drawable/reverse_pdf_icon_fixed" />
-        <ImageView
-
-            android:layout_width="@dimen/margin_60dp"
-            android:layout_height="@dimen/margin_60dp"
-            android:alpha="0.2"
-            android:layout_gravity="center|bottom"
-            app:srcCompat="@drawable/reverse_pdf_icon_fixed" />
-
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@id/back_arrow_rotate_pdf_output"
+                app:layout_constraintTop_toBottomOf="@id/output_title" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
     </FrameLayout>
 
     <ScrollView
         android:id="@+id/scrollView"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_margin="0dp"
+        android:clipToPadding="false"
         android:fillViewport="true"
-        app:layout_constraintTop_toBottomOf="@id/rotatePDF_toolbar"
+        android:overScrollMode="never"
         app:layout_constraintBottom_toBottomOf="parent"
-        >
-
-
+        app:layout_constraintTop_toBottomOf="@id/rotatePDF_toolbar">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
-
-
-    <ImageView
-        android:id="@+id/img"
-        android:layout_width="match_parent"
-        android:layout_height="300dp"
-        app:srcCompat="@drawable/rotated_pdf_out"
-        app:layout_constraintTop_toBottomOf="@id/rotatePDF_toolbar"
-
-         />
-
-    <LinearLayout
-        android:id="@+id/text"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:layout_margin="@dimen/margin_20dp"
-        app:layout_constraintTop_toBottomOf="@+id/img"
-        >
-
-        <TextView
-            android:id="@+id/pdf_rev_rot_success"
-            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAlignment="center"
-            android:textSize="@dimen/margin_24dp"
-            android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="@color/color_text_primary"
-            android:fontFamily="@font/inter_medium"
-            android:text="@string/pdf_rotated_successfully"
-            tools:ignore="SpUsage" />
-
-        <TextView
-            android:id="@+id/ready_download"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAlignment="center"
-            android:layout_margin="@dimen/margin_20dp"
-            android:textSize="@dimen/margin_18dp"
-            android:textColor="@color/color_text_secondary"
-            android:text="@string/your_pdf_is_rotated_and_is_ready_to_download"
-            tools:ignore="SpUsage"
-            android:alpha="0.8"/>
-
-
-
-
-    </LinearLayout>
-
-
-    <com.google.android.material.card.MaterialCardView
-
-        android:id="@+id/pdf_View"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="@dimen/margin_20dp"
-        android:layout_marginRight="@dimen/margin_20dp"
-        app:layout_constraintTop_toBottomOf="@+id/text"
-        app:cardBackgroundColor="@color/color_surface"
-        app:cardElevation="@dimen/margin_20dp"
-        app:strokeWidth="0dp">
-
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="@dimen/margin_5dp"
-        android:gravity="center_vertical">
-
-        <ImageView
-            android:id="@+id/pdf_icon"
-            android:layout_width="@dimen/margin_60dp"
-            android:layout_height="@dimen/margin_60dp"
-            app:srcCompat="@drawable/pdf_icon_path_text" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/margin_12dp"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:layout_weight="1"
-            >
+            android:paddingStart="20dp"
+            android:paddingTop="22dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="24dp">
 
-            <TextView
-                android:id="@+id/pdfName_rot_pdf"
+            <ImageView
+                android:id="@+id/img"
+                android:layout_width="132dp"
+                android:layout_height="132dp"
+                android:contentDescription="@null"
+                app:srcCompat="@drawable/ic_rotate_pdf_tool" />
+
+            <LinearLayout
+                android:id="@+id/text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="pdfName.pdf"
-                android:textColor="@color/color_text_primary"
-                android:textSize="@dimen/margin_18dp"
-                android:textStyle="bold" />
+                android:layout_marginTop="16dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/pdf_rev_rot_success"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/inter_medium"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:text="@string/pdf_rotated_successfully"
+                    android:textColor="@color/color_text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/ready_download"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="@string/your_pdf_is_rotated_and_is_ready_to_download"
+                    android:textColor="@color/color_text_secondary"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/pdf_View"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                app:cardBackgroundColor="@color/color_surface"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/color_border"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:id="@+id/pdf_icon"
+                        android:layout_width="44dp"
+                        android:layout_height="48dp"
+                        app:srcCompat="@drawable/pdf_icon_path_text" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/pdfName_rot_pdf"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/inter_medium"
+                            android:maxLines="1"
+                            android:text="pdfName.pdf"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/pdfSize_rot_pdf"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="2.35 MB"
+                                android:textColor="@color/color_text_secondary"
+                                android:textSize="12sp" />
+
+                            <ImageView
+                                android:id="@+id/imageView10"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:layout_marginStart="6dp"
+                                android:layout_marginEnd="6dp"
+                                app:srcCompat="@drawable/dot_inactive"
+                                app:tint="@color/color_text_secondary" />
+
+                            <TextView
+                                android:id="@+id/pdfPages_rot_pdf"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:maxLines="1"
+                                android:text="8 Pages"
+                                android:textColor="@color/color_text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/success_bg_rot_pdf"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="8dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="8dp"
+                            android:paddingBottom="3dp">
+
+                            <ImageView
+                                android:id="@+id/imageView11"
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                app:srcCompat="@drawable/success_icon_svg" />
+
+                            <TextView
+                                android:id="@+id/textView9"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:text="Completed"
+                                android:textColor="@color/color_success"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <ImageView
+                        android:id="@+id/viewPDF_rot_pdf"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:contentDescription="Preview PDF"
+                        android:focusable="true"
+                        android:padding="4dp"
+                        android:src="@drawable/view_icon" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
-                android:layout_marginTop="@dimen/margin_5dp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:id="@+id/download_rotate_pdf"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/rotate_btn_bg_rotp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
                 android:orientation="horizontal">
 
-
-                <TextView
-                    android:id="@+id/pdfSize_rot_pdf"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="2.35 MB"
-                    android:textColor="@color/rot_rev_meta_text"/>
-
                 <ImageView
-                    android:id="@+id/imageView10"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="@dimen/margin_8dp"
-                    android:layout_marginRight="@dimen/margin_8dp"
-                    android:layout_gravity="center"
-                    app:tint="@color/rot_rev_meta_text"
-                    app:srcCompat="@drawable/dot_inactive" />
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    app:srcCompat="@drawable/download_icon_no_bg"
+                    app:tint="@color/white" />
 
                 <TextView
-                    android:id="@+id/pdfPages_rot_pdf"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="8 Pages"
-                    android:maxLines="1"
-                    android:ellipsize="none"
-                    android:textColor="@color/rot_rev_meta_text" />
-
-
-
-
+                    android:layout_marginStart="10dp"
+                    android:fontFamily="@font/inter_medium"
+                    android:text="Download"
+                    android:textColor="@color/white"
+                    android:textSize="17.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:background="@drawable/success_bg_rot_pdf"
-                android:padding="@dimen/margin_5dp"
-                android:layout_marginTop="@dimen/margin_8dp">
+                android:id="@+id/sharePDF_rotatePDF"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/btn_bg_rotp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
 
                 <ImageView
-                    android:id="@+id/imageView11"
-                    android:layout_width="@dimen/margin_20dp"
-                    android:layout_height="@dimen/margin_20dp"
-                    app:srcCompat="@drawable/success_icon_svg" />
+                    android:id="@+id/share_img"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="10dp"
+                    app:srcCompat="@drawable/share_icon_updated"
+                    app:tint="@color/rot_rev_purple_text" />
 
                 <TextView
-
-                    android:id="@+id/textView9"
+                    android:id="@+id/share_textView"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:text="Completed"
-                    android:textStyle="bold"
-                    android:textColor="@color/color_success"
-                    android:layout_marginLeft="@dimen/margin_5dp"
-                    />
-
+                    android:fontFamily="@font/inter_medium"
+                    android:text="Share PDF"
+                    android:textColor="@color/rot_rev_purple_text"
+                    android:textSize="17.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-
-        </LinearLayout>
-
-
-        <ImageView
-            android:layout_marginTop="@dimen/margin_5dp"
-            android:layout_height= "@dimen/margin_60dp"
-            android:layout_width="@dimen/margin_60dp"
-            android:id="@+id/viewPDF_rot_pdf"
-            android:src="@drawable/view_icon"
-            android:layout_marginRight="@dimen/margin_12dp"
-            />
-
-
-
-
-
-    </LinearLayout>
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <LinearLayout
-        android:id="@+id/download_rotate_pdf"
-        android:layout_width="match_parent"
-        android:layout_margin="@dimen/margin_20dp"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:paddingTop="8dp"
-        android:paddingBottom="@dimen/margin_8dp"
-        android:background="@drawable/rotate_btn_bg_rotp"
-        app:layout_constraintTop_toBottomOf="@id/pdf_View">
-
-
-        <ImageView
-            android:layout_width="@dimen/margin_50dp"
-            android:layout_height="@dimen/margin_50dp"
-            app:srcCompat="@drawable/download_icon_no_bg" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Download"
-            android:textColor="@color/white"
-            android:textStyle="bold"
-            android:textSize="@dimen/margin_22dp"
-            />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/sharePDF_rotatePDF"
-        android:layout_width="match_parent"
-        android:layout_marginLeft="@dimen/margin_20dp"
-        android:layout_marginRight="@dimen/margin_20dp"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:paddingTop="8dp"
-        android:paddingBottom="@dimen/margin_8dp"
-        android:background="@drawable/btn_bg_rotp"
-        >
-
-        <ImageView
-            android:id="@+id/share_img"
-            android:layout_width="@dimen/margin_50dp"
-            android:layout_height="@dimen/margin_50dp"
-            app:srcCompat="@drawable/share_icon_updated"
-            android:layout_marginRight="@dimen/margin_8dp"
-            />
-
-        <TextView
-            android:id="@+id/share_textView"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Share PDF"
-            android:textColor="@color/rot_rev_purple_text"
-            android:textStyle="bold"
-            android:textSize="@dimen/margin_22dp"
-            />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/redirecting_inp_frag"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginLeft="@dimen/margin_60dp"
-        android:layout_marginTop="@dimen/margin_12dp"
-        android:layout_marginBottom="@dimen/margin_20dp"
-        android:layout_marginRight="@dimen/margin_60dp"
-        android:gravity="center">
-
-        <ImageView
-            android:id="@+id/rotate_another"
-            android:layout_width="@dimen/margin_30dp"
-            android:layout_height="@dimen/margin_30dp"
-            app:srcCompat="@drawable/rotate_arrow_bgless" />
-
-        <TextView
-            android:id="@+id/rot_rev_another"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/rotate_another_pdf"
-            android:textSize="@dimen/margin_12dp"
-            android:textColor="@color/rot_rev_purple_text"
-            android:layout_marginLeft="@dimen/margin_8dp"
-            />
-
-
-    </LinearLayout>
-
-            <View android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_width="0dp" />
-
-    <LinearLayout
-
-        android:id="@+id/bottom_section_"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginLeft="@dimen/margin_18dp"
-        android:layout_marginRight="@dimen/margin_18dp"
-        android:layout_marginBottom="@dimen/margin_20dp"
-        android:padding="@dimen/margin_5dp"
-        android:background="@drawable/sheild_bg_rotp">
-
-
-        <ImageView
-
-            android:id="@+id/shield_image"
-            android:layout_height="@dimen/margin_50dp"
-            android:layout_width="@dimen/margin_50dp"
-            android:src="@drawable/shield_check_icon"
-            android:layout_marginLeft="@dimen/margin_40dp" />
-
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:orientation="vertical"
-            android:layout_marginLeft="@dimen/margin_8dp">
-
-
-            <TextView
-                android:id="@+id/shield_main_text"
-                android:layout_height="wrap_content"
+            <LinearLayout
+                android:id="@+id/redirecting_inp_frag"
                 android:layout_width="wrap_content"
-                android:textStyle="bold"
-                android:alpha=".8"
-                android:textColor="@color/rot_rev_purple_text"
-                android:text="@string/yourFileProtect"
-                />
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
 
-            <TextView
+                <ImageView
+                    android:id="@+id/rotate_another"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    app:srcCompat="@drawable/rotate_arrow_bgless"
+                    app:tint="@color/rot_rev_purple_text" />
+
+                <TextView
+                    android:id="@+id/rot_rev_another"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:fontFamily="@font/inter_medium"
+                    android:text="@string/rotate_another_pdf"
+                    android:textColor="@color/rot_rev_purple_text"
+                    android:textSize="15.5sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:id="@+id/bottom_section_"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_width="wrap_content"
-                android:alpha="0.4"
-                android:text="@string/safe_with_us"
-                android:textColor="@color/color_text_secondary"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/sheild_bg_rotp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
 
-                />
+                <ImageView
+                    android:id="@+id/shield_image"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/shield_check_icon" />
 
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
+                    <TextView
+                        android:id="@+id/shield_main_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/yourFileProtect"
+                        android:textColor="@color/rot_rev_purple_text"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/shield_sub_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/safe_with_us"
+                        android:textColor="@color/color_text_secondary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+            </LinearLayout>
 
         </LinearLayout>
-
-
-
-    </LinearLayout>
-
-
-        </LinearLayout>
-
     </ScrollView>
-
 
 </androidx.constraintlayout.widget.ConstraintLayout>

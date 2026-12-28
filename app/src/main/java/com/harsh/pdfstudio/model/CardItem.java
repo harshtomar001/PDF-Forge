@@ -10,6 +10,7 @@ public class CardItem {
      Boolean needIntent=false;
 
      String type;
+     private boolean hot = false;
 
      public CardItem(int image,String title ,String text,Class<?> activityClass) {
           this.image = image;
@@ -48,6 +49,15 @@ public class CardItem {
 
      public String getType(){
          return type;
+     }
+
+     public boolean isHot() {
+         return hot;
+     }
+
+     public CardItem setHot(boolean hot) {
+         this.hot = hot;
+         return this;
      }
 
 }

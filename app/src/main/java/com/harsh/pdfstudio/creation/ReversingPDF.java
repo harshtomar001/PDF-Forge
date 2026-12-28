@@ -66,10 +66,10 @@ public class ReversingPDF {
 
             try (
                     PDDocument sourceDocument =
-                            PDDocument.load(inputFile, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly());
+                            PDDocument.load(inputFile, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(8L * 1024L * 1024L));
 
                     PDDocument outputDocument =
-                            new PDDocument(com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly())
+                            new PDDocument(com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(8L * 1024L * 1024L))
             ) {
 
                 int totalPages =

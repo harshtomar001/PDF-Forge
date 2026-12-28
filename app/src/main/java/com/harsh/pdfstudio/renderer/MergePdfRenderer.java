@@ -47,7 +47,8 @@ public class MergePdfRenderer {
         OUTPUT_CREATION_ERROR,
         CORRUPTED_PDF,
         UNKNOWN,
-        PASSWORD_PROTECTED
+        PASSWORD_PROTECTED,
+        OUT_OF_MEMORY
     }
 
     private static final String TAG = "MergePdfRenderer";
@@ -88,9 +89,7 @@ public class MergePdfRenderer {
             );
         }
 
-        File generatedPdfsDirectory = new File(context.getFilesDir(), "generated_pdfs");
-
-        File mergeDirectory = new File(generatedPdfsDirectory, "merge_pdf");
+        File mergeDirectory = new File(context.getCacheDir(), "merge_pdf");
 
         File inputDirectory = new File(mergeDirectory, "input");
 
@@ -189,9 +188,10 @@ public class MergePdfRenderer {
 
             // 8 MB bounded in-memory scratch buffer with temp-file spill avoids 0-byte flash I/O stalls on large PDFs
             MemoryUsageSetting memSetting = MemoryUsageSetting.setupMixed(8L * 1024L * 1024L);
-            try (
-                    PDDocument outputDocument = new PDDocument(memSetting)
-            ) {
+            PDDocument outputDocument = null;
+            try {
+                outputDocument = new PDDocument(memSetting);
+                LayerUtility layerUtility = new LayerUtility(outputDocument);
 
                 for (int i = 0; i < inputFiles.size(); i++) {
                     if (Thread.currentThread().isInterrupted()) {
@@ -202,7 +202,7 @@ public class MergePdfRenderer {
 
                     try {
 
-                        mergeDocument(outputDocument, tempFile, options, pageSizeBounds, progressCallback, pagesDoneCounter, totalPages, startMs);
+                        mergeDocument(outputDocument, layerUtility, tempFile, options, pageSizeBounds, progressCallback, pagesDoneCounter, totalPages, startMs);
 
                     }
                     catch (InterruptedIOException ie) {
@@ -236,8 +236,30 @@ public class MergePdfRenderer {
                 if (Thread.currentThread().isInterrupted()) {
                     throw new InterruptedIOException("Merge cancelled before save");
                 }
-                outputDocument.save(outputFile);
-
+                try {
+                    outputDocument.save(outputFile);
+                } catch (IOException saveEx) {
+                    if (outputFile.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        outputFile.delete();
+                    }
+                    SafeLog.e(TAG, "Failed to save merged PDF", saveEx);
+                    return MergeResult.error(
+                            new MergePdfErrorItem(
+                                    null,
+                                    MergeErrorType.OUTPUT_CREATION_ERROR,
+                                    "The merged PDF could not be saved. Please check available storage."
+                            )
+                    );
+                }
+            } finally {
+                if (outputDocument != null) {
+                    try {
+                        outputDocument.close();
+                    } catch (Throwable ignored) {
+                    }
+                    outputDocument = null;
+                }
             }
 
 
@@ -278,6 +300,20 @@ public class MergePdfRenderer {
                 outputFile.delete();
             }
             throw ie;
+        } catch (OutOfMemoryError oom) {
+            if (outputFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                outputFile.delete();
+            }
+            System.gc();
+            SafeLog.e(TAG, "OutOfMemoryError during PDF merge", oom);
+            return MergeResult.error(
+                    new MergePdfErrorItem(
+                            null,
+                            MergeErrorType.OUT_OF_MEMORY,
+                            "Not enough memory to merge this many pages. Try merging fewer pages or smaller batches."
+                    )
+            );
         }
         finally {
 
@@ -312,6 +348,7 @@ public class MergePdfRenderer {
 
     private void mergeDocument(
             PDDocument outputDocument,
+            LayerUtility layerUtility,
             File inputFile,
             MergePdfOptions options,
             PageSizeBounds pageSizeBounds,
@@ -333,6 +370,7 @@ public class MergePdfRenderer {
 
                 mergePage(
                         outputDocument,
+                        layerUtility,
                         sourcePage,
                         inputDocument,
                         options,
@@ -361,7 +399,7 @@ public class MergePdfRenderer {
             return null;
         }
 
-        String fileName = "input_" + System.nanoTime() + ".pdf";
+        String fileName = GenerateName.generateUniqueName("input_");
 
         File tempFile = new File(directory, fileName);
 
@@ -412,6 +450,7 @@ public class MergePdfRenderer {
 
     private void mergePage(
             PDDocument outputDocument,
+            LayerUtility layerUtility,
             PDPage sourcePage,
             PDDocument sourceDocument,
             MergePdfOptions options,
@@ -468,6 +507,7 @@ public class MergePdfRenderer {
 
         drawPage(
                 outputDocument,
+                layerUtility,
                 outputPage,
                 sourcePage,
                 sourceDocument,
@@ -676,6 +716,7 @@ public class MergePdfRenderer {
      */
     private void drawPage(
             PDDocument outputDocument,
+            LayerUtility layerUtility,
             PDPage outputPage,
             PDPage sourcePage,
             PDDocument sourceDocument,
@@ -744,8 +785,6 @@ public class MergePdfRenderer {
         }
 
         Matrix matrix = new Matrix(at);
-
-        LayerUtility layerUtility = new LayerUtility(outputDocument);
 
         PDFormXObject form = layerUtility.importPageAsForm(sourceDocument, sourcePage);
 

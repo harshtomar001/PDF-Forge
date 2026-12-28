@@ -37,7 +37,7 @@ public class PDF_Merging {
                 outputDir.mkdirs();
             }
 
-            outputFile = new File(outputDir, "mrg_" + System.currentTimeMillis() + ".pdf");
+            outputFile = new File(outputDir, com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("mrg_"));
 
             PDFMergerUtility merger = new PDFMergerUtility();
             boolean hasMerged = false;

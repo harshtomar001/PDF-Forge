@@ -107,22 +107,19 @@ public class MergePdfInputFragment extends Fragment {
                 .get(MergePdfViewModel.class);
 
 
-        if (binding.toolbarContainer!= null) {
-
+        if (binding.toolbarContainer != null) {
+            final int baseTop = binding.toolbarContainer.getPaddingTop();
+            final int baseBottom = binding.toolbarContainer.getPaddingBottom();
             ViewCompat.setOnApplyWindowInsetsListener(binding.toolbarContainer,
-
                     (v, insets) -> {
-
                         Insets systemBars =
                                 insets.getInsets(WindowInsetsCompat.Type.statusBars());
-
                         v.setPadding(
                                 systemBars.left,
-                                (int) (systemBars.top / 2f ) ,
+                                baseTop + (int) (systemBars.top / 2f),
                                 v.getPaddingRight(),
-                                systemBars.bottom
+                                baseBottom
                         );
-
                         return insets;
                     });
         }

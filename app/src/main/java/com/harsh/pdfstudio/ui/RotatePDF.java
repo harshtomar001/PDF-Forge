@@ -50,6 +50,16 @@ public class RotatePDF extends FontBaseActivity {
             new Handler(Looper.getMainLooper());
 
     private InputFrag_Rotate_pdf inputFragment;
+    private androidx.lifecycle.LiveData<ProcessingJobEntity> activeJobLiveData;
+    private androidx.lifecycle.Observer<ProcessingJobEntity> activeJobObserver;
+
+    private void detachActiveObserver() {
+        if (activeJobLiveData != null && activeJobObserver != null) {
+            activeJobLiveData.removeObserver(activeJobObserver);
+        }
+        activeJobLiveData = null;
+        activeJobObserver = null;
+    }
 
 
     @Override
@@ -173,7 +183,7 @@ public class RotatePDF extends FontBaseActivity {
             JSONObject opts = new JSONObject();
             try {
                 opts.put("rotationDegrees", rotationDegrees);
-                opts.put("outputFileName", "rotated_" + System.currentTimeMillis() + ".pdf");
+                opts.put("outputFileName", com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("rotated_"));
             } catch (Exception ignored) {
             }
 
@@ -199,14 +209,17 @@ public class RotatePDF extends FontBaseActivity {
     }
 
     private void observeRotateJob(String jobId) {
+        detachActiveObserver();
         activeRotateJobId = jobId;
-        ProcessingJobRepository.getInstance(this).observeById(jobId).observe(this, job -> {
-            if (job == null || isFinishing() || isDestroyed()) return;
+        activeJobLiveData = ProcessingJobRepository.getInstance(this).observeById(jobId);
+        activeJobObserver = job -> {
+            if (job == null || !jobId.equals(activeRotateJobId) || isFinishing() || isDestroyed()) return;
             String status = job.getStatus();
             if (ProcessingJobEntity.STATUS_QUEUED.equals(status)
                     || ProcessingJobEntity.STATUS_RUNNING.equals(status)) {
-                if (frameProgress == null || frameProgress.getVisibility() != View.VISIBLE) {
-                    startLoading(Math.max(1, job.getTotalPages()));
+                if ((loaderLayout != null && loaderLayout.getVisibility() != View.VISIBLE)
+                        && (frameProgress == null || frameProgress.getVisibility() != View.VISIBLE)) {
+                    startLoading(job.getTotalPages());
                 }
                 if (exportProgressBar != null) {
                     exportProgressBar.setProgress(job.getProgress());
@@ -221,9 +234,8 @@ public class RotatePDF extends FontBaseActivity {
                 return;
             }
 
-            if (jobId.equals(activeRotateJobId)) {
-                activeRotateJobId = null;
-            }
+            activeRotateJobId = null;
+            detachActiveObserver();
             if (ProcessingJobEntity.STATUS_COMPLETED.equals(status) && job.getOutputReference() != null) {
                 Uri outputUri = Uri.parse(job.getOutputReference());
                 AppExecutors.diskIo().execute(() -> {
@@ -245,7 +257,8 @@ public class RotatePDF extends FontBaseActivity {
             } else if (ProcessingJobEntity.STATUS_FAILED.equals(status)) {
                 showConversionError(job.getErrorMessage());
             }
-        });
+        };
+        activeJobLiveData.observe(this, activeJobObserver);
     }
 
 
@@ -261,7 +274,7 @@ public class RotatePDF extends FontBaseActivity {
                 progressCountTv.setText(
                         initialTotalPages > 0
                                 ? String.format(getString(R.string._0_d_pages_processed), initialTotalPages)
-                                : ""
+                                : "Processing PDF..."
                 );
             }
             loaderLayout.setVisibility(View.VISIBLE);
@@ -318,6 +331,19 @@ public class RotatePDF extends FontBaseActivity {
         });
     }
 
+
+    public void startNewRotate() {
+        if (isFinishing() || isDestroyed()) return;
+        getSupportFragmentManager().popBackStack(
+                null,
+                androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
+        );
+        inputFragment = new InputFrag_Rotate_pdf();
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.Fragment_container, inputFragment)
+                .commit();
+    }
 
     private void sendData(FileItem pdfItem) {
 

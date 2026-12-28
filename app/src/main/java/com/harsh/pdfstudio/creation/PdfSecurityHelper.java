@@ -73,7 +73,7 @@ public class PdfSecurityHelper {
         File inputFile = copyUriToCache(context, uri, "lock_src_");
         File outputFile = new File(
                 context.getCacheDir(),
-                "locked_" + System.currentTimeMillis() + ".pdf"
+                com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("locked_")
         );
 
         boolean success = false;
@@ -150,7 +150,7 @@ public class PdfSecurityHelper {
         File inputFile = copyUriToCache(context, uri, "unlock_src_");
         File outputFile = new File(
                 context.getCacheDir(),
-                "unlocked_" + System.currentTimeMillis() + ".pdf"
+                com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("unlocked_")
         );
 
         boolean success = false;
@@ -196,7 +196,7 @@ public class PdfSecurityHelper {
     }
 
     private static File copyUriToCache(Context context, Uri uri, String prefix) throws IOException {
-        File temp = new File(context.getCacheDir(), prefix + System.currentTimeMillis() + ".pdf");
+        File temp = new File(context.getCacheDir(), com.harsh.pdfstudio.utils.GenerateName.generateUniqueName(prefix));
         try (InputStream is = context.getContentResolver().openInputStream(uri);
              FileOutputStream fos = new FileOutputStream(temp)) {
             if (is == null) {

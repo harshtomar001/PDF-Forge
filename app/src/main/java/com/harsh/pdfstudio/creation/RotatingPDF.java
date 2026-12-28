@@ -61,11 +61,11 @@ public class RotatingPDF {
 
         File outputFile = new File(
                 context.getCacheDir(),
-                "rotated_" + System.currentTimeMillis() + ".pdf"
+                com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("rotated_")
         );
 
         boolean success = false;
-        try (PDDocument document = PDDocument.load(inputFile, MemoryUsageSetting.setupTempFileOnly())) {
+        try (PDDocument document = PDDocument.load(inputFile, MemoryUsageSetting.setupMixed(8L * 1024L * 1024L))) {
 
             int totalPages = document.getNumberOfPages();
             if (progressCallback != null) {
@@ -118,7 +118,7 @@ public class RotatingPDF {
 
     public static File copyUriToCache(Context context, Uri uri) throws IOException {
 
-        String fileName = "input_" + System.currentTimeMillis() + ".pdf";
+        String fileName = com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("input_");
 
         File outputFile = new File(
                 context.getCacheDir(),

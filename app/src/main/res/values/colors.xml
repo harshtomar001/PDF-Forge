@@ -627,4 +627,9 @@
     <color name="drawer_item_ripple">#1F000000</color>
     <color name="upgrade_blue_ban">#2563EB</color>
     <color name="history_preview_border">#DCE3EC</color>
+    <color name="tool_hot_card_start">#FFF3F3</color>
+    <color name="tool_hot_card_end">#FFE8EC</color>
+    <color name="tool_hot_card_stroke">#E7A0AC</color>
+    <color name="tool_hot_badge_start">#FF4D4F</color>
+    <color name="tool_hot_badge_end">#E11D48</color>
 </resources>

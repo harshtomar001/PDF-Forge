@@ -253,6 +253,7 @@ public class OcrOutputFragment extends Fragment {
                 finalFileName -> {
                     if (!isAdded()) return;
                     final Context appCtx = requireContext().getApplicationContext();
+                    com.harsh.pdfstudio.utils.DownloadLoaderOverlay.show(this, "Downloading File...");
                     AppExecutors.diskIo().execute(() -> {
                         try {
                             PDFBoxResourceLoader.init(appCtx);
@@ -304,6 +305,7 @@ public class OcrOutputFragment extends Fragment {
                 SaveFile.savePDF(appCtx, uri, outFile.getName(), pages, Byte_MB.convertByte(outFile.length()), false, "OCR PDF");
 
                 mainHandler.post(() -> {
+                    com.harsh.pdfstudio.utils.DownloadLoaderOverlay.hide(this);
                     if (!isAdded()) return;
                     Toast.makeText(requireContext(), "Saved PDF: " + outFile.getName(), Toast.LENGTH_SHORT).show();
                     Intent viewer = new Intent(requireContext(), PdfViewerActivity.class);
@@ -313,6 +315,7 @@ public class OcrOutputFragment extends Fragment {
                 });
             } catch (IOException e) {
                 mainHandler.post(() -> {
+                    com.harsh.pdfstudio.utils.DownloadLoaderOverlay.hide(this);
                     if (isAdded()) {
                         Toast.makeText(requireContext(), "Failed to save PDF", Toast.LENGTH_SHORT).show();
                     }

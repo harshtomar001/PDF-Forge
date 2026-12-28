@@ -48,7 +48,7 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
-        WindowInsetsHelper.applyEdgeToEdge(view, binding.settingsHeader, 1.0f, null);
+        WindowInsetsHelper.applyEdgeToEdge(view, binding.settingsHeader, 1.3f, null);
         settingsManager = new SettingsManager(requireContext());
 
         setupAppearanceSection();

@@ -57,8 +57,14 @@ public class ReversePdfEngine implements PdfProcessingEngine {
             throw new PermanentProcessingException(PdfProcessingContract.ERR_CORRUPT_PDF, "Unable to reverse PDF");
         }
 
+        String origName = inputs.get(0).displayName;
+        String baseName = (origName != null && !origName.trim().isEmpty())
+                ? origName.trim().replaceAll("(?i)\\.pdf$", "")
+                : "document";
+        String outFileName = baseName + "_reversed.pdf";
+
         return PdfEngineSupport.validateAndPublishPdfUri(
-                context, job.getJobId(), cacheOutput, attemptOutputFile, "reversed.pdf"
+                context, job.getJobId(), cacheOutput, attemptOutputFile, outFileName
         );
     }
 }

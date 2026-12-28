@@ -49,7 +49,7 @@ public final class JobOutputContract {
 
     @NonNull
     public static File getJobFinalDir(@NonNull Context context, @NonNull String jobId) {
-        return new File(context.getFilesDir(), "job_outputs/" + jobId);
+        return new File(context.getFilesDir(), "generated_pdfs/jobs/" + jobId);
     }
 
     @NonNull

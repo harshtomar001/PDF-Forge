@@ -111,7 +111,7 @@ public class PageNumberAdder {
         File inputFile = copyUriToCache(context, uri);
         File outputFile = new File(
                 context.getCacheDir(),
-                "numbered_" + System.currentTimeMillis() + ".pdf"
+                com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("numbered_")
         );
 
         boolean success = false;
@@ -268,7 +268,7 @@ public class PageNumberAdder {
     }
 
     private static File copyUriToCache(Context context, Uri uri) throws IOException {
-        File temp = new File(context.getCacheDir(), "num_src_" + System.currentTimeMillis() + ".pdf");
+        File temp = new File(context.getCacheDir(), com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("num_src_"));
         try (InputStream is = context.getContentResolver().openInputStream(uri);
              FileOutputStream fos = new FileOutputStream(temp)) {
             if (is == null) {

@@ -1,21 +1,27 @@
 package com.harsh.pdfstudio.utils;
 
+import android.Manifest;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.widget.Toast;
 
+import androidx.core.content.ContextCompat;
+
 import com.harsh.pdfstudio.data.repository.HistoryRepository;
 import com.harsh.pdfstudio.model.RecentFileItem;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.lang.reflect.Type;
-import java.util.ArrayList;
 
 
 
@@ -40,40 +46,50 @@ public class SaveFile {
                 throw new java.io.IOException("Unable to open PDF input stream");
             }
 
-            // Prepare to save in Downloads using MediaStore
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-            values.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            Uri downloadUri;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                // Prepare to save in Downloads using MediaStore on API 29+
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
 
-            Uri downloadUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-            if (downloadUri == null) {
-                throw new java.io.IOException("Unable to create MediaStore destination");
-            }
-
-            boolean saved = false;
-            try (OutputStream outputStream = resolver.openOutputStream(downloadUri)) {
-                if (outputStream == null) {
-                    throw new java.io.IOException("Unable to open MediaStore output stream");
+                downloadUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (downloadUri == null) {
+                    throw new java.io.IOException("Unable to create MediaStore destination");
                 }
 
-                byte[] buffer = new byte[64 * 1024];
-                int length;
+                boolean saved = false;
+                try (OutputStream outputStream = resolver.openOutputStream(downloadUri)) {
+                    if (outputStream == null) {
+                        throw new java.io.IOException("Unable to open MediaStore output stream");
+                    }
 
-                while ((length = inputStream.read(buffer)) > 0) {
-                    outputStream.write(buffer, 0, length);
-                }
+                    byte[] buffer = new byte[64 * 1024];
+                    int length;
 
-                outputStream.flush();
-                saved = true;
-            } finally {
-                if (!saved) {
-                    try {
-                        resolver.delete(downloadUri, null, null);
-                    } catch (Exception ignored) {
+                    while ((length = inputStream.read(buffer)) > 0) {
+                        outputStream.write(buffer, 0, length);
+                    }
+
+                    outputStream.flush();
+                    saved = true;
+                } finally {
+                    if (!saved) {
+                        try {
+                            resolver.delete(downloadUri, null, null);
+                        } catch (Exception ignored) {
+                        }
                     }
                 }
+            } else {
+                // API 26-28 fallback: MediaStore.Downloads & RELATIVE_PATH require API 29+.
+                File destFile = saveLegacyFile(context, inputStream, fileName, Environment.DIRECTORY_DOWNLOADS, "application/pdf");
+                downloadUri = Uri.fromFile(destFile);
             }
+
+            // Mark the source app-private PDF as downloaded (no duplicate copy needed) and map history URI.
+            com.harsh.pdfstudio.storage.AppStorageManager.markDownloadedByUri(context, uri, downloadUri);
 
             // Record the source tool for PDF History badge display.
             String resolvedSource = (toolSource != null && !toolSource.trim().isEmpty())
@@ -168,43 +184,133 @@ public class SaveFile {
             }
 
             ContentResolver resolver = context.getContentResolver();
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
-            values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES);
 
-            Uri destUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-            if (destUri == null) {
-                return false;
-            }
-
-            boolean saved = false;
-            try (InputStream inputStream = resolver.openInputStream(sourceUri);
-                 OutputStream outputStream = resolver.openOutputStream(destUri)) {
-                if (inputStream == null || outputStream == null) {
+                Uri destUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (destUri == null) {
                     return false;
                 }
 
-                byte[] buffer = new byte[1024 * 44];
-                int length;
-                while ((length = inputStream.read(buffer)) > 0) {
-                    outputStream.write(buffer, 0, length);
-                }
-                outputStream.flush();
-                saved = true;
-                return true;
-            } finally {
-                if (!saved) {
-                    try {
-                        resolver.delete(destUri, null, null);
-                    } catch (Exception ignored) {
+                boolean saved = false;
+                try (InputStream inputStream = resolver.openInputStream(sourceUri);
+                     OutputStream outputStream = resolver.openOutputStream(destUri)) {
+                    if (inputStream == null || outputStream == null) {
+                        return false;
                     }
+
+                    byte[] buffer = new byte[1024 * 44];
+                    int length;
+                    while ((length = inputStream.read(buffer)) > 0) {
+                        outputStream.write(buffer, 0, length);
+                    }
+                    outputStream.flush();
+                    saved = true;
+                    return true;
+                } finally {
+                    if (!saved) {
+                        try {
+                            resolver.delete(destUri, null, null);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            } else {
+                try (InputStream inputStream = resolver.openInputStream(sourceUri)) {
+                    if (inputStream == null) {
+                        return false;
+                    }
+                    saveLegacyFile(context, inputStream, safeName, Environment.DIRECTORY_PICTURES, mimeType);
+                    return true;
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
             return false;
         }
+    }
+
+    private static File saveLegacyFile(
+            Context context,
+            InputStream inputStream,
+            String fileName,
+            String directoryType,
+            String mimeType
+    ) throws java.io.IOException {
+        String safeName = (fileName == null || fileName.trim().isEmpty())
+                ? GenerateName.generateUniqueName("document_")
+                : fileName.trim().replace('/', '_').replace('\\', '_');
+
+        File targetDir = null;
+        boolean hasLegacyWritePermission = ContextCompat.checkSelfPermission(
+                context, Manifest.permission.WRITE_EXTERNAL_STORAGE
+        ) == PackageManager.PERMISSION_GRANTED;
+
+        if (hasLegacyWritePermission) {
+            @SuppressWarnings("deprecation")
+            File publicDir = Environment.getExternalStoragePublicDirectory(directoryType);
+            if (publicDir != null && (publicDir.exists() || publicDir.mkdirs()) && publicDir.canWrite()) {
+                targetDir = publicDir;
+            }
+        }
+
+        if (targetDir == null) {
+            File appExternalDir = context.getExternalFilesDir(directoryType);
+            if (appExternalDir != null && (appExternalDir.exists() || appExternalDir.mkdirs())) {
+                targetDir = appExternalDir;
+            } else {
+                targetDir = new File(context.getFilesDir(), directoryType);
+                if (!targetDir.exists() && !targetDir.mkdirs()) {
+                    throw new java.io.IOException("Unable to create legacy destination directory");
+                }
+            }
+        }
+
+        File destFile = createUniqueFile(targetDir, safeName);
+        boolean saved = false;
+        try (OutputStream outputStream = new FileOutputStream(destFile)) {
+            byte[] buffer = new byte[64 * 1024];
+            int length;
+            while ((length = inputStream.read(buffer)) > 0) {
+                outputStream.write(buffer, 0, length);
+            }
+            outputStream.flush();
+            saved = true;
+        } finally {
+            if (!saved && destFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                destFile.delete();
+            }
+        }
+
+        if (hasLegacyWritePermission) {
+            MediaScannerConnection.scanFile(
+                    context.getApplicationContext(),
+                    new String[]{destFile.getAbsolutePath()},
+                    new String[]{mimeType},
+                    null
+            );
+        }
+        return destFile;
+    }
+
+    private static File createUniqueFile(File dir, String fileName) {
+        File candidate = new File(dir, fileName);
+        if (!candidate.exists()) {
+            return candidate;
+        }
+        int dotIdx = fileName.lastIndexOf('.');
+        String base = dotIdx > 0 ? fileName.substring(0, dotIdx) : fileName;
+        String ext = dotIdx > 0 ? fileName.substring(dotIdx) : "";
+        int index = 1;
+        while (candidate.exists()) {
+            candidate = new File(dir, base + " (" + index + ")" + ext);
+            index++;
+        }
+        return candidate;
     }
 
 

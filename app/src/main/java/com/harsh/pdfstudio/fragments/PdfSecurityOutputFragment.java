@@ -119,7 +119,17 @@ public class PdfSecurityOutputFragment extends Fragment {
             saveBtn.setOnClickListener(v -> com.harsh.pdfstudio.utils.SavePdfDialogHelper.show(
                     requireContext(),
                     fileName,
-                    finalFileName -> SaveFile.savePDF(requireContext(), outputUri, finalFileName, pageCount, fileSize, true, isLockMode ? "Lock PDF" : "Unlock PDF")
+                    finalFileName -> {
+                        if (!isAdded()) return;
+                        android.content.Context appCtx = requireContext().getApplicationContext();
+                        com.harsh.pdfstudio.utils.DownloadLoaderOverlay.show(this, "Downloading File...");
+                        com.harsh.pdfstudio.utils.AppExecutors.diskIo().execute(() -> {
+                            SaveFile.savePDF(appCtx, outputUri, finalFileName, pageCount, fileSize, true, isLockMode ? "Lock PDF" : "Unlock PDF");
+                            if (getActivity() != null) {
+                                getActivity().runOnUiThread(() -> com.harsh.pdfstudio.utils.DownloadLoaderOverlay.hide(this));
+                            }
+                        });
+                    }
             ));
         }
 

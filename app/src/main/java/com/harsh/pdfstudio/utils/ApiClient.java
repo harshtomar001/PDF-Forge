@@ -10,6 +10,6 @@ public class ApiClient {
             new OkHttpClient.Builder()
                     .connectTimeout(60, TimeUnit.SECONDS)
                     .writeTimeout(120, TimeUnit.SECONDS)
-                    .readTimeout(120, TimeUnit.SECONDS)
+                    .readTimeout(210, TimeUnit.SECONDS)
                     .build();
 }

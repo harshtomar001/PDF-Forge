@@ -174,6 +174,7 @@ public final class JobStorageLifecycleManager {
         cleanupDirectorySet(new File(context.getCacheDir(), "job_staging"), repository, orphanMinAgeMs, now, false);
         cleanupDirectorySet(new File(context.getFilesDir(), "job_inputs"), repository, orphanMinAgeMs, now, false);
         cleanupDirectorySet(new File(context.getFilesDir(), "job_outputs"), repository, orphanMinAgeMs, now, true);
+        cleanupDirectorySet(new File(context.getFilesDir(), "generated_pdfs/jobs"), repository, orphanMinAgeMs, now, true);
     }
 
     private static void cleanupDirectorySet(

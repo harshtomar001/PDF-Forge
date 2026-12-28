@@ -989,8 +989,8 @@ public class Edit_pdf_Inp_frag extends Fragment {
             baseName = "edited_document";
         }
         String fileName = previewOnly
-                ? "preview_" + baseName + "_" + System.currentTimeMillis() + ".pdf"
-                : baseName + (selectedOnly ? "_extracted_" : "_edited_") + System.currentTimeMillis() + ".pdf";
+                ? com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("preview_" + baseName + "_")
+                : com.harsh.pdfstudio.utils.GenerateName.generateUniqueName(baseName + (selectedOnly ? "_extracted_" : "_edited_"));
 
         final android.content.Context appContext = requireContext().getApplicationContext();
         final File outDir = new File(appContext.getCacheDir(), previewOnly ? "editor_preview" : "editor_exports");

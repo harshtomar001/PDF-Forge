@@ -1,11 +1,18 @@
 package com.harsh.pdfstudio.storage;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity;
+import com.harsh.pdfstudio.data.repository.ProcessingJobRepository;
+
 import java.io.File;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -14,6 +21,13 @@ import java.util.concurrent.TimeUnit;
 public class AppStorageManager {
 
     private static final String GENERATED_PDFS_DIR = "generated_pdfs";
+    private static final String DOWNLOADED_PREFS = "app_storage_downloaded_pdfs";
+    private static final String KEY_DOWNLOADED_PATHS = "downloaded_paths";
+    private static final String KEY_URI_PATH_PREFIX = "uri_path:";
+    private static final String LEGACY_MERGE_TEMP_DIR = "merge_pdf";
+    private static final String JOB_OUTPUTS_DIR = "job_outputs";
+    private static final String JOB_INPUTS_DIR = "job_inputs";
+    private static final String JOB_STAGING_DIR = "job_staging";
 
     public static final long AUTO_CLEANUP_MAX_AGE_MILLIS = TimeUnit.HOURS.toMillis(2);
 
@@ -61,17 +75,286 @@ public class AppStorageManager {
         void onResult(int deletedCount);
     }
 
-    private File generatedPdfsDir() {
-
-        File dir = new File(appContext.getFilesDir(), GENERATED_PDFS_DIR);
-
+    private static File generatedPdfsDir(Context context) {
+        File dir = new File(context.getApplicationContext().getFilesDir(), GENERATED_PDFS_DIR);
         if (!dir.exists()) {
-
+            //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
+        }
+        return dir;
+    }
 
+    private File generatedPdfsDir() {
+        return generatedPdfsDir(appContext);
+    }
+
+    public static File getDownloadedToolDir(Context context, String toolSource) {
+        String folderName = sanitizeToolFolderName(toolSource);
+        File base = new File(context.getApplicationContext().getFilesDir(), GENERATED_PDFS_DIR);
+        File toolDir = new File(base, folderName);
+        if (!toolDir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            toolDir.mkdirs();
+        }
+        return toolDir;
+    }
+
+    public static File createDownloadedPdfFile(Context context, String toolSource, String fileName) {
+        File toolDir = getDownloadedToolDir(context, toolSource);
+        String safeName = (fileName == null || fileName.trim().isEmpty())
+                ? com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("document_")
+                : fileName.trim().replace('/', '_').replace('\\', '_');
+        if (!safeName.toLowerCase(Locale.US).endsWith(".pdf")) {
+            safeName = safeName + ".pdf";
+        }
+        return new File(toolDir, safeName);
+    }
+
+    public static void markDownloadedPdf(Context context, File file) {
+        if (context == null || file == null) return;
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(DOWNLOADED_PREFS, Context.MODE_PRIVATE);
+        Set<String> existing = prefs.getStringSet(KEY_DOWNLOADED_PATHS, null);
+        Set<String> updated = existing != null ? new HashSet<>(existing) : new HashSet<>();
+        updated.add(file.getAbsolutePath());
+        prefs.edit().putStringSet(KEY_DOWNLOADED_PATHS, updated).apply();
+    }
+
+    private static Set<String> getDownloadedPathSet(Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(DOWNLOADED_PREFS, Context.MODE_PRIVATE);
+        Set<String> stored = prefs.getStringSet(KEY_DOWNLOADED_PATHS, null);
+        return stored != null ? new HashSet<>(stored) : new HashSet<>();
+    }
+
+    private static void saveDownloadedPathSet(Context context, Set<String> paths) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(DOWNLOADED_PREFS, Context.MODE_PRIVATE);
+        prefs.edit().putStringSet(KEY_DOWNLOADED_PATHS, paths).apply();
+    }
+
+    private static String sanitizeToolFolderName(String toolSource) {
+        if (toolSource == null || toolSource.trim().isEmpty()) {
+            return "PDF Document";
+        }
+        return toolSource.trim().replaceAll("[\\\\/:*?\"<>|]", "_");
+    }
+
+    private long sumDownloadedBytes(File dir, Set<String> downloadedPaths, boolean countMarked) {
+        if (dir == null || !dir.exists()) return 0L;
+        if (dir.isFile()) {
+            boolean isMarked = downloadedPaths.contains(dir.getAbsolutePath());
+            return (isMarked == countMarked) ? dir.length() : 0L;
+        }
+        long total = 0L;
+        File[] children = dir.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                total += sumDownloadedBytes(child, downloadedPaths, countMarked);
+            }
+        }
+        return total;
+    }
+
+    private static boolean deleteGeneratedDirByMark(
+            File dir,
+            Set<String> downloadedPaths,
+            boolean deleteMarked
+    ) {
+        if (dir == null || !dir.exists()) return true;
+        boolean success = true;
+        File[] children = dir.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                if (child.isDirectory()) {
+                    success = deleteGeneratedDirByMark(child, downloadedPaths, deleteMarked) && success;
+                    File[] remaining = child.listFiles();
+                    if (remaining == null || remaining.length == 0) {
+                        //noinspection ResultOfMethodCallIgnored
+                        child.delete();
+                    }
+                } else {
+                    String path = child.getAbsolutePath();
+                    boolean isMarked = downloadedPaths.contains(path);
+                    if (isMarked == deleteMarked) {
+                        if (child.delete()) {
+                            downloadedPaths.remove(path);
+                        } else {
+                            success = false;
+                        }
+                    }
+                }
+            }
+        }
+        return success;
+    }
+
+    private File legacyMergeTempDir() {
+        return new File(generatedPdfsDir(), LEGACY_MERGE_TEMP_DIR);
+    }
+
+    private File jobOutputsDir() {
+        return new File(appContext.getFilesDir(), JOB_OUTPUTS_DIR);
+    }
+
+    private File jobInputsDir() {
+        return new File(appContext.getFilesDir(), JOB_INPUTS_DIR);
+    }
+
+    private Set<String> getActiveJobIds() {
+        Set<String> activeIds = new HashSet<>();
+        try {
+            List<ProcessingJobEntity> active =
+                    ProcessingJobRepository.getInstance(appContext).getActiveJobsSync();
+            if (active != null) {
+                for (ProcessingJobEntity job : active) {
+                    if (job != null && job.getJobId() != null) {
+                        activeIds.add(job.getJobId());
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return activeIds;
+    }
+
+    public static void markDownloadedByUri(Context context, android.net.Uri uri) {
+        markDownloadedByUri(context, uri, null);
+    }
+
+    public static void markDownloadedByUri(
+            Context context,
+            android.net.Uri sourceUri,
+            android.net.Uri historyDownloadUri
+    ) {
+        if (context == null || sourceUri == null) return;
+        File resolved = resolveAppPrivateFile(context, sourceUri);
+        if (resolved != null && resolved.exists() && resolved.isFile()) {
+            markDownloadedPdf(context, resolved);
+            if (historyDownloadUri != null) {
+                SharedPreferences prefs = context.getApplicationContext()
+                        .getSharedPreferences(DOWNLOADED_PREFS, Context.MODE_PRIVATE);
+                prefs.edit()
+                        .putString(KEY_URI_PATH_PREFIX + historyDownloadUri.toString(), resolved.getAbsolutePath())
+                        .apply();
+            }
+        }
+    }
+
+    public static void deleteDownloadedByHistoryUri(Context context, String historyUriString) {
+        if (context == null || historyUriString == null || historyUriString.trim().isEmpty()) {
+            return;
+        }
+        Context appCtx = context.getApplicationContext();
+        SharedPreferences prefs = appCtx.getSharedPreferences(DOWNLOADED_PREFS, Context.MODE_PRIVATE);
+        String mappedPath = prefs.getString(KEY_URI_PATH_PREFIX + historyUriString, null);
+        File target = null;
+        if (mappedPath != null && !mappedPath.isEmpty()) {
+            target = new File(mappedPath);
+        } else {
+            try {
+                target = resolveAppPrivateFile(appCtx, android.net.Uri.parse(historyUriString));
+            } catch (Exception ignored) {
+            }
         }
 
-        return dir;
+        Set<String> downloadedPaths = getDownloadedPathSet(appCtx);
+        if (target != null && target.exists() && target.isFile()) {
+            String absPath = target.getAbsolutePath();
+            //noinspection ResultOfMethodCallIgnored
+            target.delete();
+            downloadedPaths.remove(absPath);
+        } else if (mappedPath != null) {
+            downloadedPaths.remove(mappedPath);
+        }
+        saveDownloadedPathSet(appCtx, downloadedPaths);
+        prefs.edit().remove(KEY_URI_PATH_PREFIX + historyUriString).apply();
+    }
+
+    public static void deleteAllDownloadedPdfs(Context context) {
+        if (context == null) return;
+        Context appCtx = context.getApplicationContext();
+        Set<String> downloadedPaths = getDownloadedPathSet(appCtx);
+        deleteGeneratedDirByMark(generatedPdfsDir(appCtx), downloadedPaths, true);
+        deleteGeneratedDirByMark(appCtx.getCacheDir(), downloadedPaths, true);
+        downloadedPaths.clear();
+        saveDownloadedPathSet(appCtx, downloadedPaths);
+        SharedPreferences prefs = appCtx.getSharedPreferences(DOWNLOADED_PREFS, Context.MODE_PRIVATE);
+        prefs.edit().clear().apply();
+    }
+
+    private static File resolveAppPrivateFile(Context context, android.net.Uri uri) {
+        Context appCtx = context.getApplicationContext();
+        String scheme = uri.getScheme();
+        if ("file".equalsIgnoreCase(scheme) && uri.getPath() != null) {
+            return new File(uri.getPath());
+        }
+        if ("content".equalsIgnoreCase(scheme)
+                && (appCtx.getPackageName() + ".provider").equals(uri.getAuthority())) {
+            java.util.List<String> segments = uri.getPathSegments();
+            if (segments != null && segments.size() >= 2) {
+                String root = segments.get(0);
+                StringBuilder rel = new StringBuilder();
+                for (int i = 1; i < segments.size(); i++) {
+                    if (i > 1) rel.append(File.separatorChar);
+                    rel.append(segments.get(i));
+                }
+                String relPath = rel.toString();
+                if ("generated_pdfs".equals(root)) {
+                    return new File(new File(appCtx.getFilesDir(), GENERATED_PDFS_DIR), relPath);
+                } else if ("job_outputs".equals(root)) {
+                    return new File(new File(appCtx.getFilesDir(), JOB_OUTPUTS_DIR), relPath);
+                } else if ("cache".equals(root)) {
+                    return new File(appCtx.getCacheDir(), relPath);
+                } else if ("external_files".equals(root)) {
+                    File ext = appCtx.getExternalFilesDir(null);
+                    return ext != null ? new File(ext, relPath) : null;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean deleteCacheDirExceptMarked(
+            File dir,
+            Set<String> activeJobIds,
+            Set<String> downloadedPaths
+    ) {
+        if (dir == null || !dir.exists()) return true;
+        boolean success = true;
+        File[] children = dir.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                if (JOB_STAGING_DIR.equals(child.getName())) {
+                    success = deleteDirContentsExceptActiveJobs(child, activeJobIds) && success;
+                } else if (child.isDirectory()) {
+                    success = deleteCacheDirExceptMarked(child, activeJobIds, downloadedPaths) && success;
+                    File[] rem = child.listFiles();
+                    if (rem == null || rem.length == 0) {
+                        //noinspection ResultOfMethodCallIgnored
+                        child.delete();
+                    }
+                } else if (!downloadedPaths.contains(child.getAbsolutePath())) {
+                    success = child.delete() && success;
+                }
+            }
+        }
+        return success;
+    }
+
+    private boolean deleteDirContentsExceptActiveJobs(File dir, Set<String> activeJobIds) {
+        if (dir == null || !dir.exists()) return true;
+        boolean success = true;
+        File[] children = dir.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                if (activeJobIds.contains(child.getName())) {
+                    continue;
+                }
+                success = deleteRecursively(child) && success;
+            }
+        }
+        return success;
     }
 
 
@@ -104,22 +387,39 @@ public class AppStorageManager {
 
         ioExecutor.execute(() -> {
 
-            long pdfBytes = directorySize(generatedPdfsDir());
+            Set<String> downloadedPaths = getDownloadedPathSet(appContext);
+            File genDir = generatedPdfsDir();
+            long genPdfsTotal = directorySize(genDir);
+            long genMarkedBytes = sumDownloadedBytes(genDir, downloadedPaths, true);
+            long unmarkedGenBytes = Math.max(genPdfsTotal - genMarkedBytes, 0L);
 
-            long cacheBytes = directorySize(appContext.getCacheDir());
+            File cacheDir = appContext.getCacheDir();
+            long cacheTotal = directorySize(cacheDir);
+            long cacheMarkedBytes = sumDownloadedBytes(cacheDir, downloadedPaths, true);
+            long unmarkedCacheBytes = Math.max(cacheTotal - cacheMarkedBytes, 0L);
 
-            // "Other app data" = everything else app-private: filesDir minus generated_pdfs,
-            // plus the no-backup files dir and the app-private external files dir if present.
+            long pdfBytes = genMarkedBytes + cacheMarkedBytes;
 
+            long jobOutputsBytes = directorySize(jobOutputsDir());
+            long jobInputsBytes = directorySize(jobInputsDir());
+            long externalFilesBytes = directorySize(appContext.getExternalFilesDir(null));
+
+            // All un-downloaded tool-generated PDFs and temporary artifacts belong under Cache Files.
+            long cacheBytes = unmarkedCacheBytes
+                    + jobOutputsBytes
+                    + jobInputsBytes
+                    + unmarkedGenBytes
+                    + externalFilesBytes;
+
+            // "Other app data" = app-private data excluding generated_pdfs, job_outputs, job_inputs
+            // (e.g. databases, preferences, downloaded fonts/models, noBackupFilesDir).
             long filesDirTotal = directorySize(appContext.getFilesDir());
-
-            long filesDirOther = Math.max(filesDirTotal - pdfBytes, 0L);
-
+            long filesDirOther = Math.max(
+                    filesDirTotal - genPdfsTotal - jobOutputsBytes - jobInputsBytes,
+                    0L
+            );
             long noBackupDir = directorySize(appContext.getNoBackupFilesDir());
-
-            long externalFilesDir = directorySize(appContext.getExternalFilesDir(null));
-
-            long otherBytes = filesDirOther + noBackupDir + externalFilesDir;
+            long otherBytes = filesDirOther + noBackupDir;
 
             final StorageBreakdown breakdown = new StorageBreakdown(pdfBytes, cacheBytes, otherBytes);
 
@@ -139,20 +439,33 @@ public class AppStorageManager {
         ioExecutor.execute(() -> {
 
             boolean success = true;
+            Set<String> activeJobIds = clearCache ? getActiveJobIds() : new HashSet<>();
+            Set<String> downloadedPaths = getDownloadedPathSet(appContext);
 
             if (clearGeneratedPdfs) {
-
-                success = deleteContentsOf(generatedPdfsDir()) && success;
+                success = deleteGeneratedDirByMark(generatedPdfsDir(), downloadedPaths, true) && success;
+                success = deleteGeneratedDirByMark(appContext.getCacheDir(), downloadedPaths, true) && success;
+                saveDownloadedPathSet(appContext, downloadedPaths);
+                try {
+                    com.harsh.pdfstudio.data.local.PdfForgeDatabase
+                            .getInstance(appContext)
+                            .recentFileDao()
+                            .clearAll();
+                } catch (Exception ignored) {
+                }
             }
 
             if (clearCache) {
-
-                success = deleteContentsOf(appContext.getCacheDir()) && success;
+                success = deleteCacheDirExceptMarked(appContext.getCacheDir(), activeJobIds, downloadedPaths) && success;
+                success = deleteDirContentsExceptActiveJobs(jobOutputsDir(), activeJobIds) && success;
+                success = deleteDirContentsExceptActiveJobs(jobInputsDir(), activeJobIds) && success;
+                success = deleteGeneratedDirByMark(generatedPdfsDir(), downloadedPaths, false) && success;
+                success = deleteContentsOf(appContext.getExternalFilesDir(null)) && success;
             }
 
             if (clearOther) {
 
-                // Clear everything in filesDir except generated_pdfs
+                // Clear everything in filesDir except generated_pdfs, job_outputs, and job_inputs
                 File filesDir = appContext.getFilesDir();
 
                 File[] children = filesDir.listFiles();
@@ -160,9 +473,10 @@ public class AppStorageManager {
                 if (children != null) {
 
                     for (File child : children) {
-
-                        // Keep generated_pdfs if it wasn't selected
-                        if (child.equals(generatedPdfsDir())) {
+                        String name = child.getName();
+                        if (GENERATED_PDFS_DIR.equals(name)
+                                || JOB_OUTPUTS_DIR.equals(name)
+                                || JOB_INPUTS_DIR.equals(name)) {
                             continue;
                         }
 
@@ -174,12 +488,6 @@ public class AppStorageManager {
                 success = deleteContentsOf(
                         appContext.getNoBackupFilesDir()
                 ) && success;
-
-                // Clear app-private external files
-                File externalFiles =
-                        appContext.getExternalFilesDir(null);
-
-                success = deleteContentsOf(externalFiles) && success;
             }
 
             final boolean result = success;
@@ -199,6 +507,7 @@ public class AppStorageManager {
 
             int deletedCount = 0;
 
+            Set<String> downloadedPaths = getDownloadedPathSet(appContext);
             File[] files = generatedPdfsDir().listFiles();
 
             if (files != null) {
@@ -207,7 +516,8 @@ public class AppStorageManager {
 
                     long age = now - file.lastModified();
 
-                    if (file.isFile() && age >= maxAgeMillis) {
+                    if (file.isFile() && age >= maxAgeMillis
+                            && !downloadedPaths.contains(file.getAbsolutePath())) {
 
                         if (file.delete()) deletedCount++;
 

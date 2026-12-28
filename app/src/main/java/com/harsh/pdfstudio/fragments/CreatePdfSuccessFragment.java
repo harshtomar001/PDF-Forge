@@ -52,22 +52,19 @@ public class CreatePdfSuccessFragment extends Fragment {
 
 
 
-        if (binding.toolbarHomePage!= null) {
-
+        if (binding.toolbarHomePage != null) {
+            final int baseTop = binding.toolbarHomePage.getPaddingTop();
+            final int baseBottom = binding.toolbarHomePage.getPaddingBottom();
             ViewCompat.setOnApplyWindowInsetsListener(binding.toolbarHomePage,
-
                     (v, insets) -> {
-
                         Insets systemBars =
                                 insets.getInsets(WindowInsetsCompat.Type.statusBars());
-
                         v.setPadding(
                                 systemBars.left,
-                                (int) (systemBars.top / 2f ) ,
+                                baseTop + (int) (systemBars.top / 2f),
                                 v.getPaddingRight(),
-                                systemBars.bottom
+                                baseBottom
                         );
-
                         return insets;
                     });
         }
@@ -141,14 +138,25 @@ public class CreatePdfSuccessFragment extends Fragment {
                     requireContext(),
                     output.getName(),
                     androidx.core.content.ContextCompat.getColor(requireContext(), com.harsh.pdfstudio.R.color.create_step_icon_tint),
-                    finalFileName -> SaveFile.savePDF(requireContext(),
-                            output.getUri(),
-                            finalFileName,
-                            output.getPageCount(),
-                            Byte_MB.convertByte(output.getFileSize()),
-                            true,
-                            "Image to PDF"
-                    )
+                    finalFileName -> {
+                        if (!isAdded()) return;
+                        android.content.Context appCtx = requireContext().getApplicationContext();
+                        com.harsh.pdfstudio.utils.DownloadLoaderOverlay.show(this, "Downloading File...");
+                        com.harsh.pdfstudio.utils.AppExecutors.diskIo().execute(() -> {
+                            SaveFile.savePDF(
+                                    appCtx,
+                                    output.getUri(),
+                                    finalFileName,
+                                    output.getPageCount(),
+                                    Byte_MB.convertByte(output.getFileSize()),
+                                    true,
+                                    "Image to PDF"
+                            );
+                            if (getActivity() != null) {
+                                getActivity().runOnUiThread(() -> com.harsh.pdfstudio.utils.DownloadLoaderOverlay.hide(this));
+                            }
+                        });
+                    }
             );
 
         });

@@ -27,7 +27,7 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsets;
+import androidx.core.view.WindowInsetsCompat;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
@@ -3452,13 +3452,9 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                 .getWindow()
                 .getDecorView();
 
-        root.setOnApplyWindowInsetsListener((v, insets) -> {
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
 
-            boolean currentlyVisible =
-                    false;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                currentlyVisible = insets.isVisible(WindowInsets.Type.ime());
-            }
+            boolean currentlyVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
 
             // Keyboard changed from visible -> hidden
             if (keyboardVisible
@@ -4689,7 +4685,9 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         }
         handler.removeCallbacksAndMessages(null);
         if (getActivity() != null && getActivity().getWindow() != null) {
-            getActivity().getWindow().getDecorView().setOnApplyWindowInsetsListener(null);
+            ViewCompat.setOnApplyWindowInsetsListener(
+                    getActivity().getWindow().getDecorView(), null
+            );
         }
         super.onDestroyView();
     }

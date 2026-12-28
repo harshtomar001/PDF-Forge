@@ -78,7 +78,31 @@ public class Spliting_PDF {
     }
 
 
+    public interface SplitProgressCallback {
+        void onPageSplit(int createdCount, int totalPages);
+    }
+
+    public static final class SplitBatchResult {
+        public final ArrayList<FileItem> items;
+        public final boolean partialOom;
+        public final int requestedTotal;
+
+        public SplitBatchResult(ArrayList<FileItem> items, boolean partialOom, int requestedTotal) {
+            this.items = items;
+            this.partialOom = partialOom;
+            this.requestedTotal = requestedTotal;
+        }
+    }
+
     public static ArrayList<FileItem> getIndividualPDFs(Context context, Uri pdfUri){
+        return getIndividualPDFsWithPartialOom(context, pdfUri, null).items;
+    }
+
+    public static SplitBatchResult getIndividualPDFsWithPartialOom(
+            Context context,
+            Uri pdfUri,
+            SplitProgressCallback progressCallback
+    ){
         if (context == null || pdfUri == null) {
             throw new IllegalArgumentException("Context and PDF Uri must not be null");
         }
@@ -87,14 +111,19 @@ public class Spliting_PDF {
         List<File> createdFiles = new ArrayList<>();
         File inputFile = null;
         boolean success = false;
+        boolean partialOom = false;
+        int totalPages = 0;
 
         try {
             inputFile = com.harsh.pdfstudio.utils.FileCacheUtils.copyUriToCache(context, pdfUri);
             if (inputFile == null) {
                 throw new IOException("Unable to open PDF input file");
             }
-            try (PDDocument sourcePDF = PDDocument.load(inputFile, MemoryUsageSetting.setupTempFileOnly())) {
-                int totalPages = sourcePDF.getNumberOfPages();
+            try (PDDocument sourcePDF = PDDocument.load(inputFile, MemoryUsageSetting.setupMixed(4L * 1024L * 1024L))) {
+                totalPages = sourcePDF.getNumberOfPages();
+                if (progressCallback != null) {
+                    progressCallback.onPageSplit(0, totalPages);
+                }
 
                 for (int i = 0; i < totalPages; i++) {
                     if (Thread.currentThread().isInterrupted()) {
@@ -102,7 +131,9 @@ public class Spliting_PDF {
                     }
                     File outputFile = null;
                     boolean pageSaved = false;
-                    try (PDDocument outputPDF = new PDDocument(MemoryUsageSetting.setupTempFileOnly())) {
+                    PDDocument outputPDF = null;
+                    try {
+                        outputPDF = new PDDocument(MemoryUsageSetting.setupMixed(2L * 1024L * 1024L));
                         PDPage page = sourcePDF.getPage(i);
                         outputPDF.importPage(page);
 
@@ -124,7 +155,20 @@ public class Spliting_PDF {
                         createdFiles.add(outputFile);
                         pageSaved = true;
                         list.add(item);
+                        if (progressCallback != null) {
+                            progressCallback.onPageSplit(list.size(), totalPages);
+                        }
+                    } catch (OutOfMemoryError oom) {
+                        partialOom = true;
+                        break;
                     } finally {
+                        if (outputPDF != null) {
+                            try {
+                                outputPDF.close();
+                            } catch (Throwable ignored) {
+                            }
+                            outputPDF = null;
+                        }
                         if (!pageSaved && outputFile != null && outputFile.exists()) {
                             //noinspection ResultOfMethodCallIgnored
                             outputFile.delete();
@@ -132,8 +176,14 @@ public class Spliting_PDF {
                     }
                 }
 
-                success = true;
-                return list;
+                if (partialOom) {
+                    System.gc();
+                }
+                success = !list.isEmpty();
+                return new SplitBatchResult(list, partialOom, totalPages);
+            } catch (OutOfMemoryError oom) {
+                System.gc();
+                return new SplitBatchResult(list, true, totalPages);
             }
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -142,7 +192,7 @@ public class Spliting_PDF {
                 //noinspection ResultOfMethodCallIgnored
                 inputFile.delete();
             }
-            if (!success) {
+            if (!success && !partialOom) {
                 for (File f : createdFiles) {
                     if (f != null && f.exists()) {
                         //noinspection ResultOfMethodCallIgnored

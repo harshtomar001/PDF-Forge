@@ -100,9 +100,11 @@ public class Split_PDF_Adap_1 extends RecyclerView.Adapter<Split_PDF_Adap_1.View
                             return;
                         }
 
+                        final float density = holder.pdfPage.getResources().getDisplayMetrics().density;
+                        final int targetShortSidePx = Math.max(600, Math.round(240f * density));
                         Bitmap imgBitmap;
                         try {
-                            imgBitmap = renderBitmap.renderPage(pageIndex, pdfRenderer);
+                            imgBitmap = renderBitmap.renderPageForPreview(pageIndex, pdfRenderer, targetShortSidePx);
                         } catch (Exception e) {
                             imgBitmap = null;
                         }

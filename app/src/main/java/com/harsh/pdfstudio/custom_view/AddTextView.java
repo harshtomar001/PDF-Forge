@@ -8,7 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.DashPathEffect;
-import android.graphics.Insets;
+import androidx.core.graphics.Insets;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -1759,61 +1759,25 @@ public class AddTextView extends View {
         ViewCompat.setOnApplyWindowInsetsListener(
                 root,
                 (v, insets) -> {
+                    Insets imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime());
+                    Insets systemInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars());
 
-                    Insets imeInsets =
-                            null;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        imeInsets = insets.getInsets(
-                                WindowInsetsCompat.Type.ime()
-                        ).toPlatformInsets();
+                    int keyboardHeight = imeInsets.bottom;
+                    int bottomMargin = keyboardHeight > 0
+                            ? keyboardHeight + Dp_to_Px.dpToPx(12)
+                            : systemInsets.bottom + Dp_to_Px.dpToPx(16);
+
+                    if (snackbarView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                        ViewGroup.MarginLayoutParams lp =
+                                (ViewGroup.MarginLayoutParams) snackbarView.getLayoutParams();
+                        lp.bottomMargin = bottomMargin;
+                        snackbarView.setLayoutParams(lp);
                     }
-
-                    Insets systemInsets = null;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-
-                        systemInsets = insets.getInsets(
-                                WindowInsetsCompat.Type.systemBars()
-                        ).toPlatformInsets();
-
-                    }
-
-                    int keyboardHeight = 0;
-
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-
-                        keyboardHeight = imeInsets.bottom;
-
-                    }
-                    else {
-
-                        keyboardHeight = imeInsets.bottom;
-
-                    }
-
-                    int bottomMargin;
-
-                    if (keyboardHeight > 0) {
-
-                        bottomMargin = keyboardHeight + Dp_to_Px.dpToPx(12);
-
-                    }
-                    else {
-
-                        bottomMargin = systemInsets.bottom + Dp_to_Px.dpToPx(16);
-
-                    }
-
-                    ViewGroup.MarginLayoutParams lp =
-                            (ViewGroup.MarginLayoutParams)
-                                    snackbarView.getLayoutParams();
-
-                    lp.bottomMargin = bottomMargin;
-
-                    snackbarView.setLayoutParams(lp);
 
                     return insets;
                 }
         );
+        ViewCompat.requestApplyInsets(root);
     }
 
 

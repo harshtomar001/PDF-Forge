@@ -454,6 +454,10 @@ public class MainActivity extends FontBaseActivity implements HomeFragment.homeA
                 return ImgFromPDF.class;
             case com.harsh.pdfstudio.processing.PdfProcessingContract.OP_IMAGE_TO_PDF:
                 return CreatePDF.class;
+            case com.harsh.pdfstudio.processing.PdfProcessingContract.OP_DOCX_TO_PDF:
+                return Docx_to_Pdf.class;
+            case com.harsh.pdfstudio.processing.PdfProcessingContract.OP_PPTX_TO_PDF:
+                return Pptx_To_Pdf.class;
             default:
                 return null;
         }

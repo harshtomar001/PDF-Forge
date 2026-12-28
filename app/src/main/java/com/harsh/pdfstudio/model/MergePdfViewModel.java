@@ -255,7 +255,7 @@ public class MergePdfViewModel extends ViewModel {
         try {
             opts.put("pageSizeMode", resolvedOpts.getPageSizeMode().name());
             opts.put("margin", resolvedOpts.getMargin().name());
-            opts.put("outputFileName", "merged_" + System.currentTimeMillis() + ".pdf");
+            opts.put("outputFileName", com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("merged_"));
         } catch (Exception ignored) {
         }
 
@@ -366,7 +366,7 @@ public class MergePdfViewModel extends ViewModel {
             } else if (ProcessingJobEntity.STATUS_FAILED.equals(status)) {
                 MergePdfErrorItem mergePdfErrorItem = new MergePdfErrorItem(
                         null,
-                        MergePdfRenderer.MergeErrorType.UNKNOWN,
+                        mapErrorType(job.getErrorCode()),
                         job.getErrorMessage() != null ? job.getErrorMessage() : "Unable to merge PDFs"
                 );
                 error.postValue(new Event<>(mergePdfErrorItem));
@@ -377,6 +377,27 @@ public class MergePdfViewModel extends ViewModel {
         activeJobLiveDatas.put(jobId, liveData);
         activeJobObservers.put(jobId, observer);
         liveData.observeForever(observer);
+    }
+
+    private static MergePdfRenderer.MergeErrorType mapErrorType(String errorCode) {
+        if (errorCode == null) {
+            return MergePdfRenderer.MergeErrorType.UNKNOWN;
+        }
+        switch (errorCode) {
+            case PdfProcessingContract.ERR_OOM:
+                return MergePdfRenderer.MergeErrorType.OUT_OF_MEMORY;
+            case PdfProcessingContract.ERR_PASSWORD_PROTECTED:
+                return MergePdfRenderer.MergeErrorType.PASSWORD_PROTECTED;
+            case PdfProcessingContract.ERR_INVALID_INPUT:
+            case PdfProcessingContract.ERR_REVOKED_URI:
+                return MergePdfRenderer.MergeErrorType.INPUT_FILE_READ_ERROR;
+            case PdfProcessingContract.ERR_STORAGE:
+                return MergePdfRenderer.MergeErrorType.OUTPUT_CREATION_ERROR;
+            case PdfProcessingContract.ERR_CORRUPT_PDF:
+                return MergePdfRenderer.MergeErrorType.CORRUPTED_PDF;
+            default:
+                return MergePdfRenderer.MergeErrorType.UNKNOWN;
+        }
     }
 
     private void detachJobObserver(String jobId) {

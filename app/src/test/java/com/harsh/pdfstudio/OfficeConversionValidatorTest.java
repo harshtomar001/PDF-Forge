@@ -1,5 +1,6 @@
 package com.harsh.pdfstudio;
 
+import com.harsh.pdfstudio.utils.ApiClient;
 import com.harsh.pdfstudio.utils.OfficeApiConfig;
 import com.harsh.pdfstudio.utils.OfficeConversionValidator;
 
@@ -49,9 +50,20 @@ public class OfficeConversionValidatorTest {
         assertFalse(OfficeConversionValidator.isAcceptablePdfContentType("text/plain; charset=utf-8"));
         assertFalse(OfficeConversionValidator.isAcceptablePdfContentType("application/json"));
 
-        assertEquals(OfficeApiConfig.Mode.MOCK, OfficeApiConfig.getActiveMode());
-        assertTrue(OfficeApiConfig.buildEndpointUrl(OfficeApiConfig.DocumentType.PPTX).endsWith("/PdfStudio/pptx-to-pdf"));
-        assertTrue(OfficeApiConfig.buildEndpointUrl(OfficeApiConfig.DocumentType.DOCX).endsWith("/PdfStudio/docx-to-pdf"));
+        assertEquals(OfficeApiConfig.Mode.REMOTE, OfficeApiConfig.getActiveMode());
+        assertEquals(
+                "https://pdfforge-api.bravecliff-57fc8ba7.indonesiacentral.azurecontainerapps.io",
+                OfficeApiConfig.getBaseUrl());
+        assertTrue(OfficeApiConfig.isConversionEnabled(false, OfficeApiConfig.Mode.REMOTE, OfficeApiConfig.getBaseUrl()));
+        assertTrue(OfficeApiConfig.buildEndpointUrl(OfficeApiConfig.DocumentType.PPTX).endsWith("/PDFStudio/pptx-to-pdf"));
+        assertTrue(OfficeApiConfig.buildEndpointUrl(OfficeApiConfig.DocumentType.DOCX).endsWith("/PDFStudio/docx-to-pdf"));
+    }
+
+    @Test
+    public void apiClientTimeoutsMatchStagingBackend() {
+        assertEquals(60_000, ApiClient.client.connectTimeoutMillis());
+        assertEquals(120_000, ApiClient.client.writeTimeoutMillis());
+        assertEquals(210_000, ApiClient.client.readTimeoutMillis());
     }
 
     @Test
@@ -62,5 +74,29 @@ public class OfficeConversionValidatorTest {
         assertFalse(OfficeApiConfig.isConversionEnabled(false, OfficeApiConfig.Mode.REMOTE, "https://api.pdfstudio.example"));
         assertFalse(OfficeApiConfig.isConversionEnabled(false, OfficeApiConfig.Mode.REMOTE, "http://insecure.example.com"));
         assertTrue(OfficeApiConfig.isConversionEnabled(false, OfficeApiConfig.Mode.REMOTE, "https://real.example.com"));
+    }
+
+    @Test
+    public void buildsPrimaryAndFallbackEndpointUrls() {
+        String originalBase = OfficeApiConfig.getBaseUrl();
+        String originalFallback = OfficeApiConfig.getFallbackBaseUrl();
+        try {
+            assertEquals("https://pdfforge-render-api.onrender.com", originalFallback);
+            java.util.List<String> urls = OfficeApiConfig.buildEndpointUrls(OfficeApiConfig.DocumentType.DOCX);
+            assertEquals(2, urls.size());
+            assertEquals(
+                    "https://pdfforge-api.bravecliff-57fc8ba7.indonesiacentral.azurecontainerapps.io/PDFStudio/docx-to-pdf",
+                    urls.get(0));
+            assertEquals(
+                    "https://pdfforge-render-api.onrender.com/PDFStudio/docx-to-pdf",
+                    urls.get(1));
+
+            OfficeApiConfig.setFallbackBaseUrl("");
+            java.util.List<String> singleUrl = OfficeApiConfig.buildEndpointUrls(OfficeApiConfig.DocumentType.PPTX);
+            assertEquals(1, singleUrl.size());
+        } finally {
+            OfficeApiConfig.setBaseUrl(originalBase);
+            OfficeApiConfig.setFallbackBaseUrl(originalFallback);
+        }
     }
 }

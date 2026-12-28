@@ -43,7 +43,7 @@ public class ImageToPdfEngine implements PdfProcessingEngine {
         }
 
         JSONObject opts = PdfEngineSupport.parseOptions(job.getOptionsJson());
-        String outName = opts.optString("outputFileName", "images_" + System.currentTimeMillis() + ".pdf");
+        String outName = opts.optString("outputFileName", com.harsh.pdfstudio.utils.GenerateName.generateUniqueName("images_"));
         if (!outName.endsWith(".pdf")) {
             outName = outName + ".pdf";
         }

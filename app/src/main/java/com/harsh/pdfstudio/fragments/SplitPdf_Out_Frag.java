@@ -169,6 +169,14 @@ public class SplitPdf_Out_Frag extends Fragment {
                 };
                 selectAllBtn.setOnClickListener(toggleAllClick);
                 selectAllText.setOnClickListener(toggleAllClick);
+                String partialOomWarning = bundle.getString("partial_oom_warning");
+                if (partialOomWarning != null && !partialOomWarning.trim().isEmpty()) {
+                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                            .setTitle("Partial Split Completed")
+                            .setMessage(partialOomWarning)
+                            .setPositiveButton("OK", null)
+                            .show();
+                }
             }
 
             else {
@@ -222,10 +230,17 @@ public class SplitPdf_Out_Frag extends Fragment {
                     requireContext(),
                     pdfName,
                     androidx.core.content.ContextCompat.getColor(requireContext(), R.color.pink_split_pdf),
-                    finalFileName -> executorService.execute(() -> {
-                        if (singleton_Pdf_Uri == null) return;
-                        SaveFile.savePDF(requireContext(), singleton_Pdf_Uri, finalFileName, pdfPage, pdfSize, true, "Split PDF");
-                    })
+                    finalFileName -> {
+                        if (!isAdded()) return;
+                        android.content.Context appCtx = requireContext().getApplicationContext();
+                        com.harsh.pdfstudio.utils.DownloadLoaderOverlay.show(this, "Downloading File...");
+                        executorService.execute(() -> {
+                            if (singleton_Pdf_Uri != null) {
+                                SaveFile.savePDF(appCtx, singleton_Pdf_Uri, finalFileName, pdfPage, pdfSize, true, "Split PDF");
+                            }
+                            handler.post(() -> com.harsh.pdfstudio.utils.DownloadLoaderOverlay.hide(this));
+                        });
+                    }
             );
         });
 
@@ -263,19 +278,33 @@ public class SplitPdf_Out_Frag extends Fragment {
                 return;
             }
 
+            final int totalToDownload = selectedSnapshot.size();
+            com.harsh.pdfstudio.utils.DownloadLoaderOverlay.show(
+                    this,
+                    "Downloading 0 / " + totalToDownload + " PDFs..."
+            );
+
             executorService.execute(() -> {
-                for (FileItem item : selectedSnapshot) {
+                for (int idx = 0; idx < totalToDownload; idx++) {
+                    FileItem item = selectedSnapshot.get(idx);
                     SaveFile.savePDF(
                             appCtx,
                             item.getUri(),
                             item.getName(),
                             item.getPageCount(),
                             Byte_MB.convertByte(item.getFileSize()),
-                            false
+                            false,
+                            "Split PDF"
                     );
+                    final int doneCount = idx + 1;
+                    handler.post(() -> com.harsh.pdfstudio.utils.DownloadLoaderOverlay.updateText(
+                            this,
+                            "Downloading " + doneCount + " / " + totalToDownload + " PDFs..."
+                    ));
                 }
 
                 handler.post(() -> {
+                    com.harsh.pdfstudio.utils.DownloadLoaderOverlay.hide(this);
                     if (!isAdded()) return;
                     Toast.makeText(requireContext(), "PDFs saved to Downloads", Toast.LENGTH_LONG).show();
                 });
@@ -397,15 +426,19 @@ public class SplitPdf_Out_Frag extends Fragment {
 
                     if (id == R.id.downloadPDF) {
                         android.content.Context appCtx = requireContext().getApplicationContext();
+                        com.harsh.pdfstudio.utils.DownloadLoaderOverlay.show(SplitPdf_Out_Frag.this, "Downloading File...");
                         executorService.execute(() -> {
                             SaveFile.savePDF(
                                     appCtx,
                                     uri,
                                     com.vertlix.utils.file.GetFileName.getFileName(appCtx, uri),
                                     Page_Count.getPdfPageCount(appCtx, uri),
-                                    Byte_MB.convertByte(com.vertlix.utils.file.File_Size.getFileSize(appCtx, uri))
+                                    Byte_MB.convertByte(com.vertlix.utils.file.File_Size.getFileSize(appCtx, uri)),
+                                    false,
+                                    "Split PDF"
                             );
                             handler.post(() -> {
+                                com.harsh.pdfstudio.utils.DownloadLoaderOverlay.hide(SplitPdf_Out_Frag.this);
                                 if (!isAdded()) return;
                                 Toast.makeText(requireContext(), "File saved to Downloads", Toast.LENGTH_SHORT).show();
                             });

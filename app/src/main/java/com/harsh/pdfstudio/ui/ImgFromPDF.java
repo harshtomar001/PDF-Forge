@@ -231,8 +231,12 @@ public class ImgFromPDF extends FontBaseActivity {
                 if (progressBar != null) {
                     progressBar.setProgress(job.getProgress());
                 }
-                if (countImgExtracted != null && job.getTotalPages() > 0) {
-                    countImgExtracted.setText(job.getPagesDone() + " / " + job.getTotalPages() + " pages processed");
+                if (countImgExtracted != null) {
+                    if (job.getTotalPages() > 0) {
+                        countImgExtracted.setText(job.getPagesDone() + " / " + job.getTotalPages() + " pages processed");
+                    } else {
+                        countImgExtracted.setText("Processing PDF...");
+                    }
                 }
                 return;
             }

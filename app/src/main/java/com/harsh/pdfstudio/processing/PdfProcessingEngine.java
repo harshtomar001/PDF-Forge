@@ -11,6 +11,7 @@ import com.harsh.pdfstudio.processing.engines.CompressPdfEngine;
 import com.harsh.pdfstudio.processing.engines.ExtractImagesEngine;
 import com.harsh.pdfstudio.processing.engines.ImageToPdfEngine;
 import com.harsh.pdfstudio.processing.engines.MergePdfEngine;
+import com.harsh.pdfstudio.processing.engines.OfficeToPdfEngine;
 import com.harsh.pdfstudio.processing.engines.ReversePdfEngine;
 import com.harsh.pdfstudio.processing.engines.RotatePdfEngine;
 import com.harsh.pdfstudio.processing.engines.SplitPdfEngine;
@@ -93,6 +94,9 @@ public interface PdfProcessingEngine {
                     return new ExtractImagesEngine();
                 case PdfProcessingContract.OP_IMAGE_TO_PDF:
                     return new ImageToPdfEngine();
+                case PdfProcessingContract.OP_DOCX_TO_PDF:
+                case PdfProcessingContract.OP_PPTX_TO_PDF:
+                    return new OfficeToPdfEngine();
                 default:
                     return null;
             }

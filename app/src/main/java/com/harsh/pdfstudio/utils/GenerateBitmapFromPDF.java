@@ -46,6 +46,49 @@ public class GenerateBitmapFromPDF {
         }
     }
 
+    public Bitmap renderPageForPreview(int pageIndex, PdfRenderer pdfRenderer, int targetShortSidePx) {
+        Object lock = PdfRendererLock.forRenderer(pdfRenderer);
+        if (lock == null || pageIndex < 0) {
+            return null;
+        }
+        synchronized (lock) {
+            if (PdfRendererLock.isClosed(pdfRenderer)) {
+                return null;
+            }
+            try {
+                if (pageIndex >= pdfRenderer.getPageCount()) {
+                    return null;
+                }
+                try (PdfRenderer.Page page = pdfRenderer.openPage(pageIndex)) {
+                    int pw = Math.max(1, page.getWidth());
+                    int ph = Math.max(1, page.getHeight());
+                    int minDim = Math.min(pw, ph);
+                    int maxDim = Math.max(pw, ph);
+
+                    int desiredShort = Math.max(480, targetShortSidePx);
+                    float scale = (float) desiredShort / (float) minDim;
+                    // Cap longest side at 1600px to keep thumbnails sharp without OOM on extreme aspect ratios
+                    if (maxDim * scale > 1600f) {
+                        scale = 1600f / (float) maxDim;
+                    }
+                    scale = Math.min(3.0f, scale);
+
+                    int width = Math.max(1, Math.round(pw * scale));
+                    int height = Math.max(1, Math.round(ph * scale));
+
+                    Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                    bitmap.eraseColor(android.graphics.Color.WHITE);
+
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+
+                    return bitmap;
+                }
+            } catch (IllegalStateException | IllegalArgumentException | OutOfMemoryError e) {
+                return null;
+            }
+        }
+    }
+
     public Bitmap renderHighQualPage(int pageIndex, PdfRenderer pdfRenderer, int width) {
         Object lock = PdfRendererLock.forRenderer(pdfRenderer);
         if (lock == null || pageIndex < 0 || width <= 0) {

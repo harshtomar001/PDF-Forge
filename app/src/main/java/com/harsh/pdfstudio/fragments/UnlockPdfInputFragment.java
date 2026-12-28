@@ -78,7 +78,19 @@ public class UnlockPdfInputFragment extends Fragment {
         View.OnClickListener pickClick = v -> pdfPickerLauncher.launch(new String[]{"application/pdf"});
         if (pickPdfBtn != null) pickPdfBtn.setOnClickListener(pickClick);
         View fileCard = view.findViewById(R.id.unlock_file_card);
-        if (fileCard != null) fileCard.setOnClickListener(pickClick);
+        if (fileCard != null) {
+            fileCard.setOnClickListener(v -> {
+                if (selectedPdfUri == null) {
+                    pickClick.onClick(v);
+                } else {
+                    Intent viewerIntent = new Intent(requireContext(), com.harsh.pdfstudio.ui.PdfViewerActivity.class);
+                    viewerIntent.putExtra("pdf_uri", selectedPdfUri);
+                    viewerIntent.putExtra("mode", "preview");
+                    viewerIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(viewerIntent);
+                }
+            });
+        }
 
         View applyBtn = view.findViewById(R.id.unlock_apply_btn);
         if (applyBtn != null) {

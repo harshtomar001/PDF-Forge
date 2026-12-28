@@ -43,7 +43,7 @@ public class SplitPdfEngine implements PdfProcessingEngine {
         int toPage = opts.optInt("toPage", 1);
         Uri inputUri = PdfEngineSupport.resolveInputUri(inputs.get(0));
 
-        reporter.onProgress(10, 0, 1);
+        reporter.onProgress(0, 0, 0);
 
         if (!splitIndividual) {
             Uri cacheOut = Spliting_PDF.getSplitPDF(context, inputUri, fromPage, toPage);
@@ -56,15 +56,31 @@ public class SplitPdfEngine implements PdfProcessingEngine {
             );
         }
 
-        ArrayList<FileItem> items = Spliting_PDF.getIndividualPDFs(context, inputUri);
+        Spliting_PDF.SplitBatchResult batch = Spliting_PDF.getIndividualPDFsWithPartialOom(
+                context,
+                inputUri,
+                (created, total) -> {
+                    int safeTotal = Math.max(1, total);
+                    int pct = Math.min(90, 5 + (created * 85) / safeTotal);
+                    reporter.onProgress(pct, created, safeTotal);
+                }
+        );
         PdfEngineSupport.checkCancelled(reporter);
+        ArrayList<FileItem> items = batch.items;
         if (items == null || items.isEmpty()) {
+            if (batch.partialOom) {
+                throw new PermanentProcessingException(
+                        PdfProcessingContract.ERR_OOM,
+                        "Not enough memory to split this PDF."
+                );
+            }
             throw new PermanentProcessingException(PdfProcessingContract.ERR_CORRUPT_PDF, "Failed to split PDF pages");
         }
 
         JSONArray outputUris = new JSONArray();
-        int total = items.size();
-        for (int i = 0; i < total; i++) {
+        int createdCount = items.size();
+        int reportedTotal = Math.max(createdCount, batch.requestedTotal);
+        for (int i = 0; i < createdCount; i++) {
             PdfEngineSupport.checkCancelled(reporter);
             FileItem item = items.get(i);
             File tempPageFile = JobOutputContract.createAttemptStagingFile(context, job.getJobId(), i + 1, ".pdf");
@@ -72,9 +88,26 @@ public class SplitPdfEngine implements PdfProcessingEngine {
                     context, job.getJobId(), item.getUri(), tempPageFile, "split_page_" + (i + 1) + ".pdf"
             );
             outputUris.put(published.outputReference);
-            reporter.onProgress(Math.min(99, 10 + ((i + 1) * 89) / total), i + 1, total);
+            reporter.onProgress(Math.min(99, 90 + ((i + 1) * 9) / createdCount), createdCount, reportedTotal);
         }
 
-        return new ExecutionResult(outputUris.toString(), total);
+        if (batch.partialOom) {
+            try {
+                JSONObject partialResult = new JSONObject();
+                partialResult.put("uris", outputUris);
+                partialResult.put("partialOom", true);
+                partialResult.put("createdCount", createdCount);
+                partialResult.put("requestedTotal", reportedTotal);
+                partialResult.put(
+                        "warningMessage",
+                        "Due to low memory (OOM), only " + createdCount + " of " + reportedTotal
+                                + " PDFs were created. The remaining PDFs could not be created."
+                );
+                return new ExecutionResult(partialResult.toString(), createdCount);
+            } catch (Exception ignored) {
+            }
+        }
+
+        return new ExecutionResult(outputUris.toString(), createdCount);
     }
 }

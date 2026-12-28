@@ -63,8 +63,14 @@ public class RotatePdfEngine implements PdfProcessingEngine {
             throw new PermanentProcessingException(PdfProcessingContract.ERR_CORRUPT_PDF, "Unable to rotate PDF");
         }
 
+        String origName = inputs.get(0).displayName;
+        String baseName = (origName != null && !origName.trim().isEmpty())
+                ? origName.trim().replaceAll("(?i)\\.pdf$", "")
+                : "document";
+        String outFileName = baseName + "_rotated.pdf";
+
         return PdfEngineSupport.validateAndPublishPdfUri(
-                context, job.getJobId(), cacheOutput, attemptOutputFile, "rotated.pdf"
+                context, job.getJobId(), cacheOutput, attemptOutputFile, outFileName
         );
     }
 }

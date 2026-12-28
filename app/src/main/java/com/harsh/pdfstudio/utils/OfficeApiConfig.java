@@ -19,13 +19,13 @@ public final class OfficeApiConfig {
                 "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                 ".pptx",
                 "presentation.pptx",
-                "/PdfStudio/pptx-to-pdf"
+                "/PDFStudio/pptx-to-pdf"
         ),
         DOCX(
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 ".docx",
                 "document.docx",
-                "/PdfStudio/docx-to-pdf"
+                "/PDFStudio/docx-to-pdf"
         );
 
         public final String mimeType;
@@ -42,7 +42,10 @@ public final class OfficeApiConfig {
     }
 
     private static volatile Mode activeMode = Mode.REMOTE;
-    private static volatile String baseUrl = "http://10.64.182.228:5291";
+    private static volatile String baseUrl =
+            "https://pdfforge-api.bravecliff-57fc8ba7.indonesiacentral..azurecontainerapps.io";
+    private static volatile String fallbackBaseUrl =
+            "https://pdfforge-render-api.onrender.com";
 
     private OfficeApiConfig() {
     }
@@ -62,17 +65,60 @@ public final class OfficeApiConfig {
     }
 
     public static void setBaseUrl(String url) {
-        if (url != null && !url.trim().isEmpty()) {
-            String trimmed = url.trim();
-            while (trimmed.endsWith("/")) {
-                trimmed = trimmed.substring(0, trimmed.length() - 1);
-            }
-            baseUrl = trimmed;
+        String normalized = normalizeBaseUrl(url);
+        if (normalized != null) {
+            baseUrl = normalized;
+        }
+    }
+
+    public static String getFallbackBaseUrl() {
+        return fallbackBaseUrl;
+    }
+
+    public static void setFallbackBaseUrl(String url) {
+        if (url == null || url.trim().isEmpty()) {
+            fallbackBaseUrl = "";
+            return;
+        }
+        String normalized = normalizeBaseUrl(url);
+        if (normalized != null) {
+            fallbackBaseUrl = normalized;
         }
     }
 
     public static String buildEndpointUrl(DocumentType type) {
         return baseUrl + type.endpointPath;
+    }
+
+    public static String buildFallbackEndpointUrl(DocumentType type) {
+        String fallback = fallbackBaseUrl;
+        if (isPlaceholderBaseUrl(fallback)) {
+            return null;
+        }
+        return fallback + type.endpointPath;
+    }
+
+    public static java.util.List<String> buildEndpointUrls(DocumentType type) {
+        java.util.List<String> endpoints = new java.util.ArrayList<>(2);
+        endpoints.add(buildEndpointUrl(type));
+        String fallback = fallbackBaseUrl;
+        if (!isPlaceholderBaseUrl(fallback)
+                && !fallback.equals(baseUrl)
+                && (BuildConfig.DEBUG || fallback.startsWith("https://"))) {
+            endpoints.add(fallback + type.endpointPath);
+        }
+        return endpoints;
+    }
+
+    private static String normalizeBaseUrl(String url) {
+        if (url == null || url.trim().isEmpty()) {
+            return null;
+        }
+        String trimmed = url.trim();
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed;
     }
 
     public static boolean isPlaceholderBaseUrl(String url) {

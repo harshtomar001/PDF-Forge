@@ -139,10 +139,7 @@ public class Compress_pdf_Out_Frag extends Fragment {
                         if (!isAdded()) return;
                         android.content.Context appCtx = requireContext().getApplicationContext();
                         downloadPdf.setEnabled(false);
-                        handler.post(downloadingRunnable);
-
-                        loading.bringToFront();
-                        loading.setVisibility(View.VISIBLE);
+                        com.harsh.pdfstudio.utils.DownloadLoaderOverlay.show(this, "Downloading File...");
 
                         executorService.execute(() -> {
                             SaveFile.savePDF(appCtx,
@@ -154,10 +151,9 @@ public class Compress_pdf_Out_Frag extends Fragment {
                                     "Compress PDF");
 
                             handler.post(() -> {
+                                com.harsh.pdfstudio.utils.DownloadLoaderOverlay.hide(this);
                                 if (!isAdded()) return;
-                                handler.removeCallbacks(downloadingRunnable);
                                 downloadPdf.setEnabled(true);
-                                loading.setVisibility(View.GONE);
                             });
                         });
                     }

@@ -393,4 +393,9 @@
     <color name="export_input_border">#374151</color>
     <color name="export_input_hint">#9CA3AF</color>
     <color name="export_divider">#2E3440</color>
+    <color name="tool_hot_card_start">#281A22</color>
+    <color name="tool_hot_card_end">#321B29</color>
+    <color name="tool_hot_card_stroke">#A63D50</color>
+    <color name="tool_hot_badge_start">#FF4D4F</color>
+    <color name="tool_hot_badge_end">#E11D48</color>
 </resources>

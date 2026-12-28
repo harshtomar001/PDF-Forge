@@ -53,66 +53,57 @@ public class ToolsFragment extends Fragment {
 
         super.onViewCreated(view, bundle);
 
+        View toolbar = view.findViewById(R.id.toolbar_1);
+        if (toolbar != null) {
+            com.harsh.pdfstudio.utils.WindowInsetsHelper.applyEdgeToEdge(view, toolbar, 1.3f, null);
+        }
 
         final ArrayList<CardItem> list=new ArrayList<>();
 
-        CardItem card=new CardItem(R.drawable.icon_view_pdf,"View PDF","", PdfViewerActivity.class);
+        CardItem card=new CardItem(R.drawable.icon_view_pdf,"View PDF","Open & read any PDF", PdfViewerActivity.class);
         card.setNeedIntent(true);
         card.setType("pdf");
         list.add(card);
-        list.add( new CardItem(R.drawable.ic_image_to_pdf_tool,"Images to PDF","Convert Images to PDF", CreatePDF.class));
-        list.add( new CardItem(R.drawable.ic_merge_pdf_tool ,"Merge PDF","Combine multiple PDF files", MergePdfActivity.class));
-        list.add( new CardItem(R.drawable.ic_compress_pdf_tool,"Compress PDF","Reduce PDF file size", CompressPDF.class));
-        list.add( new CardItem(R.drawable.ic_edit_pdf_tool,"Edit PDF","Edit PDF Pages", EditPDF.class));
-        list.add( new CardItem(R.drawable.ic_ocr_tool, "OCR", "Extract Text from PDF & Images", OcrActivity.class));
+        list.add( new CardItem(R.drawable.ic_image_to_pdf_tool,"Images to PDF","Convert images to PDF", CreatePDF.class));
+        list.add( new CardItem(R.drawable.ic_merge_pdf_tool ,"Merge PDF","Combine multiple PDFs", MergePdfActivity.class));
+        list.add( new CardItem(R.drawable.ic_compress_pdf_tool,"Compress PDF","Reduce PDF file size", CompressPDF.class).setHot(true));
+        list.add( new CardItem(R.drawable.ic_edit_pdf_tool,"Edit PDF","Annotate, sign & crop", EditPDF.class).setHot(true));
+        list.add( new CardItem(R.drawable.ic_ocr_tool, "OCR", "Extract text from PDF & images", OcrActivity.class).setHot(true));
         list.add( new CardItem(R.drawable.ic_page_numbers, "Page Numbers", "Add page numbers to PDF", PageNumbersActivity.class));
         list.add( new CardItem(R.drawable.ic_watermark_pdf_tool, "Watermark PDF", "Add text or image watermark", WatermarkPdfActivity.class));
         list.add( new CardItem(R.drawable.ic_lock_pdf, "Lock PDF", "Protect PDF with password", LockPdfActivity.class));
-        list.add( new CardItem(R.drawable.ic_unlock_pdf, "Unlock PDF", "Remove PDF password protection", UnlockPdfActivity.class));
-        list.add( new CardItem(R.drawable.ic_rotate_pdf_tool,"Rotate PDF" ,"Rotate PDF Pages", RotatePDF.class));
-        list.add( new CardItem(R.drawable.ic_pdf_to_image_tool,"PDF to Images","Convert PDF  to Images", ImgFromPDF.class));
-        list.add( new CardItem(R.drawable.ic_split_pdf_tool,"Split PDF","Split PDF into multiples files", SplitPDF.class));
-        list.add( new CardItem(R.drawable.ic_reverse_pdf_tool,"Reverse PDF","Reverse the order of pages of the PDF", ReversePDF.class));
-        list.add( new CardItem(R.drawable.ppt_to_pdf_icon,"PPT to PDF","Convert the  PPTX to  PDF", Pptx_To_Pdf.class));
-        CardItem card1=new CardItem(R.drawable.icon_view_doc,"View Doc","", DocxViewerActivity.class);
+        list.add( new CardItem(R.drawable.ic_unlock_pdf, "Unlock PDF", "Remove password protection", UnlockPdfActivity.class));
+        list.add( new CardItem(R.drawable.ic_rotate_pdf_tool,"Rotate PDF" ,"Rotate PDF pages", RotatePDF.class));
+        list.add( new CardItem(R.drawable.ic_pdf_to_image_tool,"PDF to Images","Extract pages as images", ImgFromPDF.class));
+        list.add( new CardItem(R.drawable.ic_split_pdf_tool,"Split PDF","Split PDF into multiple files", SplitPDF.class));
+        list.add( new CardItem(R.drawable.ic_reverse_pdf_tool,"Reverse PDF","Reverse page order", ReversePDF.class));
+        list.add( new CardItem(R.drawable.ppt_to_pdf_icon,"PPT to PDF","Convert PPTX to PDF", Pptx_To_Pdf.class).setHot(true));
+        CardItem card1=new CardItem(R.drawable.icon_view_doc,"View Doc","Open & read Word docs", DocxViewerActivity.class);
         card1.setNeedIntent(true);
         card1.setType("doc");
         list.add(card1);
-        list.add(new CardItem(R.drawable.doc_to_pdf_icon,"DOC to PDF","Convert the  DOCX to  PDF", Docx_to_Pdf.class));
-        list.add(new CardItem(R.drawable.icon_convert_image,"Convert Image's Type","", EditImage.class));
+        list.add(new CardItem(R.drawable.doc_to_pdf_icon,"DOC to PDF","Convert DOCX to PDF", Docx_to_Pdf.class).setHot(true));
+        list.add(new CardItem(R.drawable.icon_convert_image,"Convert Image's Type","Convert JPG, PNG & WebP", EditImage.class));
 
-
+        android.widget.TextView toolsSubtitle = view.findViewById(R.id.toolsSubtitle);
+        if (toolsSubtitle != null) {
+            toolsSubtitle.setText(list.size() + " PDF & document utilities");
+        }
 
         RecyclerView recyclerView=view.findViewById(R.id.recyclerView_tools);
 
         DisplayMetrics metrics = getResources().getDisplayMetrics();
-
         float screenWidthDp = metrics.widthPixels / metrics.density;
-
-        int spanCount = Math.max(1, (int) ((screenWidthDp - 22) / 136));
-
-
-        float remainingDp = (screenWidthDp - 22) - (spanCount * 130);
-
-
-        float innerDp = remainingDp * 0.65f;
-        float edgeDp = remainingDp - innerDp;
-
-
-        float btwCardSpacingDp = spanCount > 1 ? innerDp / (spanCount - 1) : 0;
-        float boundarySpacingDp = edgeDp / 2;
-
-
-        int btwCardSpacingPx = (int) (btwCardSpacingDp * metrics.density);
-        int boundarySpacingPx = (int) (boundarySpacingDp * metrics.density);
-
+        int spanCount = screenWidthDp < 340f ? 2 : Math.max(3, (int) (screenWidthDp / 120f));
+        int horizontalPadPx = Math.round(12f * metrics.density);
+        int spacingPx = Math.round(10f * metrics.density);
 
         MoreToolsAdapter adapter=new MoreToolsAdapter(list);
         recyclerView.setClipToPadding(false);
-        recyclerView.setPadding(boundarySpacingPx, 0,boundarySpacingPx, 0);
+        recyclerView.setPadding(horizontalPadPx, recyclerView.getPaddingTop(), horizontalPadPx, recyclerView.getPaddingBottom());
         recyclerView.setLayoutManager(new GridLayoutManager(requireContext(),spanCount));
         recyclerView.addItemDecoration(
-                new GridSpacingItemDecoration(spanCount, btwCardSpacingPx, false)
+                new GridSpacingItemDecoration(spanCount, spacingPx, false)
         );
         recyclerView.setAdapter(adapter);
 

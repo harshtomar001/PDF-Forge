@@ -975,5 +975,6 @@
     <string name="create_quality_original_specs">Source resolution · Lossless</string>
     <string name="create_quality_original_desc">Preserves source image resolution without JPEG recompression.</string>
     <string name="create_quality_generate_cta">Generate PDF</string>
+    <string name="all_pdf_processing_happens_locally_on_your_device">All PDF processing happens locally on your device.</string>
 
 </resources>

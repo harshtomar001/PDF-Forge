@@ -108,6 +108,16 @@ public class ReversePDF extends FontBaseActivity {
     }
 
     private String activeReverseJobId;
+    private androidx.lifecycle.LiveData<ProcessingJobEntity> activeJobLiveData;
+    private androidx.lifecycle.Observer<ProcessingJobEntity> activeJobObserver;
+
+    private void detachActiveObserver() {
+        if (activeJobLiveData != null && activeJobObserver != null) {
+            activeJobLiveData.removeObserver(activeJobObserver);
+        }
+        activeJobLiveData = null;
+        activeJobObserver = null;
+    }
 
     @Override
     protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
@@ -184,6 +194,20 @@ public class ReversePDF extends FontBaseActivity {
     }
 
 
+    public void startNewReverse() {
+        if (isFinishing() || isDestroyed()) return;
+        getSupportFragmentManager().popBackStack(
+                null,
+                androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
+        );
+        inputFragRevPdf = new InputFrag_Rev_pdf();
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.Fragment_container, inputFragRevPdf)
+                .commit();
+        setupReverseListener();
+    }
+
     private void setupReverseListener() {
 
         if (inputFragRevPdf == null) {
@@ -257,9 +281,11 @@ public class ReversePDF extends FontBaseActivity {
     }
 
     private void observeReverseJob(String jobId) {
+        detachActiveObserver();
         activeReverseJobId = jobId;
-        ProcessingJobRepository.getInstance(this).observeById(jobId).observe(this, job -> {
-            if (job == null || isFinishing() || isDestroyed()) return;
+        activeJobLiveData = ProcessingJobRepository.getInstance(this).observeById(jobId);
+        activeJobObserver = job -> {
+            if (job == null || !jobId.equals(activeReverseJobId) || isFinishing() || isDestroyed()) return;
             String status = job.getStatus();
             if (ProcessingJobEntity.STATUS_QUEUED.equals(status)
                     || ProcessingJobEntity.STATUS_RUNNING.equals(status)) {
@@ -270,20 +296,23 @@ public class ReversePDF extends FontBaseActivity {
                 if (exportProgressBar != null) {
                     exportProgressBar.setProgress(job.getProgress());
                 }
-                if (progressCountTv != null && job.getTotalPages() > 0) {
-                    progressCountTv.setText(
-                            job.getPagesDone() == 0
-                                    ? String.format(getString(R.string._0_d_pages_processed), job.getTotalPages())
-                                    : String.format(getString(R.string.d_d_pages_processed), job.getPagesDone(), job.getTotalPages())
-                    );
+                if (progressCountTv != null) {
+                    if (job.getTotalPages() > 0) {
+                        progressCountTv.setText(
+                                job.getPagesDone() == 0
+                                        ? String.format(getString(R.string._0_d_pages_processed), job.getTotalPages())
+                                        : String.format(getString(R.string.d_d_pages_processed), job.getPagesDone(), job.getTotalPages())
+                        );
+                    } else {
+                        progressCountTv.setText("Processing PDF...");
+                    }
                 }
                 return;
             }
 
             isProcessing = false;
-            if (jobId.equals(activeReverseJobId)) {
-                activeReverseJobId = null;
-            }
+            activeReverseJobId = null;
+            detachActiveObserver();
             if (ProcessingJobEntity.STATUS_COMPLETED.equals(status) && job.getOutputReference() != null) {
                 Uri outputUri = Uri.parse(job.getOutputReference());
                 AppExecutors.diskIo().execute(() -> {
@@ -310,7 +339,8 @@ public class ReversePDF extends FontBaseActivity {
                     ).show();
                 }
             }
-        });
+        };
+        activeJobLiveData.observe(this, activeJobObserver);
     }
 
 
@@ -324,7 +354,7 @@ public class ReversePDF extends FontBaseActivity {
                 progressTitleTv.setText("Reversing PDF...");
             }
             if (progressCountTv != null) {
-                progressCountTv.setText("");
+                progressCountTv.setText("Processing PDF...");
             }
             loaderLayout.setVisibility(View.VISIBLE);
             loaderLayout.setFocusable(true);

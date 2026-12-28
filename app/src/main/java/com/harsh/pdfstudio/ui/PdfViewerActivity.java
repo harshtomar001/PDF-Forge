@@ -491,7 +491,7 @@ public class PdfViewerActivity extends FontBaseActivity {
             return;
         }
         try {
-            pdfView.fromUri(uri)
+            com.github.barteksc.pdfviewer.PDFView.Configurator configurator = pdfView.fromUri(uri)
                     .defaultPage(Math.max(0, targetPage))
                     .enableSwipe(true)
                     .swipeHorizontal(false)
@@ -499,7 +499,11 @@ public class PdfViewerActivity extends FontBaseActivity {
                     .spacing(12)
                     .nightMode(false)
                     .pageFitPolicy(fitPolicy)
-                    .enableAnnotationRendering(true)
+                    .enableAnnotationRendering(true);
+            if (activePassword != null) {
+                configurator.password(activePassword);
+            }
+            configurator
                     .onLoad(nbPages -> {
                         totalPages = nbPages;
                         if (currentPage >= nbPages && nbPages > 0) {
@@ -530,13 +534,96 @@ public class PdfViewerActivity extends FontBaseActivity {
         }
     }
 
+    private String activePassword;
+
     private void handlePdfLoadError(Throwable error) {
         android.util.Log.e("PdfViewerActivity", "Unable to render PDF", error);
         if (isFinishing() || isDestroyed()) return;
+        if (isPasswordError(error)) {
+            showPasswordPromptDialog(activePassword != null);
+            return;
+        }
         Toast.makeText(this, "Unable to open PDF", Toast.LENGTH_SHORT).show();
         if (totalPages <= 0) {
             finish();
         }
+    }
+
+    private boolean isPasswordError(Throwable error) {
+        Throwable cur = error;
+        while (cur != null) {
+            if (cur instanceof com.shockwave.pdfium.PdfPasswordException) {
+                return true;
+            }
+            String msg = cur.getMessage();
+            if (msg != null && msg.toLowerCase(java.util.Locale.ROOT).contains("password")) {
+                return true;
+            }
+            cur = cur.getCause();
+        }
+        return false;
+    }
+
+    private void showPasswordPromptDialog(boolean wrongPassword) {
+        if (isFinishing() || isDestroyed()) return;
+
+        isModalOpen = true;
+        handler.removeCallbacks(hideControlsRunnable);
+
+        float density = getResources().getDisplayMetrics().density;
+        int padH = Math.round(20 * density);
+        int padTop = Math.round(8 * density);
+
+        android.widget.FrameLayout container = new android.widget.FrameLayout(this);
+        container.setPadding(padH, padTop, padH, 0);
+
+        com.google.android.material.textfield.TextInputLayout til =
+                new com.google.android.material.textfield.TextInputLayout(this);
+        til.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE);
+        til.setHint("PDF Password");
+        if (wrongPassword) {
+            til.setError("Incorrect password. Please try again.");
+        }
+
+        com.google.android.material.textfield.TextInputEditText input =
+                new com.google.android.material.textfield.TextInputEditText(til.getContext());
+        input.setInputType(
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        );
+        input.setSingleLine(true);
+        til.addView(input);
+        container.addView(til);
+
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Password Required")
+                .setMessage("This PDF is encrypted. Enter the password to view it.")
+                .setView(container)
+                .setCancelable(false)
+                .setNegativeButton("Cancel", (d, which) -> {
+                    isModalOpen = false;
+                    if (totalPages <= 0) {
+                        finish();
+                    }
+                })
+                .setPositiveButton("Open", null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            android.widget.Button openBtn = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE);
+            openBtn.setOnClickListener(v -> {
+                String entered = input.getText() != null ? input.getText().toString() : "";
+                if (entered.isEmpty()) {
+                    til.setError("Please enter the password");
+                    return;
+                }
+                isModalOpen = false;
+                activePassword = entered;
+                dialog.dismiss();
+                loadPdf(renderUri, currentPage, currentFitPolicy);
+            });
+        });
+
+        dialog.show();
     }
 
     private int resolveEffectivePage(int reportedPage, int pageCount, float positionOffset) {

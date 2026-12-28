@@ -1,66 +1,102 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="130dp"
-    android:layout_height="150dp"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:padding="@dimen/margin_50dp"
+    android:id="@+id/tool_card_root"
+    android:layout_width="match_parent"
+    android:layout_height="122dp"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"
-    app:cardCornerRadius="12dp"
-    android:layout_gravity="center_horizontal"
-    app:cardElevation="8dp"
-    app:cardUseCompatPadding="false"
-    android:layout_marginTop="@dimen/margin_20dp"
     app:cardBackgroundColor="@color/color_surface"
-    >
+    app:cardCornerRadius="14dp"
+    app:cardElevation="0dp"
+    app:rippleColor="@color/color_surface_variant"
+    app:strokeColor="@color/color_border"
+    app:strokeWidth="1dp">
 
-    <LinearLayout
-        android:layout_height="match_parent"
+    <FrameLayout
+        android:id="@+id/tool_card_container"
         android:layout_width="match_parent"
-        android:orientation="vertical"
-        android:paddingTop="@dimen/margin_15dp"
-        android:gravity="center"
-        >
-        <ImageView
-            android:layout_width="@dimen/margin_50dp"
-            android:layout_height="@dimen/margin_50dp"
-            android:id="@+id/image_card_item"
-            android:layout_gravity="center_horizontal"
-            android:contentDescription="@null"
-            android:src="@drawable/image_to_pdf"
-            />
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_tool_card_gradient">
 
-        <TextView
-            android:layout_height="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="10dp">
+
+            <ImageView
+                android:id="@+id/image_card_item"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center_horizontal"
+                android:contentDescription="@null"
+                android:src="@drawable/image_to_pdf" />
+
+            <TextView
+                android:id="@+id/title_card_item"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter_medium"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/ImageToPdf"
+                android:textColor="@color/color_text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/text_card_item"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="@string/imageToPdftext"
+                android:textColor="@color/color_text_secondary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/hot_badge"
             android:layout_width="wrap_content"
-            android:id="@+id/title_card_item"
-            android:text="@string/ImageToPdf"
-            android:textColor="@color/color_text_primary"
-            android:layout_marginTop="@dimen/margin_12dp"
-            android:textSize="10sp"
-            android:layout_gravity="center_horizontal"
-            />
+            android:layout_height="20dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_hot_badge_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="7dp"
+            android:visibility="gone">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:id="@+id/text_card_item"
-            android:layout_gravity="center_horizontal"
-            android:text="@string/imageToPdftext"
-            android:textColor="@color/color_text_secondary"
-            android:textAlignment="center"
-            android:textSize="10sp"
-            android:paddingLeft="@dimen/margin_20dp"
-            android:paddingRight="@dimen/margin_20dp"
-            android:layout_marginTop="@dimen/margin_12dp"
-            android:textStyle="normal"
+            <ImageView
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:contentDescription="@null"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_fire_hot" />
 
-            />
-    </LinearLayout>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:fontFamily="@font/inter_medium"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.06"
+                android:text="HOT"
+                android:textColor="#FFFFFF"
+                android:textSize="8sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
 
-
-
-
-</androidx.cardview.widget.CardView>
+</com.google.android.material.card.MaterialCardView>

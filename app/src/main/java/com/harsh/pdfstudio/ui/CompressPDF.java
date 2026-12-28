@@ -265,7 +265,7 @@ public class CompressPDF extends FontBaseActivity {
 
         showProgress();
 
-        String outName = GenerateName.generateUniqueName("comp");
+        String outName = GenerateName.generateUniqueName("comp_");
 
         if (originalPdfSize <= LOCAL_COMPRESSION_LIMIT) {
             final PDF_Compression.CompressMode finalMode = mode;
