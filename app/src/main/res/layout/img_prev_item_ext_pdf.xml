@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card_image_item_1"
     android:layout_width="match_parent"
     android:layout_height="136dp"
     android:layout_margin="5dp"
@@ -72,6 +73,25 @@
             android:textColor="@color/white"
             android:textSize="10.5sp"
             android:textStyle="bold" />
+
+        <!-- Selection overlay + check badge -->
+        <View
+            android:id="@+id/selectionOverlay_1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#442563EB"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/ivSelectionCheck_1"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="7dp"
+            android:contentDescription="@null"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_check_circle"
+            app:tint="@color/blue_color" />
 
     </FrameLayout>
 

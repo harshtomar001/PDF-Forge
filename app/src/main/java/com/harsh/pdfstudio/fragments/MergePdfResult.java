@@ -187,6 +187,20 @@ public class MergePdfResult  extends Fragment {
 
         if (binding != null) {
 
+            requireActivity().getOnBackPressedDispatcher().addCallback(
+                    getViewLifecycleOwner(),
+                    new androidx.activity.OnBackPressedCallback(true) {
+                        @Override
+                        public void handleOnBackPressed() {
+                            if (binding != null && binding.btnBack != null) {
+                                binding.btnBack.performClick();
+                            } else {
+                                requireActivity().finish();
+                            }
+                        }
+                    }
+            );
+
             binding.btnBack.setOnClickListener(v -> {
 
                 FileItem item = currentResultItem();

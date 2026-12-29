@@ -596,8 +596,20 @@ public class OcrInputFragment extends Fragment {
                     (com.google.android.material.card.MaterialCardView) inflater.inflate(
                             R.layout.ocr_option_picker_item, list, false);
             TextView tvLabel = itemCard.findViewById(R.id.ocr_option_item_label);
+            TextView tvDesc = itemCard.findViewById(R.id.ocr_option_item_desc);
             ImageView ivCheck = itemCard.findViewById(R.id.ocr_option_item_check);
             tvLabel.setText(option);
+            if (tvDesc != null) {
+                if ("Searchable PDF".equals(option)) {
+                    tvDesc.setText("Creates a PDF with selectable OCR text layer & page preview");
+                    tvDesc.setVisibility(View.VISIBLE);
+                } else if ("Plain Text (.txt)".equals(option)) {
+                    tvDesc.setText("Extracts clean raw text for copying, editing, or .txt export");
+                    tvDesc.setVisibility(View.VISIBLE);
+                } else {
+                    tvDesc.setVisibility(View.GONE);
+                }
+            }
 
             boolean selected = option.equals(current);
             ivCheck.setVisibility(selected ? View.VISIBLE : View.GONE);

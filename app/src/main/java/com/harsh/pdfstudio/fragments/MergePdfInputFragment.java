@@ -268,6 +268,8 @@ public class MergePdfInputFragment extends Fragment {
 
         binding.btnBrowseFiles.setOnClickListener(v -> clicksListener.onAddPdfClick());
 
+        binding.btnAddMorePdfs.setOnClickListener(v -> clicksListener.onAddPdfClick());
+
         binding.btnClearAll.setOnClickListener(v -> {
 
             if (viewModel ==  null) return;
@@ -637,6 +639,8 @@ public class MergePdfInputFragment extends Fragment {
 
         boolean hasFiles = !list.isEmpty();
 
+        binding.uploadCard.setVisibility(hasFiles ? View.GONE : View.VISIBLE);
+        binding.btnAddMorePdfs.setVisibility(hasFiles ? View.VISIBLE : View.GONE);
         binding.selectedPdfRecyclerView.setVisibility(hasFiles ? View.VISIBLE : View.GONE);
         binding.emptyStateContainer.setVisibility(hasFiles ? View.GONE : View.VISIBLE);
 

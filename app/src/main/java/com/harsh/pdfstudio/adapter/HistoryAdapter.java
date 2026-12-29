@@ -14,10 +14,11 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import com.bumptech.glide.Glide;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.model.RecentFileItem;
-import com.harsh.pdfstudio.ui.PdfViewerActivity;
 import com.harsh.pdfstudio.utils.GetFirstPage;
+import com.harsh.pdfstudio.utils.HistoryFileTypeHelper;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -103,9 +104,11 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         Uri uri = Uri.parse(uriStr);
         String date = recentFileItem.getPdfDate();
 
+        final HistoryFileTypeHelper.FileKind kind = HistoryFileTypeHelper.detectKind(rawName, uriStr);
+
         holder.pdfName.setText(name);
         holder.pdfDate.setText(date);
-        holder.pagesCount.setText(pages + " Pages");
+        holder.pagesCount.setText(HistoryFileTypeHelper.getSecondaryMetaLabel(rawName, kind, pages));
         holder.pdfSize.setText(size);
         if (holder.opBadge != null) {
             holder.opBadge.setText(com.harsh.pdfstudio.utils.HistorySourceStore.resolveSourceLabel(
@@ -118,33 +121,46 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
 
         final String cacheKey = buildCacheKey(recentFileItem);
         holder.imageView.setTag(cacheKey);
+        Glide.with(holder.imageView.getContext()).clear(holder.imageView);
 
-        Bitmap cached = HistoryThumbnailCache.get(cacheKey);
-        if (cached != null && !cached.isRecycled()) {
-            cacheHitCount.incrementAndGet();
-            holder.imageView.setImageBitmap(cached);
+        if (kind == HistoryFileTypeHelper.FileKind.IMAGE) {
+            holder.imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            holder.imageView.setPadding(0, 0, 0, 0);
+            Glide.with(holder.imageView.getContext())
+                    .load(uri)
+                    .thumbnail(0.25f)
+                    .centerCrop()
+                    .placeholder(R.drawable.ic_media_gallery)
+                    .error(R.drawable.ic_media_gallery)
+                    .into(holder.imageView);
+            holder.waterMark.setText(HistoryFileTypeHelper.getCornerBadgeText(rawName, kind));
+            holder.waterMark.setVisibility(View.VISIBLE);
+        } else if (kind == HistoryFileTypeHelper.FileKind.TEXT) {
+            int pad = Math.round(8f * holder.imageView.getResources().getDisplayMetrics().density);
+            holder.imageView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            holder.imageView.setPadding(pad, pad, pad, pad);
+            holder.imageView.setImageResource(R.drawable.ic_txt_file_thumb);
+            holder.waterMark.setText("TXT");
             holder.waterMark.setVisibility(View.VISIBLE);
         } else {
-            holder.imageView.setImageResource(R.drawable.pdf_icon_2);
-            holder.waterMark.setVisibility(View.GONE);
-            enqueueThumbnailLoad(holder, uri, cacheKey);
+            holder.imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            holder.imageView.setPadding(0, 0, 0, 0);
+            holder.waterMark.setText("PDF");
+            Bitmap cached = HistoryThumbnailCache.get(cacheKey);
+            if (cached != null && !cached.isRecycled()) {
+                cacheHitCount.incrementAndGet();
+                holder.imageView.setImageBitmap(cached);
+                holder.waterMark.setVisibility(View.VISIBLE);
+            } else {
+                holder.imageView.setImageResource(R.drawable.pdf_icon_2);
+                holder.waterMark.setVisibility(View.GONE);
+                enqueueThumbnailLoad(holder, uri, cacheKey);
+            }
         }
 
-        holder.viewPdf.setOnClickListener(v -> {
-            if (!com.harsh.pdfstudio.utils.SafUriPermissionHelper.isUriReadable(v.getContext(), uri)) {
-                android.widget.Toast.makeText(
-                        v.getContext(),
-                        "File is no longer accessible or permission was revoked",
-                        android.widget.Toast.LENGTH_SHORT
-                ).show();
-                return;
-            }
-            Intent intent = new Intent(v.getContext(), PdfViewerActivity.class);
-            intent.putExtra("pdf_uri", uri);
-            intent.putExtra("mode", "view");
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            v.getContext().startActivity(intent);
-        });
+        holder.viewPdf.setOnClickListener(v ->
+                HistoryFileTypeHelper.openHistoryItem(v.getContext(), uri, rawName, kind)
+        );
 
         holder.deletePdf.setOnClickListener(v -> {
 
@@ -237,7 +253,11 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHold
         super.onViewRecycled(holder);
         cancelHolderPending(holder);
         holder.imageView.setTag(null);
+        Glide.with(holder.imageView.getContext()).clear(holder.imageView);
+        holder.imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        holder.imageView.setPadding(0, 0, 0, 0);
         holder.imageView.setImageResource(R.drawable.pdf_icon_2);
+        holder.waterMark.setText("PDF");
         holder.waterMark.setVisibility(View.GONE);
     }
 

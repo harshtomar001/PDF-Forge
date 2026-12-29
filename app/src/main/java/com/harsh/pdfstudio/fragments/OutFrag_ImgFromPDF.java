@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.Ext_Img_Pdf_Adapter;
@@ -53,6 +54,8 @@ public class OutFrag_ImgFromPDF extends Fragment {
     private View shareAll;
     private View deleteAll;
     private LinearLayout downloadBtn;
+    private MaterialCheckBox cbSelectAllExtract;
+    private boolean updatingSelectAllCheckbox = false;
 
     private final ArrayList<ImageItem> list = new ArrayList<>();
     private long fileSize = 0L;
@@ -91,16 +94,11 @@ public class OutFrag_ImgFromPDF extends Fragment {
         totalSizeValue = view.findViewById(R.id.total_size_value_ext);
         shareAll = view.findViewById(R.id.share_All_);
         deleteAll = view.findViewById(R.id.delete_all);
+        cbSelectAllExtract = view.findViewById(R.id.cbSelectAllExtract);
         conversionTvTitle = view.findViewById(R.id.conversionTv_title);
 
         View backArrow = view.findViewById(R.id.back_arrow_edit_image);
-        backArrow.setOnClickListener(v -> {
-            if (requireActivity().getSupportFragmentManager().getBackStackEntryCount() > 0) {
-                requireActivity().getSupportFragmentManager().popBackStack();
-            } else {
-                requireActivity().finish();
-            }
-        });
+        com.harsh.pdfstudio.utils.FragmentBackNavigationHelper.finishActivityOnBack(this, backArrow);
 
         returnHome = false;
         previousFrag.setVisibility(View.GONE);
@@ -176,6 +174,24 @@ public class OutFrag_ImgFromPDF extends Fragment {
         recyclerView.setHasFixedSize(true);
         recyclerView.setAdapter(adapter);
         adapter.setOnRemoveImgClick(this::checkTotalSize);
+        adapter.setOnSelectionChangedListener((selectedCount, totalCount) -> {
+            if (cbSelectAllExtract != null) {
+                updatingSelectAllCheckbox = true;
+                cbSelectAllExtract.setChecked(totalCount > 0 && selectedCount == totalCount);
+                updatingSelectAllCheckbox = false;
+            }
+            updateSummaryAndDownloadButton();
+        });
+        if (cbSelectAllExtract != null) {
+            cbSelectAllExtract.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (updatingSelectAllCheckbox || adapter == null) return;
+                if (isChecked) {
+                    adapter.selectAll();
+                } else {
+                    adapter.clearSelection();
+                }
+            });
+        }
     }
 
     private void setupDownloadButton() {
@@ -189,7 +205,9 @@ public class OutFrag_ImgFromPDF extends Fragment {
 
             downloadBtn.setEnabled(false);
             Context context = requireContext().getApplicationContext();
-            ArrayList<ImageItem> imagesToDownload = new ArrayList<>(list);
+            ArrayList<ImageItem> imagesToDownload = (adapter != null && adapter.getSelectedCount() > 0)
+                    ? new ArrayList<>(adapter.getSelectedItems())
+                    : new ArrayList<>(list);
 
             executorService.execute(() -> {
                 final int totalToDownload = imagesToDownload.size();
@@ -206,7 +224,8 @@ public class OutFrag_ImgFromPDF extends Fragment {
                                 context,
                                 item.getUri(),
                                 GetFileName.getFileName(context, item.getUri()),
-                                item.getFormat()
+                                item.getFormat(),
+                                "PDF to Images"
                         );
                         if (saved) {
                             successCount++;
@@ -246,8 +265,11 @@ public class OutFrag_ImgFromPDF extends Fragment {
     private void setupShareButton() {
         shareAll.setOnClickListener(v -> {
             if (list.isEmpty()) return;
+            java.util.List<ImageItem> targets = (adapter != null && adapter.getSelectedCount() > 0)
+                    ? adapter.getSelectedItems()
+                    : list;
             ArrayList<Uri> uriList = new ArrayList<>();
-            for (ImageItem item : list) {
+            for (ImageItem item : targets) {
                 uriList.add(item.getUri());
             }
             try {
@@ -272,13 +294,37 @@ public class OutFrag_ImgFromPDF extends Fragment {
     private void setupDeleteAllButton() {
         deleteAll.setOnClickListener(v -> {
             if (list.isEmpty()) return;
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Delete All Images?")
-                    .setMessage("All extracted images will be removed from this screen.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Delete", (dialog, which) -> clearAllImages())
-                    .show();
+            if (adapter != null && adapter.getSelectedCount() > 0) {
+                java.util.List<ImageItem> selected = adapter.getSelectedItems();
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Delete Selected Images?")
+                        .setMessage("Selected images (" + selected.size() + ") will be removed from this screen.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Delete", (dialog, which) -> deleteSelectedImages(selected))
+                        .show();
+            } else {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Delete All Images?")
+                        .setMessage("All extracted images will be removed from this screen.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Delete", (dialog, which) -> clearAllImages())
+                        .show();
+            }
         });
+    }
+
+    private void deleteSelectedImages(java.util.List<ImageItem> selected) {
+        long removedBytes = 0L;
+        for (ImageItem item : selected) {
+            if (list.remove(item)) {
+                removedBytes += item.getSize();
+            }
+        }
+        if (adapter != null) {
+            adapter.clearSelection();
+            adapter.notifyDataSetChanged();
+        }
+        checkTotalSize(removedBytes);
     }
 
     private void clearAllImages() {
@@ -314,6 +360,19 @@ public class OutFrag_ImgFromPDF extends Fragment {
         if (list.isEmpty()) {
             downloadAll.setText("Back to Home");
             downloadOrBack.setImageResource(R.drawable.ic_media_home);
+        } else if (adapter != null && adapter.getSelectedCount() > 0) {
+            java.util.List<ImageItem> selected = adapter.getSelectedItems();
+            long selectedBytes = 0L;
+            for (ImageItem item : selected) {
+                selectedBytes += item.getSize();
+            }
+            downloadAll.setText(String.format(
+                    Locale.getDefault(),
+                    "Download %d · %s",
+                    selected.size(),
+                    Byte_MB.convertByte(selectedBytes)
+            ));
+            downloadOrBack.setImageResource(R.drawable.ic_media_download_tray);
         } else {
             downloadAll.setText(String.format(Locale.getDefault(), "Download all · %s", sizeText));
             downloadOrBack.setImageResource(R.drawable.ic_media_download_tray);
@@ -325,6 +384,7 @@ public class OutFrag_ImgFromPDF extends Fragment {
         conversionMessCard.setVisibility(View.VISIBLE);
         extractInformation.setVisibility(View.GONE);
         sectionLabel.setVisibility(View.GONE);
+        if (cbSelectAllExtract != null) cbSelectAllExtract.setVisibility(View.GONE);
         recyclerView.setVisibility(View.GONE);
         noImgExtr.setVisibility(View.VISIBLE);
         previousFrag.setVisibility(View.VISIBLE);

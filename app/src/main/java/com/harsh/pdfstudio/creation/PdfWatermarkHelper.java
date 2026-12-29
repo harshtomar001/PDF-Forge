@@ -206,6 +206,54 @@ public class PdfWatermarkHelper {
         float visCenterX = xRatio * visW;
         float visCenterY = visH - (yRatio * visH);
 
+        float drawW = 0f;
+        float drawH = 0f;
+        float textW = 0f;
+        float textH = 0f;
+        float fontSize = Math.max(8f, opt.fontSizePt);
+        String text = null;
+
+        if (opt.type == WatermarkType.TEXT) {
+            text = opt.text.trim();
+            float rawWidth = (font.getStringWidth(text) / 1000f) * fontSize;
+            // Cap watermark size so it never exceeds the page's visual width or height
+            if (rawWidth > visW * 0.96f && rawWidth > 0f) {
+                fontSize *= (visW * 0.96f) / rawWidth;
+            }
+            if (fontSize > visH * 0.90f) {
+                fontSize = visH * 0.90f;
+            }
+            textW = (font.getStringWidth(text) / 1000f) * fontSize;
+            textH = fontSize * 0.72f;
+            drawW = textW;
+            drawH = textH;
+        } else if (pdImage != null) {
+            drawW = Math.min(visW, Math.max(24f, visW * Math.max(0.08f, Math.min(1.0f, opt.imageWidthPercent))));
+            float aspect = pdImage.getHeight() / (float) Math.max(1, pdImage.getWidth());
+            drawH = drawW * aspect;
+            if (drawH > visH && drawH > 0f) {
+                float scale = visH / drawH;
+                drawW *= scale;
+                drawH = visH;
+            }
+        }
+
+        // Clamp visual center so the rotated watermark never clips outside the page edges
+        double visRad = Math.toRadians(opt.rotationDegrees);
+        float halfBoxW = (float) (Math.abs(drawW * Math.cos(visRad)) + Math.abs(drawH * Math.sin(visRad))) / 2f;
+        float halfBoxH = (float) (Math.abs(drawW * Math.sin(visRad)) + Math.abs(drawH * Math.cos(visRad))) / 2f;
+        float margin = Math.min(8f, Math.min(visW, visH) * 0.02f);
+        float minCenterX = halfBoxW + margin;
+        float maxCenterX = visW - halfBoxW - margin;
+        visCenterX = minCenterX <= maxCenterX
+                ? Math.max(minCenterX, Math.min(maxCenterX, visCenterX))
+                : visW / 2f;
+        float minCenterY = halfBoxH + margin;
+        float maxCenterY = visH - halfBoxH - margin;
+        visCenterY = minCenterY <= maxCenterY
+                ? Math.max(minCenterY, Math.min(maxCenterY, visCenterY))
+                : visH / 2f;
+
         // Map visual center back to unrotated CropBox coordinates
         float pdfCenterX;
         float pdfCenterY;
@@ -244,20 +292,7 @@ public class PdfWatermarkHelper {
             Matrix centerRot = Matrix.getTranslateInstance(pdfCenterX, pdfCenterY);
             centerRot.concatenate(Matrix.getRotateInstance(theta, 0, 0));
 
-            if (opt.type == WatermarkType.TEXT) {
-                float fontSize = Math.max(8f, opt.fontSizePt);
-                String text = opt.text.trim();
-                float rawWidth = (font.getStringWidth(text) / 1000f) * fontSize;
-                // Cap watermark size so it never exceeds the page's visual width or height
-                if (rawWidth > visW * 0.96f && rawWidth > 0f) {
-                    fontSize *= (visW * 0.96f) / rawWidth;
-                }
-                if (fontSize > visH * 0.90f) {
-                    fontSize = visH * 0.90f;
-                }
-                float textW = (font.getStringWidth(text) / 1000f) * fontSize;
-                float textH = fontSize * 0.72f;
-
+            if (opt.type == WatermarkType.TEXT && text != null) {
                 cs.setNonStrokingColor(r, g, b);
                 cs.beginText();
                 cs.setFont(font, fontSize);
@@ -267,15 +302,6 @@ public class PdfWatermarkHelper {
                 cs.showText(text);
                 cs.endText();
             } else if (pdImage != null) {
-                float drawW = Math.min(visW, Math.max(24f, visW * Math.max(0.08f, Math.min(1.0f, opt.imageWidthPercent))));
-                float aspect = pdImage.getHeight() / (float) Math.max(1, pdImage.getWidth());
-                float drawH = drawW * aspect;
-                if (drawH > visH && drawH > 0f) {
-                    float scale = visH / drawH;
-                    drawW *= scale;
-                    drawH = visH;
-                }
-
                 Matrix imgMatrix = centerRot.clone();
                 imgMatrix.concatenate(Matrix.getTranslateInstance(-drawW / 2f, -drawH / 2f));
                 cs.transform(imgMatrix);

@@ -522,8 +522,8 @@ public class HistoryFragment extends Fragment {
         }
         if (historyCountText != null) {
             historyCountText.setText(count == 0
-                    ? "Your recent PDF files & operations"
-                    : (count == 1 ? "1 recent PDF operation" : count + " recent PDF operations"));
+                    ? "Your recent files & operations"
+                    : (count == 1 ? "1 recent file" : count + " recent files"));
         }
         if (historyStorageUsed != null) {
             long totalBytes = 0L;

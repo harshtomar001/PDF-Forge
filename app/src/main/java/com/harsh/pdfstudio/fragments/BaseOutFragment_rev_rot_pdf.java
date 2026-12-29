@@ -173,7 +173,7 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
 
         });
 
-        backArrow.setOnClickListener(restartOrBack);
+        com.harsh.pdfstudio.utils.FragmentBackNavigationHelper.finishActivityOnBack(this, backArrow);
 
 
         sharePDF.setOnClickListener(v -> {

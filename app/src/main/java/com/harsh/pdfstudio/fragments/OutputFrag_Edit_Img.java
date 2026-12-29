@@ -19,6 +19,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.Inp_ImageAdapter;
@@ -56,6 +57,8 @@ public class OutputFrag_Edit_Img extends Fragment {
     private final ExecutorService executorService = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Inp_ImageAdapter adapter;
+    private MaterialCheckBox cbSelectAllConvert;
+    private boolean updatingSelectAllCheckbox = false;
 
     public OutputFrag_Edit_Img() {
         super(R.layout.edit_img_out_frag);
@@ -86,9 +89,10 @@ public class OutputFrag_Edit_Img extends Fragment {
         backToHome = view.findViewById(R.id.back_to_home);
         backToPrev = view.findViewById(R.id.back_to_prev);
         progressBar = view.findViewById(R.id.frameLayout);
+        cbSelectAllConvert = view.findViewById(R.id.cbSelectAllConvert);
 
         View backArrow = view.findViewById(R.id.back_arrow_edit_image);
-        backArrow.setOnClickListener(v -> requireActivity().getSupportFragmentManager().popBackStack());
+        com.harsh.pdfstudio.utils.FragmentBackNavigationHelper.finishActivityOnBack(this, backArrow);
 
         Bundle bundle = getArguments();
         if (bundle != null) {
@@ -108,6 +112,24 @@ public class OutputFrag_Edit_Img extends Fragment {
 
             adapter = new Inp_ImageAdapter(list, false, false);
             adapter.setOnRemove(size -> refreshStats());
+            adapter.setOnSelectionChangedListener((selectedCount, totalCount) -> {
+                if (cbSelectAllConvert != null) {
+                    updatingSelectAllCheckbox = true;
+                    cbSelectAllConvert.setChecked(totalCount > 0 && selectedCount == totalCount);
+                    updatingSelectAllCheckbox = false;
+                }
+                updateSelectionActionLabels();
+            });
+            if (cbSelectAllConvert != null) {
+                cbSelectAllConvert.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                    if (updatingSelectAllCheckbox || adapter == null) return;
+                    if (isChecked) {
+                        adapter.selectAll();
+                    } else {
+                        adapter.clearSelection();
+                    }
+                });
+            }
             recyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 3));
             recyclerView.setAdapter(adapter);
         }
@@ -116,16 +138,31 @@ public class OutputFrag_Edit_Img extends Fragment {
 
         deleteAll.setOnClickListener(v -> {
             if (list.isEmpty()) return;
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Delete All Images?")
-                    .setMessage("All converted images will be removed from this list.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Delete", (dialog, which) -> {
-                        list.clear();
-                        if (adapter != null) adapter.notifyDataSetChanged();
-                        refreshStats();
-                    })
-                    .show();
+            if (adapter != null && adapter.getSelectedCount() > 0) {
+                java.util.List<Uri> selected = adapter.getSelectedUris();
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Delete Selected Images?")
+                        .setMessage("Selected images (" + selected.size() + ") will be removed from this list.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Delete", (dialog, which) -> {
+                            list.removeAll(selected);
+                            adapter.clearSelection();
+                            adapter.notifyDataSetChanged();
+                            refreshStats();
+                        })
+                        .show();
+            } else {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Delete All Images?")
+                        .setMessage("All converted images will be removed from this list.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Delete", (dialog, which) -> {
+                            list.clear();
+                            if (adapter != null) adapter.notifyDataSetChanged();
+                            refreshStats();
+                        })
+                        .show();
+            }
         });
 
         backToHome.setOnClickListener(v -> {
@@ -138,15 +175,18 @@ public class OutputFrag_Edit_Img extends Fragment {
 
         shareAll.setOnClickListener(v -> {
             if (list.isEmpty()) return;
+            ArrayList<Uri> targets = (adapter != null && adapter.getSelectedCount() > 0)
+                    ? new ArrayList<>(adapter.getSelectedUris())
+                    : new ArrayList<>(list);
             try {
                 Intent intent;
-                if (list.size() == 1) {
+                if (targets.size() == 1) {
                     intent = new Intent(Intent.ACTION_SEND);
                     intent.setType("image/*");
-                    intent.putExtra(Intent.EXTRA_STREAM, list.get(0));
+                    intent.putExtra(Intent.EXTRA_STREAM, targets.get(0));
                 } else {
                     intent = ShareFiles.shareImage();
-                    intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, new ArrayList<>(list));
+                    intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, targets);
                 }
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 startActivity(Intent.createChooser(intent, "Share Images"));
@@ -159,7 +199,9 @@ public class OutputFrag_Edit_Img extends Fragment {
             if (list.isEmpty()) return;
             downloadAll.setEnabled(false);
             Context appCtx = requireContext().getApplicationContext();
-            ArrayList<Uri> snapshot = new ArrayList<>(list);
+            ArrayList<Uri> snapshot = (adapter != null && adapter.getSelectedCount() > 0)
+                    ? new ArrayList<>(adapter.getSelectedUris())
+                    : new ArrayList<>(list);
 
             progressBar.setVisibility(View.VISIBLE);
             progressBar.bringToFront();
@@ -171,7 +213,7 @@ public class OutputFrag_Edit_Img extends Fragment {
                     Uri uri = snapshot.get(i);
                     String extension = GetFileExtension.getFileExtension(appCtx, uri);
                     String filename = "Img_" + System.currentTimeMillis() + "_" + i + extension;
-                    if (SaveFile.saveImageFromUri(appCtx, uri, filename, extension)) {
+                    if (SaveFile.saveImageFromUri(appCtx, uri, filename, extension, "Convert Image")) {
                         savedCount++;
                     } else {
                         failedCount++;
@@ -206,11 +248,15 @@ public class OutputFrag_Edit_Img extends Fragment {
         boolean isEmpty = list.isEmpty();
         emptyImage.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        if (cbSelectAllConvert != null) {
+            cbSelectAllConvert.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        }
         downloadAll.setEnabled(!isEmpty);
         shareAll.setEnabled(!isEmpty);
         deleteAll.setEnabled(!isEmpty);
         shareAll.setAlpha(isEmpty ? 0.45f : 1f);
         deleteAll.setAlpha(isEmpty ? 0.45f : 1f);
+        updateSelectionActionLabels();
 
         int ctaTint = ContextCompat.getColor(
                 requireContext(),
@@ -229,6 +275,19 @@ public class OutputFrag_Edit_Img extends Fragment {
         ));
         outStatCount.setText(String.valueOf(count));
         outStatSize.setText(Byte_MB.convertByte(totalBytes));
+    }
+
+    private void updateSelectionActionLabels() {
+        if (downloadAllLabel == null) return;
+        if (adapter != null && adapter.getSelectedCount() > 0) {
+            downloadAllLabel.setText(String.format(
+                    Locale.getDefault(),
+                    "Download (%d)",
+                    adapter.getSelectedCount()
+            ));
+        } else {
+            downloadAllLabel.setText("Download all");
+        }
     }
 
     @Override

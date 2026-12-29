@@ -438,7 +438,7 @@ public class SplashView extends View {
 
         // App name
         titlePaint.setAlpha(a);
-        canvas.drawText("PDF Studio", midX, oy + 30 * getResources().getDisplayMetrics().density, titlePaint);
+        canvas.drawText("PDF Forge", midX, oy + 30 * getResources().getDisplayMetrics().density, titlePaint);
 
         // Divider
         divPaint.setAlpha(a);
@@ -561,7 +561,7 @@ public class SplashView extends View {
         float d = getResources().getDisplayMetrics().density;
 
         logoTitlePaint.setAlpha(a);
-        canvas.drawText("PDF STUDIO", W / 2f, H - 55 * d, logoTitlePaint);
+        canvas.drawText("PDF FORGE", W / 2f, H - 55 * d, logoTitlePaint);
 
         logoSubPaint.setAlpha(a);
         canvas.drawText("YOUR PDF TOOLKIT", W / 2f, H - 38 * d, logoSubPaint);

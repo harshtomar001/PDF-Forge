@@ -236,7 +236,7 @@ public class HomeFragment extends Fragment {
         List<Integer> images = Arrays.asList(
                 R.drawable.create_pdf_,
                 R.drawable.merge_pdf_,
-                R.drawable.rotate_pdf_,
+                R.drawable.ocr_pdf_,
                 R.drawable.compress_pdf_1
         );
 
@@ -554,6 +554,12 @@ public class HomeFragment extends Fragment {
                                                     false
                                             );
 
+                                    final com.harsh.pdfstudio.utils.HistoryFileTypeHelper.FileKind kind =
+                                            com.harsh.pdfstudio.utils.HistoryFileTypeHelper.detectKind(
+                                                    file.getPdfName(),
+                                                    file.getPdfUri()
+                                            );
+
                                     ((TextView) viewFile.findViewById(R.id.pdfName))
                                             .setText(file.getPdfName());
 
@@ -564,12 +570,47 @@ public class HomeFragment extends Fragment {
                                             .setText(file.getPdfDate());
 
                                     ((TextView) viewFile.findViewById(R.id.pdfPages))
-                                            .setText(file.getPdfPages() + " Pages");
+                                            .setText(com.harsh.pdfstudio.utils.HistoryFileTypeHelper
+                                                    .getSecondaryMetaLabel(
+                                                            file.getPdfName(),
+                                                            kind,
+                                                            file.getPdfPages()
+                                                    ));
 
                                     TextView opBadge = viewFile.findViewById(R.id.pdfOpBadge);
                                     if (opBadge != null) {
                                         opBadge.setText(com.harsh.pdfstudio.utils.HistorySourceStore.resolveSourceLabel(
                                                 requireContext(), file.getPdfUri(), file.getPdfName()));
+                                    }
+
+                                    ImageView pagePreview = viewFile.findViewById(R.id.pagePreview);
+                                    TextView cornerBadge = viewFile.findViewById(R.id.textPDF);
+                                    if (pagePreview != null) {
+                                        if (kind == com.harsh.pdfstudio.utils.HistoryFileTypeHelper.FileKind.IMAGE) {
+                                            pagePreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                                            pagePreview.setPadding(0, 0, 0, 0);
+                                            com.bumptech.glide.Glide.with(requireContext())
+                                                    .load(uri)
+                                                    .thumbnail(0.25f)
+                                                    .centerCrop()
+                                                    .placeholder(R.drawable.ic_media_gallery)
+                                                    .error(R.drawable.ic_media_gallery)
+                                                    .into(pagePreview);
+                                            if (cornerBadge != null) {
+                                                cornerBadge.setText(com.harsh.pdfstudio.utils.HistoryFileTypeHelper
+                                                        .getCornerBadgeText(file.getPdfName(), kind));
+                                                cornerBadge.setVisibility(View.VISIBLE);
+                                            }
+                                        } else if (kind == com.harsh.pdfstudio.utils.HistoryFileTypeHelper.FileKind.TEXT) {
+                                            int pad = Math.round(8f * getResources().getDisplayMetrics().density);
+                                            pagePreview.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                                            pagePreview.setPadding(pad, pad, pad, pad);
+                                            pagePreview.setImageResource(R.drawable.ic_txt_file_thumb);
+                                            if (cornerBadge != null) {
+                                                cornerBadge.setText("TXT");
+                                                cornerBadge.setVisibility(View.VISIBLE);
+                                            }
+                                        }
                                     }
 
                                     ImageView pdfView =
@@ -578,34 +619,15 @@ public class HomeFragment extends Fragment {
                                     ImageView delete =
                                             viewFile.findViewById(R.id.deletePDF);
 
-                                    pdfView.setOnClickListener(v -> {
-
-                                        if (!com.harsh.pdfstudio.utils.SafUriPermissionHelper
-                                                .isUriReadable(v.getContext(), uri)) {
-
-                                            Toast.makeText(
+                                    viewFile.setOnClickListener(v -> pdfView.performClick());
+                                    pdfView.setOnClickListener(v ->
+                                            com.harsh.pdfstudio.utils.HistoryFileTypeHelper.openHistoryItem(
                                                     v.getContext(),
-                                                    "File is no longer accessible or permission was revoked",
-                                                    Toast.LENGTH_SHORT
-                                            ).show();
-
-                                            return;
-                                        }
-
-                                        Intent intent = new Intent(
-                                                v.getContext(),
-                                                PdfViewerActivity.class
-                                        );
-
-                                        intent.putExtra("pdf_uri", uri);
-                                        intent.putExtra("mode", "view");
-                                        intent.setData(uri);
-                                        intent.addFlags(
-                                                Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                        );
-
-                                        v.getContext().startActivity(intent);
-                                    });
+                                                    uri,
+                                                    file.getPdfName(),
+                                                    kind
+                                            )
+                                    );
 
                                     delete.setOnClickListener(v -> {
 
@@ -676,56 +698,58 @@ public class HomeFragment extends Fragment {
                                                 );
                                     });
 
-                                    final String cacheKey = HistoryThumbnailCache.buildCacheKey(file);
-                                    final ImageView previewImg = viewFile.findViewById(R.id.pagePreview);
-                                    final TextView waterMark = viewFile.findViewById(R.id.textPDF);
+                                    if (kind == com.harsh.pdfstudio.utils.HistoryFileTypeHelper.FileKind.PDF) {
+                                        final String cacheKey = HistoryThumbnailCache.buildCacheKey(file);
+                                        final ImageView previewImg = viewFile.findViewById(R.id.pagePreview);
+                                        final TextView waterMark = viewFile.findViewById(R.id.textPDF);
 
-                                    Bitmap cachedThumb = HistoryThumbnailCache.get(cacheKey);
-                                    if (cachedThumb != null && !cachedThumb.isRecycled()) {
-                                        previewImg.setImageBitmap(cachedThumb);
-                                        waterMark.setVisibility(View.VISIBLE);
-                                    } else {
-                                        previewImg.setImageResource(R.drawable.pdf_icon_2);
-                                        waterMark.setVisibility(View.GONE);
+                                        Bitmap cachedThumb = HistoryThumbnailCache.get(cacheKey);
+                                        if (cachedThumb != null && !cachedThumb.isRecycled()) {
+                                            previewImg.setImageBitmap(cachedThumb);
+                                            waterMark.setVisibility(View.VISIBLE);
+                                        } else {
+                                            previewImg.setImageResource(R.drawable.pdf_icon_2);
+                                            waterMark.setVisibility(View.GONE);
 
-                                        final Context appContext =
-                                                requireContext().getApplicationContext();
+                                            final Context appContext =
+                                                    requireContext().getApplicationContext();
 
-                                        executors.execute(() -> {
+                                            executors.execute(() -> {
 
-                                            Bitmap firstPage =
-                                                    GetFirstPage.getFirstPageThumbnail(
-                                                            appContext,
-                                                            uri,
-                                                            HistoryThumbnailCache.THUMBNAIL_MAX_DIM_PX
-                                                    );
-
-                                            if (firstPage != null && !firstPage.isRecycled()) {
-                                                HistoryThumbnailCache.put(cacheKey, firstPage);
-                                            }
-
-                                            handler.post(() -> {
-
-                                                if (!isAdded() ||
-                                                        getView() != view ||
-                                                        viewFile.getParent() != container) {
-                                                    return;
-                                                }
+                                                Bitmap firstPage =
+                                                        GetFirstPage.getFirstPageThumbnail(
+                                                                appContext,
+                                                                uri,
+                                                                HistoryThumbnailCache.THUMBNAIL_MAX_DIM_PX
+                                                        );
 
                                                 if (firstPage != null && !firstPage.isRecycled()) {
-
-                                                    previewImg.setImageBitmap(firstPage);
-                                                    waterMark.setVisibility(View.VISIBLE);
-
-                                                } else {
-
-                                                    previewImg.setImageResource(
-                                                            R.drawable.pdf_icon_2
-                                                    );
-                                                    waterMark.setVisibility(View.GONE);
+                                                    HistoryThumbnailCache.put(cacheKey, firstPage);
                                                 }
+
+                                                handler.post(() -> {
+
+                                                    if (!isAdded() ||
+                                                            getView() != view ||
+                                                            viewFile.getParent() != container) {
+                                                        return;
+                                                    }
+
+                                                    if (firstPage != null && !firstPage.isRecycled()) {
+
+                                                        previewImg.setImageBitmap(firstPage);
+                                                        waterMark.setVisibility(View.VISIBLE);
+
+                                                    } else {
+
+                                                        previewImg.setImageResource(
+                                                                R.drawable.pdf_icon_2
+                                                        );
+                                                        waterMark.setVisibility(View.GONE);
+                                                    }
+                                                });
                                             });
-                                        });
+                                        }
                                     }
 
                                     container.addView(viewFile);

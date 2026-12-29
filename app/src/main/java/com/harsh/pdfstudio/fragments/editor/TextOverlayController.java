@@ -844,8 +844,15 @@ public final class TextOverlayController {
 
             item.setDownloading(true);
             fontAdapter.notifyFontUpdated(item.getFontName());
+            addTextFontSelected = item.getFontName();
+            fontName.setText(item.getFontName());
 
-            fontManager.ensureFontDownloaded(item.getFontName(), 400, new FontManager.FontDownloadListener() {
+            AddTextObject activeObj = addTextView.getActiveOrSingleTextObject();
+            int targetWeight = activeObj != null
+                    ? (activeObj.isBold() ? 700 : activeObj.getFontWeight())
+                    : (isBold ? 700 : selectedWeight);
+
+            fontManager.ensureFontDownloaded(item.getFontName(), targetWeight, new FontManager.FontDownloadListener() {
                 @Override
                 public void onFontLoaded(String family, int weight, Typeface typeface) {
                     if (!host.isUiAlive()) return;
@@ -874,7 +881,7 @@ public final class TextOverlayController {
 
     private void applySelectedFont(String fontFamilyName) {
         addTextFontSelected = fontFamilyName;
-        AddTextObject object = addTextView.getSelectedTextObject();
+        AddTextObject object = addTextView.getActiveOrSingleTextObject();
         if (object != null) {
             addTextView.changeFont(object, addTextFontSelected);
             addTextView.updateTextObject(object);

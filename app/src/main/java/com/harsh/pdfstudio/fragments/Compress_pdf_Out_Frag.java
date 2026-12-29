@@ -125,9 +125,7 @@ public class Compress_pdf_Out_Frag extends Fragment {
 
         }
         View backArrow = view.findViewById(R.id.back_arrow_cmp_pdf);
-        if (backArrow != null) {
-            backArrow.setOnClickListener(v -> requireActivity().getSupportFragmentManager().popBackStack());
-        }
+        com.harsh.pdfstudio.utils.FragmentBackNavigationHelper.finishActivityOnBack(this, backArrow);
         downloadPdf.setOnClickListener(v -> {
             if (list.isEmpty()) return;
             FileItem item = list.get(0);

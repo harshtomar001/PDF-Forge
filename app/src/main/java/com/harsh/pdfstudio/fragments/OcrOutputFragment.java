@@ -89,15 +89,14 @@ public class OcrOutputFragment extends Fragment {
 
         View toolbar = view.findViewById(R.id.ocr_output_toolbar);
         View bottomBar = view.findViewById(R.id.ocr_bottom_bar);
+        TextView toolbarSub = null;
         if (toolbar != null) {
             TextView title = toolbar.findViewById(R.id.ocr_toolbar_title);
-            TextView sub = toolbar.findViewById(R.id.ocr_toolbar_subtitle);
+            toolbarSub = toolbar.findViewById(R.id.ocr_toolbar_subtitle);
             if (title != null) title.setText(R.string.ocr_result_title);
-            if (sub != null) sub.setText("Review, edit, copy, or export extracted text");
+            if (toolbarSub != null) toolbarSub.setText("Review, edit, copy, or export extracted text");
             View back = toolbar.findViewById(R.id.back_arrow_ocr);
-            if (back != null) {
-                back.setOnClickListener(v -> getParentFragmentManager().popBackStack());
-            }
+            com.harsh.pdfstudio.utils.FragmentBackNavigationHelper.finishActivityOnBack(this, back);
         }
         final int baseBottomPad = bottomBar != null ? bottomBar.getPaddingBottom() : 0;
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
@@ -193,8 +192,28 @@ public class OcrOutputFragment extends Fragment {
             }
         });
 
-        view.findViewById(R.id.ocr_btn_save_txt).setOnClickListener(v -> exportTxt());
-        view.findViewById(R.id.ocr_btn_save_pdf).setOnClickListener(v -> exportPdf());
+        MaterialButton btnSaveTxt = view.findViewById(R.id.ocr_btn_save_txt);
+        MaterialButton btnSavePdf = view.findViewById(R.id.ocr_btn_save_pdf);
+        btnSaveTxt.setOnClickListener(v -> exportTxt());
+        btnSavePdf.setOnClickListener(v -> exportPdf());
+
+        boolean isPlainText = "Plain Text (.txt)".equalsIgnoreCase(viewModel.getOutputFormat());
+        if (isPlainText) {
+            btnSaveTxt.setVisibility(View.VISIBLE);
+            btnSavePdf.setVisibility(View.GONE);
+            btnSaveTxt.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), R.color.blue_color));
+            btnSaveTxt.setTextColor(ContextCompat.getColor(requireContext(), R.color.color_on_primary));
+            btnSaveTxt.setIconTint(ContextCompat.getColorStateList(requireContext(), R.color.color_on_primary));
+            if (toolbarSub != null) {
+                toolbarSub.setText("Plain Text (.txt) — edit, copy, or save as .txt");
+            }
+        } else {
+            btnSaveTxt.setVisibility(View.GONE);
+            btnSavePdf.setVisibility(View.VISIBLE);
+            if (toolbarSub != null) {
+                toolbarSub.setText("Searchable PDF — review text or save as PDF");
+            }
+        }
 
         switchTab(true);
     }
@@ -218,29 +237,17 @@ public class OcrOutputFragment extends Fragment {
     private void exportTxt() {
         final String text = etResultText.getText().toString();
         final Context appCtx = requireContext().getApplicationContext();
-        final String base = baseFileName();
+        final String fileName = baseFileName() + "_ocr_" + System.currentTimeMillis() + ".txt";
         AppExecutors.diskIo().execute(() -> {
-            try {
-                File outDir = new File(appCtx.getCacheDir(), "ocr_exports");
-                if (!outDir.exists() && !outDir.mkdirs()) {
-                    throw new IOException("Unable to create export directory");
+            Uri savedUri = SaveFile.saveTextFile(appCtx, fileName, text, "OCR");
+            mainHandler.post(() -> {
+                if (!isAdded()) return;
+                if (savedUri != null) {
+                    Toast.makeText(requireContext(), "Saved TXT to Downloads: " + fileName, Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(requireContext(), "Failed to save TXT", Toast.LENGTH_SHORT).show();
                 }
-                File outFile = new File(outDir, base + "_ocr_" + System.currentTimeMillis() + ".txt");
-                try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                    fos.write(text.getBytes(StandardCharsets.UTF_8));
-                }
-                mainHandler.post(() -> {
-                    if (isAdded()) {
-                        Toast.makeText(requireContext(), "Saved TXT: " + outFile.getName(), Toast.LENGTH_LONG).show();
-                    }
-                });
-            } catch (IOException e) {
-                mainHandler.post(() -> {
-                    if (isAdded()) {
-                        Toast.makeText(requireContext(), "Failed to save TXT", Toast.LENGTH_SHORT).show();
-                    }
-                });
-            }
+            });
         });
     }
 

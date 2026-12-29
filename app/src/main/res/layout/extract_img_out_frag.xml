@@ -241,7 +241,7 @@
         </FrameLayout>
     </LinearLayout>
 
-    <!-- Section Label -->
+    <!-- Section Label + Select All -->
     <TextView
         android:id="@+id/extracted_section_label"
         android:layout_width="wrap_content"
@@ -255,6 +255,21 @@
         android:textStyle="bold"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/description_extractImg" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/cbSelectAllExtract"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_marginEnd="12dp"
+        android:minHeight="0dp"
+        android:text="Select All"
+        android:textColor="@color/media_tool_text_secondary"
+        android:textSize="12.5sp"
+        android:textStyle="bold"
+        app:buttonTint="@color/blue_color"
+        app:layout_constraintBottom_toBottomOf="@id/extracted_section_label"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/extracted_section_label" />
 
     <!-- Extracted Images Grid -->
     <androidx.recyclerview.widget.RecyclerView
@@ -336,9 +351,17 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@null"
+            app:srcCompat="@drawable/rotate_arrow_bgless"
+            app:tint="@color/media_tool_blue_soft" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:text="Extract from another PDF"
             android:textColor="@color/media_tool_blue_soft"
             android:textSize="15sp"

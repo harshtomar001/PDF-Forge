@@ -124,6 +124,9 @@ public class AddTextView extends View {
     private final FontManager.FontUpdatedCallback fontUpdatedCallback = (family, weight) -> {
         for (AddTextObject obj : textObjects) {
             if (family.equals(obj.getFontFamily())) {
+                obj.setFontFallbackWarningShown(false);
+                obj.setWeightFallbackWarningShown(false);
+                calculateBounds(obj);
                 updateTextObject(obj);
             }
         }
@@ -1303,6 +1306,13 @@ public class AddTextView extends View {
         return selectedTextObject;
     }
 
+    public AddTextObject getActiveOrSingleTextObject() {
+        if (selectedTextObject != null) {
+            return selectedTextObject;
+        }
+        return textObjects.size() == 1 ? textObjects.get(0) : null;
+    }
+
     public void  removeTextObject(AddTextObject object){
 
         if(textObjects.contains(object)){
@@ -1793,6 +1803,8 @@ public class AddTextView extends View {
 
 
         // Temporarily apply new font
+        object.setFontFallbackWarningShown(false);
+        object.setWeightFallbackWarningShown(false);
         object.setFontFamily(newFontFamily);
 
         // New font works at current size

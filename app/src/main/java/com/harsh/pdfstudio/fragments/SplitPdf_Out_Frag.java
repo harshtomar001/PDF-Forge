@@ -218,9 +218,7 @@ public class SplitPdf_Out_Frag extends Fragment {
                 view.findViewById(R.id.split_out_scroll_view)
         );
 
-        backArrow.setOnClickListener(v -> {
-            requireActivity().getSupportFragmentManager().popBackStack();
-        });
+        com.harsh.pdfstudio.utils.FragmentBackNavigationHelper.finishActivityOnBack(this, backArrow);
 
         // download and share btn for singleton pdf
 

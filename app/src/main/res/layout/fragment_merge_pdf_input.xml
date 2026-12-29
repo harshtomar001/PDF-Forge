@@ -94,13 +94,15 @@
             android:paddingTop="@dimen/spacing_md"
             android:paddingBottom="@dimen/spacing_xl">
 
-            <!-- ============ ADD PDF CARD ============ -->
+            <!-- ============ ADD PDF CARD (shown when empty) ============ -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/uploadCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="@dimen/merge_card_radius"
                 app:cardElevation="2dp"
-                app:strokeWidth="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/color_border"
                 app:cardBackgroundColor="@color/color_surface">
 
                 <LinearLayout
@@ -119,15 +121,16 @@
                         android:paddingHorizontal="@dimen/spacing_md">
 
                         <FrameLayout
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
                             android:background="@drawable/bg_merge_selected_pdf">
 
                             <ImageView
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
                                 android:layout_gravity="center"
-                                android:src="@drawable/pdf_icon_1_cmp_pdf"
+                                android:src="@drawable/ic_merge_pdf_file"
+                                app:tint="@color/rgb_red"
                                 android:contentDescription="@null" />
 
                         </FrameLayout>
@@ -186,6 +189,29 @@
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
+
+            <!-- ============ COMPACT ADD MORE PDFs BUTTON (shown when files selected) ============ -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAddMorePdfs"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Add More PDFs"
+                android:textAllCaps="false"
+                android:textColor="@color/rgb_red"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/add_btn"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/rgb_red"
+                app:strokeColor="@color/rgb_red"
+                app:strokeWidth="1.2dp" />
 
             <!-- ============ SELECTED FILES CARD ============ -->
             <com.google.android.material.card.MaterialCardView

@@ -109,11 +109,7 @@ public class MergePdfError extends Fragment {
 
         if (binding ==  null) return;
 
-        binding.btnBack.setOnClickListener(v -> {
-
-            getFragmentManager().popBackStack();
-
-        });
+        com.harsh.pdfstudio.utils.FragmentBackNavigationHelper.finishActivityOnBack(this, binding.btnBack);
 
         binding.btnClose.setOnClickListener(v -> {
 

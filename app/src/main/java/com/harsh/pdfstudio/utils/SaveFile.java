@@ -18,10 +18,12 @@ import androidx.core.content.ContextCompat;
 
 import com.harsh.pdfstudio.data.repository.HistoryRepository;
 import com.harsh.pdfstudio.model.RecentFileItem;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 
 
@@ -150,6 +152,16 @@ public class SaveFile {
     }
 
     public static boolean saveImageFromUri(Context context, Uri sourceUri, String fileName, String format) {
+        return saveImageFromUri(context, sourceUri, fileName, format, null);
+    }
+
+    public static boolean saveImageFromUri(
+            Context context,
+            Uri sourceUri,
+            String fileName,
+            String format,
+            String toolSource
+    ) {
         if (context == null || sourceUri == null) {
             return false;
         }
@@ -184,6 +196,7 @@ public class SaveFile {
             }
 
             ContentResolver resolver = context.getContentResolver();
+            Uri savedUri = null;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
@@ -209,7 +222,7 @@ public class SaveFile {
                     }
                     outputStream.flush();
                     saved = true;
-                    return true;
+                    savedUri = destUri;
                 } finally {
                     if (!saved) {
                         try {
@@ -223,14 +236,128 @@ public class SaveFile {
                     if (inputStream == null) {
                         return false;
                     }
-                    saveLegacyFile(context, inputStream, safeName, Environment.DIRECTORY_PICTURES, mimeType);
-                    return true;
+                    File legacyFile = saveLegacyFile(context, inputStream, safeName, Environment.DIRECTORY_PICTURES, mimeType);
+                    savedUri = Uri.fromFile(legacyFile);
                 }
             }
+
+            if (savedUri != null) {
+                long bytes = File_Size.getFileSize(context, savedUri);
+                if (bytes <= 0L) {
+                    bytes = File_Size.getFileSize(context, sourceUri);
+                }
+                String resolvedSource = (toolSource != null && !toolSource.trim().isEmpty())
+                        ? toolSource.trim()
+                        : "Saved Image";
+                recordNonPdfHistory(context, savedUri, safeName, bytes, resolvedSource);
+                return true;
+            }
+            return false;
         } catch (Exception e) {
             e.printStackTrace();
             return false;
         }
+    }
+
+    public static Uri saveTextFile(
+            Context context,
+            String fileName,
+            String content,
+            String toolSource
+    ) {
+        if (context == null) {
+            return null;
+        }
+        String safeName = (fileName == null || fileName.trim().isEmpty())
+                ? "ocr_" + System.currentTimeMillis() + ".txt"
+                : fileName.trim().replace('/', '_').replace('\\', '_');
+        if (!safeName.toLowerCase(java.util.Locale.ROOT).endsWith(".txt")) {
+            safeName += ".txt";
+        }
+        byte[] data = (content != null ? content : "").getBytes(StandardCharsets.UTF_8);
+
+        try {
+            ContentResolver resolver = context.getContentResolver();
+            Uri savedUri = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                values.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
+                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+
+                Uri destUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (destUri == null) {
+                    return null;
+                }
+                boolean saved = false;
+                try (OutputStream outputStream = resolver.openOutputStream(destUri)) {
+                    if (outputStream == null) {
+                        return null;
+                    }
+                    outputStream.write(data);
+                    outputStream.flush();
+                    saved = true;
+                    savedUri = destUri;
+                } finally {
+                    if (!saved) {
+                        try {
+                            resolver.delete(destUri, null, null);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            } else {
+                try (InputStream inputStream = new ByteArrayInputStream(data)) {
+                    File legacyFile = saveLegacyFile(context, inputStream, safeName, Environment.DIRECTORY_DOWNLOADS, "text/plain");
+                    savedUri = Uri.fromFile(legacyFile);
+                }
+            }
+
+            if (savedUri != null) {
+                String resolvedSource = (toolSource != null && !toolSource.trim().isEmpty())
+                        ? toolSource.trim()
+                        : "OCR";
+                recordNonPdfHistory(context, savedUri, safeName, data.length, resolvedSource);
+            }
+            return savedUri;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    private static void recordNonPdfHistory(
+            Context context,
+            Uri fileUri,
+            String fileName,
+            long byteSize,
+            String toolSource
+    ) {
+        if (context == null || fileUri == null) {
+            return;
+        }
+        HistorySourceStore.record(context, fileUri.toString(), fileName, toolSource);
+        RecentFileItem item = new RecentFileItem(
+                fileName,
+                Byte_MB.convertByte(Math.max(0L, byteSize)),
+                FormattedDate.date(),
+                0,
+                fileUri.toString()
+        );
+        HistoryRepository.getInstance(context).saveRecentFile(
+                item,
+                new HistoryRepository.ResultCallback<Long>() {
+                    @Override
+                    public void onSuccess(Long id) {
+                        android.util.Log.d("SaveFile", "Non-PDF added to Room history. ID: " + id);
+                    }
+
+                    @Override
+                    public void onError(Exception exception) {
+                        android.util.Log.e("SaveFile", "File saved, but history insertion failed.", exception);
+                    }
+                }
+        );
     }
 
     private static File saveLegacyFile(
