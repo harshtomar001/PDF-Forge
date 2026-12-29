@@ -194,35 +194,6 @@
                     android:layout_marginTop="@dimen/drawer_section_spacing_top"
                     android:text="@string/drawer_section_more" />
 
-                <!-- item_developer -->
-                <LinearLayout
-                    android:id="@+id/item_developer"
-                    style="@style/DrawerItemRow"
-                    android:contentDescription="@string/drawer_item_developer_title">
-
-                    <FrameLayout style="@style/DrawerItemIconContainer">
-                        <ImageView
-                            style="@style/DrawerItemIcon"
-                            android:src="@drawable/ic_developer"
-                            android:contentDescription="@null" />
-                    </FrameLayout>
-
-                    <LinearLayout style="@style/DrawerItemTextBlock">
-                        <TextView
-                            style="@style/DrawerItemTitle"
-                            android:text="@string/drawer_item_developer_title" />
-                        <TextView
-                            style="@style/DrawerItemSubtitle"
-                            android:text="@string/drawer_item_developer_subtitle" />
-                    </LinearLayout>
-
-                    <ImageView
-                        style="@style/DrawerItemChevron"
-                        android:contentDescription="@null" />
-                </LinearLayout>
-
-                <View style="@style/DrawerDivider" />
-
                 <!-- item_rate -->
                 <LinearLayout
                     android:id="@+id/item_rate"

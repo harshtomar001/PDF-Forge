@@ -319,6 +319,17 @@
             </LinearLayout>
 
 
+            <TextView
+                android:id="@+id/tv_watermark_custom_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="6dp"
+                android:text="Drag the watermark on the page to set a custom position"
+                android:textColor="@color/blue_color"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="250dp"
@@ -330,6 +341,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:background="@color/color_surface_variant">
+
+                    <ImageView
+                        android:id="@+id/iv_watermark_page_bg"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter" />
+
                     <ImageView
                         android:id="@+id/watermark_logo_image"
                         android:layout_width="wrap_content"

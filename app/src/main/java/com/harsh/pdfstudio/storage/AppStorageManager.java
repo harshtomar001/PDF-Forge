@@ -517,6 +517,27 @@ public class AppStorageManager {
 
     }
 
+    private long sumPreservedCompletedJobOutputBytes(File dir) {
+        if (dir == null || !dir.exists()) return 0L;
+        File[] children = dir.listFiles();
+        if (children == null) return 0L;
+        com.harsh.pdfstudio.data.repository.ProcessingJobRepository repo =
+                com.harsh.pdfstudio.data.repository.ProcessingJobRepository.getInstance(appContext);
+        long total = 0L;
+        for (File child : children) {
+            if (!child.isDirectory()) continue;
+            try {
+                com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity job =
+                        repo.getByIdSync(child.getName());
+                if (job != null && com.harsh.pdfstudio.data.local.entity.ProcessingJobEntity.STATUS_COMPLETED.equals(job.getStatus())) {
+                    total += directorySize(child);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return total;
+    }
+
 
     public void calculateBreakdown(final BreakdownCallback callback) {
 
@@ -533,18 +554,25 @@ public class AppStorageManager {
             long cacheMarkedBytes = sumDownloadedBytes(cacheDir, downloadedPaths, true);
             long unmarkedCacheBytes = Math.max(cacheTotal - cacheMarkedBytes, 0L);
 
-            long pdfBytes = genMarkedBytes + cacheMarkedBytes;
+            File extDir = appContext.getExternalFilesDir(null);
+            long externalFilesBytes = directorySize(extDir);
+            long extMarkedBytes = sumDownloadedBytes(extDir, downloadedPaths, true);
+            long unmarkedExternalBytes = Math.max(externalFilesBytes - extMarkedBytes, 0L);
 
             long jobOutputsBytes = directorySize(jobOutputsDir());
-            long jobInputsBytes = directorySize(jobInputsDir());
-            long externalFilesBytes = directorySize(appContext.getExternalFilesDir(null));
+            long preservedCompletedJobBytes = sumPreservedCompletedJobOutputBytes(jobOutputsDir());
+            long clearableJobOutputsBytes = Math.max(jobOutputsBytes - preservedCompletedJobBytes, 0L);
 
-            // All un-downloaded tool-generated PDFs and temporary artifacts belong under Cache Files.
+            long pdfBytes = genMarkedBytes + cacheMarkedBytes + extMarkedBytes + preservedCompletedJobBytes;
+
+            long jobInputsBytes = directorySize(jobInputsDir());
+
+            // Clearable cache = unmarked temp/cache files + non-completed job artifacts.
             long cacheBytes = unmarkedCacheBytes
-                    + jobOutputsBytes
+                    + clearableJobOutputsBytes
                     + jobInputsBytes
                     + unmarkedGenBytes
-                    + externalFilesBytes;
+                    + unmarkedExternalBytes;
 
             // "Other app data" = app-private data excluding generated_pdfs, job_outputs, job_inputs
             // (e.g. databases, preferences, downloaded fonts/models, noBackupFilesDir).
@@ -641,33 +669,58 @@ public class AppStorageManager {
     }
 
 
+    private static final java.util.concurrent.ConcurrentHashMap<String, Integer> ACTIVE_FILE_LOCKS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void acquireFileLock(Context context, android.net.Uri uri) {
+        File f = resolveAppPrivateFile(context, uri);
+        if (f != null) {
+            acquireFileLock(f.getAbsolutePath());
+        }
+    }
+
+    public static void releaseFileLock(Context context, android.net.Uri uri) {
+        File f = resolveAppPrivateFile(context, uri);
+        if (f != null) {
+            releaseFileLock(f.getAbsolutePath());
+        }
+    }
+
+    public static void acquireFileLock(String absPath) {
+        if (absPath == null) return;
+        ACTIVE_FILE_LOCKS.merge(absPath, 1, Integer::sum);
+    }
+
+    public static void releaseFileLock(String absPath) {
+        if (absPath == null) return;
+        ACTIVE_FILE_LOCKS.computeIfPresent(absPath, (k, v) -> v <= 1 ? null : v - 1);
+    }
+
+    public static boolean isFileLockedForCleanup(String absPath) {
+        return absPath != null && ACTIVE_FILE_LOCKS.containsKey(absPath);
+    }
+
     public void runAutomaticCleanup(long maxAgeMillis, final CleanupCallback callback) {
 
         ioExecutor.execute(() -> {
+            com.harsh.pdfstudio.managers.SettingsManager settings =
+                    new com.harsh.pdfstudio.managers.SettingsManager(appContext);
+            if (!settings.isAutomaticCleanupEnabled()) {
+                if (callback != null) {
+                    mainHandler.post(() -> callback.onResult(0));
+                }
+                return;
+            }
 
             long now = System.currentTimeMillis();
+            Set<String> downloadedPaths = getDownloadedPathSet(appContext);
+            Set<String> activeJobIds = tryGetActiveJobIds();
 
             int deletedCount = 0;
-
-            Set<String> downloadedPaths = getDownloadedPathSet(appContext);
-            File[] files = generatedPdfsDir().listFiles();
-
-            if (files != null) {
-
-                for (File file : files) {
-
-                    long age = now - file.lastModified();
-
-                    if (file.isFile() && age >= maxAgeMillis
-                            && !downloadedPaths.contains(file.getAbsolutePath())) {
-
-                        if (file.delete()) deletedCount++;
-
-                    }
-
-                }
-
-            }
+            deletedCount += cleanupExpiredUnsavedFiles(
+                    generatedPdfsDir(), now, maxAgeMillis, downloadedPaths, activeJobIds);
+            deletedCount += cleanupExpiredUnsavedFiles(
+                    appContext.getCacheDir(), now, maxAgeMillis, downloadedPaths, activeJobIds);
 
             final int result = deletedCount;
 
@@ -678,6 +731,53 @@ public class AppStorageManager {
             }
 
         });
+    }
+
+    private int cleanupExpiredUnsavedFiles(
+            File dir,
+            long now,
+            long maxAgeMillis,
+            Set<String> downloadedPaths,
+            @androidx.annotation.Nullable Set<String> activeJobIds
+    ) {
+        if (dir == null || !dir.exists()) return 0;
+        File[] files = dir.listFiles();
+        if (files == null) return 0;
+        int deleted = 0;
+        for (File child : files) {
+            String name = child.getName();
+            if (child.isDirectory()) {
+                if ("jobs".equals(name) || JOB_STAGING_DIR.equals(name)) {
+                    if (activeJobIds == null) {
+                        continue;
+                    }
+                    File[] jobDirs = child.listFiles();
+                    if (jobDirs != null) {
+                        for (File jobDir : jobDirs) {
+                            if (activeJobIds.contains(jobDir.getName())) {
+                                continue;
+                            }
+                            deleted += cleanupExpiredUnsavedFiles(
+                                    jobDir, now, maxAgeMillis, downloadedPaths, activeJobIds);
+                        }
+                    }
+                } else {
+                    deleted += cleanupExpiredUnsavedFiles(
+                            child, now, maxAgeMillis, downloadedPaths, activeJobIds);
+                }
+            } else if (child.isFile()) {
+                String path = child.getAbsolutePath();
+                long age = now - child.lastModified();
+                if (age >= maxAgeMillis
+                        && !downloadedPaths.contains(path)
+                        && !isFileLockedForCleanup(path)) {
+                    if (child.delete()) {
+                        deleted++;
+                    }
+                }
+            }
+        }
+        return deleted;
     }
 
     public void runAutomaticCleanup(CleanupCallback callback) {

@@ -338,7 +338,6 @@ public class HomeFragment extends Fragment {
         LinearLayout terms = requireActivity().findViewById(R.id.item_terms);
         LinearLayout privacyPolicy = requireActivity().findViewById(R.id.item_privacy);
         LinearLayout aboutPdfStudio = requireActivity().findViewById(R.id.item_about);
-        LinearLayout aboutDeveloper = requireActivity().findViewById(R.id.item_developer);
         LinearLayout feedback = requireActivity().findViewById(R.id.item_feedback);
         TextView userName = requireActivity().findViewById(R.id.tv_user_name);
         TextView userEmail = requireActivity().findViewById(R.id.tv_user_email);
@@ -388,11 +387,6 @@ public class HomeFragment extends Fragment {
         terms.setOnClickListener(v -> {
             drawerLayout.closeDrawer(GravityCompat.START);
             openExternalUrl("https://pdfstudioapp.github.io/pdfstudio.github.io/terms_services.html");
-        });
-
-        aboutDeveloper.setOnClickListener(v -> {
-            drawerLayout.closeDrawer(GravityCompat.START);
-            openExternalUrl("https://about-developer-pdf-studio-web-page.netlify.app/");
         });
 
         aboutPdfStudio.setOnClickListener(v -> {

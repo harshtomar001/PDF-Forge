@@ -11,10 +11,12 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.harsh.pdfstudio.R;
+import com.harsh.pdfstudio.custom_view.ColorPickerView;
 import com.harsh.pdfstudio.custom_view.SignaturePadView;
 
 /**
@@ -62,8 +64,11 @@ public final class SignatureDialogHelper {
         MaterialCardView inkBlack = dialogView.findViewById(R.id.btn_ink_black);
         MaterialCardView inkBlue = dialogView.findViewById(R.id.btn_ink_blue);
         MaterialCardView inkRed = dialogView.findViewById(R.id.btn_ink_red);
+        MaterialCardView inkCustom = dialogView.findViewById(R.id.btn_ink_custom);
         MaterialButton cancelBtn = dialogView.findViewById(R.id.btn_signature_cancel);
         MaterialButton applyBtn = dialogView.findViewById(R.id.btn_signature_apply);
+
+        final int[] currentInkColor = new int[]{Color.BLACK};
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                 .setView(dialogView)
@@ -75,17 +80,32 @@ public final class SignatureDialogHelper {
         clearBtn.setOnClickListener(v -> signaturePad.clear());
 
         inkBlack.setOnClickListener(v -> {
+            currentInkColor[0] = Color.BLACK;
             signaturePad.setInkColor(Color.BLACK);
-            updateInkSelection(context, inkBlack, inkBlue, inkRed, inkBlack);
+            updateInkSelection(context, inkBlack, inkBlue, inkRed, inkCustom, inkBlack);
         });
         inkBlue.setOnClickListener(v -> {
-            signaturePad.setInkColor(Color.parseColor("#1554B7"));
-            updateInkSelection(context, inkBlack, inkBlue, inkRed, inkBlue);
+            currentInkColor[0] = Color.parseColor("#1554B7");
+            signaturePad.setInkColor(currentInkColor[0]);
+            updateInkSelection(context, inkBlack, inkBlue, inkRed, inkCustom, inkBlue);
         });
         inkRed.setOnClickListener(v -> {
-            signaturePad.setInkColor(Color.parseColor("#D32F2F"));
-            updateInkSelection(context, inkBlack, inkBlue, inkRed, inkRed);
+            currentInkColor[0] = Color.parseColor("#D32F2F");
+            signaturePad.setInkColor(currentInkColor[0]);
+            updateInkSelection(context, inkBlack, inkBlue, inkRed, inkCustom, inkRed);
         });
+        if (inkCustom != null) {
+            inkCustom.setOnClickListener(v -> showCustomColorPicker(
+                    context,
+                    currentInkColor[0],
+                    selectedColor -> {
+                        currentInkColor[0] = selectedColor;
+                        signaturePad.setInkColor(selectedColor);
+                        inkCustom.setCardBackgroundColor(selectedColor);
+                        updateInkSelection(context, inkBlack, inkBlue, inkRed, inkCustom, inkCustom);
+                    }
+            ));
+        }
 
         cancelBtn.setOnClickListener(v -> {
             host.onCancelActiveHandle();
@@ -127,18 +147,52 @@ public final class SignatureDialogHelper {
         return dialog;
     }
 
+    private static void showCustomColorPicker(
+            @NonNull Context context,
+            int initialColor,
+            @NonNull java.util.function.IntConsumer onColorSelected) {
+        BottomSheetDialog pickerDialog = new BottomSheetDialog(context);
+        ColorPickerView colorPicker = new ColorPickerView(context);
+        int sheetHeight = Math.round(context.getResources().getDisplayMetrics().heightPixels * 0.80f);
+        colorPicker.setLayoutParams(new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                sheetHeight
+        ));
+        colorPicker.setColor(initialColor);
+
+        View applyBtn = colorPicker.findViewById(R.id.apply_add_img);
+        View cancelBtn = colorPicker.findViewById(R.id.cancel_add_img);
+        if (applyBtn != null) {
+            applyBtn.setOnClickListener(v -> {
+                int chosen = colorPicker.getSelectedColor();
+                colorPicker.commitCurrentColorToRecents();
+                onColorSelected.accept(chosen);
+                pickerDialog.dismiss();
+            });
+        }
+        if (cancelBtn != null) {
+            cancelBtn.setOnClickListener(v -> pickerDialog.dismiss());
+        }
+        pickerDialog.setContentView(colorPicker);
+        pickerDialog.setOnDismissListener(d -> colorPicker.releaseResources());
+        pickerDialog.show();
+    }
+
     private static void updateInkSelection(
             @NonNull Context context,
             @NonNull MaterialCardView blackCard,
             @NonNull MaterialCardView blueCard,
             @NonNull MaterialCardView redCard,
+            @Nullable MaterialCardView customCard,
             @NonNull MaterialCardView selectedCard) {
         int activeStroke = ContextCompat.getColor(context, R.color.color_primary);
         int inactiveStroke = ContextCompat.getColor(context, R.color.color_border);
         int activeWidth = Math.round(3 * context.getResources().getDisplayMetrics().density);
         int inactiveWidth = Math.round(1 * context.getResources().getDisplayMetrics().density);
 
-        MaterialCardView[] cards = new MaterialCardView[]{blackCard, blueCard, redCard};
+        MaterialCardView[] cards = customCard != null
+                ? new MaterialCardView[]{blackCard, blueCard, redCard, customCard}
+                : new MaterialCardView[]{blackCard, blueCard, redCard};
         for (MaterialCardView card : cards) {
             boolean isSelected = card == selectedCard;
             card.setStrokeColor(isSelected ? activeStroke : inactiveStroke);

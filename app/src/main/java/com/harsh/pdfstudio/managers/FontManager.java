@@ -45,7 +45,7 @@ public class FontManager {
     private static final String TAG = "FontManager";
     private static final String REPO_DIR_NAME = "fonts";
     private static final String ASSETS_FONT_PREFIX = "fonts/";
-    private static final String LEGACY_USER_AGENT = "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)";
+    private static final String LEGACY_USER_AGENT = "Dalvik/2.1.0 (Linux; U; Android 13)";
     private static final Pattern FONT_URL_PATTERN = Pattern.compile("url\\((https://[^)\\s'\"]+)\\)");
 
     public interface FontDownloadListener {
@@ -221,16 +221,22 @@ public class FontManager {
         // Priority 1: Local downloaded font repository (filesDir/fonts/)
         File repoFile = new File(repoRootDir, relPath);
         if (repoFile.exists() && repoFile.length() > 0) {
-            try {
-                Typeface tf = Typeface.createFromFile(repoFile);
-                if (tf != null) {
-                    FONT_CACHE.put(baseCacheKey, tf);
-                    return tf;
-                }
-            } catch (Exception e) {
-                com.harsh.pdfstudio.utils.SafeLog.w(TAG, "Failed to load cached font file: " + repoFile.getName(), e);
+            if (!isValidFontFile(repoFile)) {
+                // Delete legacy EOT/corrupt cached files so a real TTF can be fetched
                 //noinspection ResultOfMethodCallIgnored
                 repoFile.delete();
+            } else {
+                try {
+                    Typeface tf = Typeface.createFromFile(repoFile);
+                    if (tf != null) {
+                        FONT_CACHE.put(baseCacheKey, tf);
+                        return tf;
+                    }
+                } catch (Exception e) {
+                    com.harsh.pdfstudio.utils.SafeLog.w(TAG, "Failed to load cached font file: " + repoFile.getName(), e);
+                    //noinspection ResultOfMethodCallIgnored
+                    repoFile.delete();
+                }
             }
         }
 
@@ -249,6 +255,26 @@ public class FontManager {
         }
 
         return null;
+    }
+
+    private boolean isValidFontFile(File file) {
+        if (file == null || !file.exists() || file.length() < 128) {
+            return false;
+        }
+        byte[] header = new byte[4];
+        try (java.io.FileInputStream fis = new java.io.FileInputStream(file)) {
+            if (fis.read(header) != 4) {
+                return false;
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        // TrueType (0x00010000), OpenType CFF ('OTTO'), TrueType Collection ('ttcf'), or 'true'
+        boolean isTtf = header[0] == 0x00 && header[1] == 0x01 && header[2] == 0x00 && header[3] == 0x00;
+        boolean isOtf = header[0] == 'O' && header[1] == 'T' && header[2] == 'T' && header[3] == 'O';
+        boolean isTtc = header[0] == 't' && header[1] == 't' && header[2] == 'c' && header[3] == 'f';
+        boolean isTrue = header[0] == 't' && header[1] == 'r' && header[2] == 'u' && header[3] == 'e';
+        return isTtf || isOtf || isTtc || isTrue;
     }
 
     private boolean assetExists(String assetPath) {

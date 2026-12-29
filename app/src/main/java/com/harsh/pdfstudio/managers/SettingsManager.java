@@ -3,10 +3,7 @@ package com.harsh.pdfstudio.managers;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import androidx.annotation.StyleRes;
 import androidx.appcompat.app.AppCompatDelegate;
-
-import com.harsh.pdfstudio.R;
 
 /**
  * Single source of truth for every PDF Studio setting.
@@ -23,7 +20,9 @@ public class SettingsManager {
 
     // ---- Preference keys -------------------------------------------------
     private static final String KEY_THEME = "key_theme";
-    private static final String KEY_ACCENT_COLOR = "key_accent_color";
+    private static final String LEGACY_KEY_ACCENT_COLOR = "key_accent_color";
+    private static final String KEY_SETTINGS_SCHEMA_VERSION = "key_settings_schema_version";
+    private static final int CURRENT_SETTINGS_SCHEMA_VERSION = 2;
     private static final String KEY_DEFAULT_PAGE_SIZE = "key_default_page_size";
     private static final String KEY_DEFAULT_MARGIN = "key_default_margin";
     private static final String KEY_REMEMBER_LAST_SETTINGS = "key_remember_last_settings";
@@ -39,8 +38,6 @@ public class SettingsManager {
     // ---- Enums -------------------------------------------------------------
 
     public enum Theme { SYSTEM_DEFAULT, LIGHT, DARK }
-
-    public enum AccentColor { PURPLE, BLUE, GREEN, ORANGE }
 
     public enum PageSize { ORIGINAL, A4, A3, LETTER, LEGAL }
 
@@ -64,17 +61,16 @@ public class SettingsManager {
     // ---- Defaults ------------------------------------------------------
 
     private static final Theme DEFAULT_THEME = Theme.SYSTEM_DEFAULT;
-    private static final AccentColor DEFAULT_ACCENT_COLOR = AccentColor.BLUE;
-    private static final PageSize DEFAULT_PAGE_SIZE = PageSize.A4;
+    private static final PageSize DEFAULT_PAGE_SIZE = PageSize.ORIGINAL;
     private static final PageMargin DEFAULT_MARGIN = PageMargin.NONE;
     private static final boolean DEFAULT_REMEMBER_LAST_SETTINGS = true;
     private static final boolean DEFAULT_AUTO_CLEANUP_ENABLED = true;
     private static final CleanupDuration DEFAULT_CLEANUP_DURATION = CleanupDuration.HOUR_2;
     private static final boolean DEFAULT_PDF_COMPLETION_NOTIF = true;
     private static final boolean DEFAULT_ERROR_NOTIF = true;
-    private static final boolean DEFAULT_NOTIFICATION_SOUND = true;
+    private static final boolean DEFAULT_NOTIFICATION_SOUND = false;
     private static final boolean DEFAULT_OPEN_PDF_AFTER_CREATION = false;
-    private static final boolean DEFAULT_SAVE_GENERATED_PDFS = true;
+    private static final boolean DEFAULT_SAVE_GENERATED_PDFS = false;
     private static final boolean DEFAULT_ASK_BEFORE_OVERWRITE = true;
 
     private final SharedPreferences prefs;
@@ -82,12 +78,26 @@ public class SettingsManager {
     public SettingsManager(Context context) {
         this.prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        migratePreferencesIfNeeded();
+    }
+
+    private void migratePreferencesIfNeeded() {
+        int version = prefs.getInt(KEY_SETTINGS_SCHEMA_VERSION, 0);
+        if (version >= CURRENT_SETTINGS_SCHEMA_VERSION) {
+            return;
+        }
+        SharedPreferences.Editor editor = prefs.edit();
+        if (prefs.contains(LEGACY_KEY_ACCENT_COLOR)) {
+            editor.remove(LEGACY_KEY_ACCENT_COLOR);
+        }
+        editor.putInt(KEY_SETTINGS_SCHEMA_VERSION, CURRENT_SETTINGS_SCHEMA_VERSION);
+        editor.apply();
     }
 
     // ---- Appearance ------------------------------------------------------
 
     public Theme getTheme() {
-        return Theme.valueOf(prefs.getString(KEY_THEME, DEFAULT_THEME.name()));
+        return safeEnum(Theme.class, prefs.getString(KEY_THEME, null), DEFAULT_THEME);
     }
 
     public void setTheme(Theme theme) {
@@ -117,46 +127,10 @@ public class SettingsManager {
         applyTheme(getTheme());
     }
 
-    public AccentColor getAccentColor() {
-        String raw = prefs.getString(KEY_ACCENT_COLOR, DEFAULT_ACCENT_COLOR.name());
-        try {
-            return AccentColor.valueOf(raw);
-        } catch (IllegalArgumentException e) {
-            return DEFAULT_ACCENT_COLOR;
-        }
-    }
-
-    public void setAccentColor(AccentColor accentColor) {
-        prefs.edit().putString(KEY_ACCENT_COLOR, accentColor.name()).apply();
-    }
-
-    @StyleRes
-    public static int getAccentThemeOverlayRes(AccentColor accentColor) {
-        if (accentColor == null) {
-            return R.style.ThemeOverlay_PdfStudio_Accent_Blue;
-        }
-        switch (accentColor) {
-            case PURPLE:
-                return R.style.ThemeOverlay_PdfStudio_Accent_Purple;
-            case GREEN:
-                return R.style.ThemeOverlay_PdfStudio_Accent_Green;
-            case ORANGE:
-                return R.style.ThemeOverlay_PdfStudio_Accent_Orange;
-            case BLUE:
-            default:
-                return R.style.ThemeOverlay_PdfStudio_Accent_Blue;
-        }
-    }
-
-    @StyleRes
-    public int getSavedAccentThemeOverlayRes() {
-        return getAccentThemeOverlayRes(getAccentColor());
-    }
-
     // ---- PDF settings ----------------------------------------------------
 
     public PageSize getDefaultPageSize() {
-        return PageSize.valueOf(prefs.getString(KEY_DEFAULT_PAGE_SIZE, DEFAULT_PAGE_SIZE.name()));
+        return safeEnum(PageSize.class, prefs.getString(KEY_DEFAULT_PAGE_SIZE, null), DEFAULT_PAGE_SIZE);
     }
 
     public void setDefaultPageSize(PageSize pageSize) {
@@ -164,7 +138,7 @@ public class SettingsManager {
     }
 
     public PageMargin getDefaultMargin() {
-        return PageMargin.valueOf(prefs.getString(KEY_DEFAULT_MARGIN, DEFAULT_MARGIN.name()));
+        return safeEnum(PageMargin.class, prefs.getString(KEY_DEFAULT_MARGIN, null), DEFAULT_MARGIN);
     }
 
     public void setDefaultMargin(PageMargin margin) {
@@ -190,7 +164,7 @@ public class SettingsManager {
     }
 
     public CleanupDuration getCleanupDuration() {
-        return CleanupDuration.valueOf(prefs.getString(KEY_CLEANUP_DURATION, DEFAULT_CLEANUP_DURATION.name()));
+        return safeEnum(CleanupDuration.class, prefs.getString(KEY_CLEANUP_DURATION, null), DEFAULT_CLEANUP_DURATION);
     }
 
     public void setCleanupDuration(CleanupDuration duration) {
@@ -262,6 +236,20 @@ public class SettingsManager {
 
     /** Restores every setting handled by this class to its default value. */
     public void resetToDefaults() {
-        prefs.edit().clear().apply();
+        prefs.edit()
+                .clear()
+                .putInt(KEY_SETTINGS_SCHEMA_VERSION, CURRENT_SETTINGS_SCHEMA_VERSION)
+                .apply();
+    }
+
+    private static <E extends Enum<E>> E safeEnum(Class<E> enumClass, String raw, E fallback) {
+        if (raw == null) {
+            return fallback;
+        }
+        try {
+            return Enum.valueOf(enumClass, raw);
+        } catch (IllegalArgumentException e) {
+            return fallback;
+        }
     }
 }

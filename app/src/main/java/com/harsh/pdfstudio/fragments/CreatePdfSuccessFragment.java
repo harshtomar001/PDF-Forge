@@ -86,6 +86,14 @@ public class CreatePdfSuccessFragment extends Fragment {
             binding.pdfPages.setText(String.valueOf(result.getPageCount()));
             binding.pdfSize.setText(Byte_MB.convertByte(result.getFileSize()));
             binding.pdfDate.setText(result.getDate());
+            com.harsh.pdfstudio.utils.PdfOutputSettingsHelper.applyOnOutputReady(
+                    this,
+                    result.getUri(),
+                    result.getName(),
+                    result.getPageCount(),
+                    Byte_MB.convertByte(result.getFileSize()),
+                    "Image to PDF"
+            );
         });
 
         // Thumbnail arrives async; observer fires whenever it's ready,

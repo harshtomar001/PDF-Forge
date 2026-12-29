@@ -72,6 +72,15 @@ public class MainActivity extends FontBaseActivity implements HomeFragment.homeA
 
         setContentView(R.layout.home_main_page);
 
+        if (savedInstanceState == null) {
+            com.harsh.pdfstudio.managers.SettingsManager settingsManager =
+                    new com.harsh.pdfstudio.managers.SettingsManager(this);
+            if (settingsManager.isAutomaticCleanupEnabled()) {
+                new com.harsh.pdfstudio.storage.AppStorageManager(this)
+                        .runAutomaticCleanup(settingsManager.getCleanupDurationMillis(), null);
+            }
+        }
+
         viewPager_nav_bottom=findViewById(R.id.viewPager_nav_bottom);
 
         viewPager_nav_bottom.setAdapter(new MainPagerAdapter(this,this));

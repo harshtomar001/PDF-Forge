@@ -17,6 +17,8 @@ import androidx.fragment.app.Fragment;
 
 import com.harsh.pdfstudio.BuildConfig;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 // NOTE: adjust these two imports to match your app's real namespace/applicationId.
@@ -74,9 +76,6 @@ public class SettingsFragment extends Fragment {
         refreshThemeRow();
         binding.rowTheme.rowRoot.setOnClickListener(v -> showThemeDialog());
 
-        refreshAccentColorRow();
-        binding.rowAccentColor.rowRoot.setOnClickListener(v -> showAccentColorDialog());
-
     }
 
     private void refreshThemeRow() {
@@ -101,17 +100,18 @@ public class SettingsFragment extends Fragment {
 
         }
 
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.dialog_theme_title)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+        showModernOptionSheet(
+                getString(R.string.dialog_theme_title),
+                labels,
+                null,
+                checked,
+                which -> {
                     SettingsManager.Theme selectedTheme = values[which];
                     settingsManager.setTheme(selectedTheme);
                     SettingsManager.applyTheme(selectedTheme);
                     refreshThemeRow();
-                    dialog.dismiss();
-                })
-                .setNegativeButton(R.string.dialog_cancel, null)
-                .show();
+                }
+        );
 
     }
 
@@ -124,74 +124,6 @@ public class SettingsFragment extends Fragment {
             case SYSTEM_DEFAULT:
             default: return R.string.theme_system_default;
         }
-
-    }
-
-    private void refreshAccentColorRow() {
-
-        setupColorRow(binding.rowAccentColor, R.drawable.ic_color_lens,
-                R.string.row_accent_color_title, R.string.row_accent_color_desc,
-                accentColorInt(settingsManager.getAccentColor()));
-
-    }
-
-    private void showAccentColorDialog() {
-
-        SettingsManager.AccentColor[] values = SettingsManager.AccentColor.values();
-        String[] labels = new String[values.length];
-
-        int checked = 0;
-
-        for (int i = 0; i < values.length; i++) {
-
-            labels[i] = getString(accentColorLabelRes(values[i]));
-            if (values[i] == settingsManager.getAccentColor()) checked = i;
-
-        }
-
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.dialog_accent_color_title)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    SettingsManager.AccentColor previous = settingsManager.getAccentColor();
-                    SettingsManager.AccentColor selected = values[which];
-                    settingsManager.setAccentColor(selected);
-                    refreshAccentColorRow();
-                    dialog.dismiss();
-                    if (selected != previous && getActivity() != null) {
-                        getActivity().recreate();
-                    }
-                })
-                .setNegativeButton(R.string.dialog_cancel, null)
-                .show();
-
-    }
-
-    @StringRes
-    private int accentColorLabelRes(SettingsManager.AccentColor color) {
-
-        switch (color) {
-            case BLUE: return R.string.accent_color_blue;
-            case GREEN: return R.string.accent_color_green;
-            case ORANGE: return R.string.accent_color_orange;
-            case PURPLE:
-            default: return R.string.accent_color_purple;
-        }
-
-    }
-
-    @ColorInt
-    private int accentColorInt(SettingsManager.AccentColor color) {
-
-        int colorRes;
-
-        switch (color) {
-            case BLUE: colorRes = R.color.accent_blue; break;
-            case GREEN: colorRes = R.color.accent_green; break;
-            case ORANGE: colorRes = R.color.accent_orange; break;
-            case PURPLE:
-            default: colorRes = R.color.accent_purple; break;
-        }
-        return ContextCompat.getColor(requireContext(), colorRes);
 
     }
 
@@ -221,31 +153,46 @@ public class SettingsFragment extends Fragment {
     private void showPageSizeDialog() {
         SettingsManager.PageSize[] values = SettingsManager.PageSize.values();
         String[] labels = new String[values.length];
+        String[] descs = new String[values.length];
         int checked = 0;
         for (int i = 0; i < values.length; i++) {
             labels[i] = getString(pageSizeLabelRes(values[i]));
+            descs[i] = getString(pageSizeDescRes(values[i]));
             if (values[i] == settingsManager.getDefaultPageSize()) checked = i;
         }
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.dialog_page_size_title)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+        showModernOptionSheet(
+                getString(R.string.dialog_page_size_title),
+                labels,
+                descs,
+                checked,
+                which -> {
                     settingsManager.setDefaultPageSize(values[which]);
                     refreshPageSizeRow();
-                    dialog.dismiss();
-                })
-                .setNegativeButton(R.string.dialog_cancel, null)
-                .show();
+                }
+        );
     }
 
     @StringRes
     private int pageSizeLabelRes(SettingsManager.PageSize size) {
         switch (size) {
-            case ORIGINAL: return R.string.page_size_original;
+            case A4: return R.string.page_size_a4;
             case A3: return R.string.page_size_a3;
             case LETTER: return R.string.page_size_letter;
             case LEGAL: return R.string.page_size_legal;
-            case A4:
-            default: return R.string.page_size_a4;
+            case ORIGINAL:
+            default: return R.string.page_size_original;
+        }
+    }
+
+    @StringRes
+    private int pageSizeDescRes(SettingsManager.PageSize size) {
+        switch (size) {
+            case A4: return R.string.page_size_a4_desc;
+            case A3: return R.string.page_size_a3_desc;
+            case LETTER: return R.string.page_size_letter_desc;
+            case LEGAL: return R.string.page_size_legal_desc;
+            case ORIGINAL:
+            default: return R.string.page_size_original_desc;
         }
     }
 
@@ -258,20 +205,23 @@ public class SettingsFragment extends Fragment {
     private void showPageMarginDialog() {
         SettingsManager.PageMargin[] values = SettingsManager.PageMargin.values();
         String[] labels = new String[values.length];
+        String[] descs = new String[values.length];
         int checked = 0;
         for (int i = 0; i < values.length; i++) {
             labels[i] = getString(marginLabelRes(values[i]));
+            descs[i] = getString(marginDescRes(values[i]));
             if (values[i] == settingsManager.getDefaultMargin()) checked = i;
         }
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.dialog_page_margin_title)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+        showModernOptionSheet(
+                getString(R.string.dialog_page_margin_title),
+                labels,
+                descs,
+                checked,
+                which -> {
                     settingsManager.setDefaultMargin(values[which]);
                     refreshPageMarginRow();
-                    dialog.dismiss();
-                })
-                .setNegativeButton(R.string.dialog_cancel, null)
-                .show();
+                }
+        );
     }
 
     @StringRes
@@ -282,6 +232,17 @@ public class SettingsFragment extends Fragment {
             case LARGE: return R.string.margin_large;
             case NONE:
             default: return R.string.margin_none;
+        }
+    }
+
+    @StringRes
+    private int marginDescRes(SettingsManager.PageMargin margin) {
+        switch (margin) {
+            case SMALL: return R.string.page_margin_small_desc;
+            case MEDIUM: return R.string.page_margin_medium_desc;
+            case LARGE: return R.string.page_margin_large_desc;
+            case NONE:
+            default: return R.string.page_margin_none_desc;
         }
     }
 
@@ -331,17 +292,68 @@ public class SettingsFragment extends Fragment {
             labels[i] = getString(cleanupLabelRes(values[i]));
             if (values[i] == settingsManager.getCleanupDuration()) checked = i;
         }
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.dialog_cleanup_after_title)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+        showModernOptionSheet(
+                getString(R.string.dialog_cleanup_after_title),
+                labels,
+                null,
+                checked,
+                which -> {
                     settingsManager.setCleanupDuration(values[which]);
                     refreshCleanupAfterRow();
-                    dialog.dismiss();
-                    // AppStorageManager.AUTO_CLEANUP_MAX_AGE_MILLIS should read
-                    // settingsManager.getCleanupDurationMillis() so this takes effect.
-                })
-                .setNegativeButton(R.string.dialog_cancel, null)
-                .show();
+                }
+        );
+    }
+
+    private void showModernOptionSheet(
+            String title,
+            String[] labels,
+            @Nullable String[] descriptions,
+            int checkedIndex,
+            java.util.function.IntConsumer onSelected
+    ) {
+        BottomSheetDialog sheet = new BottomSheetDialog(requireContext());
+        View sheetView = LayoutInflater.from(requireContext())
+                .inflate(R.layout.bottom_sheet_settings_option, null, false);
+        android.widget.TextView titleTv = sheetView.findViewById(R.id.tvSheetTitle);
+        android.widget.LinearLayout container = sheetView.findViewById(R.id.optionsContainer);
+        titleTv.setText(title);
+
+        int selectedStroke = ContextCompat.getColor(requireContext(), R.color.blue_color);
+        int defaultStroke = ContextCompat.getColor(requireContext(), R.color.color_border);
+        int selectedBg = ContextCompat.getColor(requireContext(), R.color.color_surface);
+        int defaultBg = ContextCompat.getColor(requireContext(), R.color.color_surface_variant);
+        float density = getResources().getDisplayMetrics().density;
+
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (int i = 0; i < labels.length; i++) {
+            final int index = i;
+            View row = inflater.inflate(R.layout.item_settings_sheet_option, container, false);
+            MaterialCardView card = row.findViewById(R.id.optionCard);
+            android.widget.TextView rowTitle = row.findViewById(R.id.tvOptionTitle);
+            android.widget.TextView rowDesc = row.findViewById(R.id.tvOptionDesc);
+            android.widget.ImageView checkIcon = row.findViewById(R.id.ivOptionCheck);
+
+            rowTitle.setText(labels[i]);
+            if (descriptions != null && i < descriptions.length && descriptions[i] != null && !descriptions[i].isEmpty()) {
+                rowDesc.setText(descriptions[i]);
+                rowDesc.setVisibility(View.VISIBLE);
+            }
+
+            boolean isSelected = (i == checkedIndex);
+            card.setStrokeColor(isSelected ? selectedStroke : defaultStroke);
+            card.setStrokeWidth(Math.round((isSelected ? 1.8f : 1f) * density));
+            card.setCardBackgroundColor(isSelected ? selectedBg : defaultBg);
+            checkIcon.setVisibility(isSelected ? View.VISIBLE : View.GONE);
+
+            card.setOnClickListener(v -> {
+                onSelected.accept(index);
+                sheet.dismiss();
+            });
+            container.addView(row);
+        }
+
+        sheet.setContentView(sheetView);
+        sheet.show();
     }
 
     @StringRes
@@ -470,15 +482,11 @@ public class SettingsFragment extends Fragment {
                 .setMessage(R.string.reset_dialog_message)
                 .setNegativeButton(R.string.reset_dialog_cancel, null)
                 .setPositiveButton(R.string.reset_dialog_confirm, (dialog, which) -> {
-                    SettingsManager.AccentColor previousAccent = settingsManager.getAccentColor();
                     settingsManager.resetToDefaults();
                     SettingsManager.applyTheme(settingsManager.getTheme());
                     reloadAllRows();
                     Toast.makeText(requireContext(),
                             R.string.reset_settings_confirmation_toast, Toast.LENGTH_SHORT).show();
-                    if (settingsManager.getAccentColor() != previousAccent && getActivity() != null) {
-                        getActivity().recreate();
-                    }
                 })
                 .show();
 
@@ -488,7 +496,6 @@ public class SettingsFragment extends Fragment {
     private void reloadAllRows() {
 
         refreshThemeRow();
-        refreshAccentColorRow();
         refreshPageSizeRow();
         refreshPageMarginRow();
         binding.rowRememberLastSettings.rowSwitch.setChecked(settingsManager.isRememberLastSettingsEnabled());

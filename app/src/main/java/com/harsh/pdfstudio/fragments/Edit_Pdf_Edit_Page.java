@@ -324,7 +324,8 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         CENTER_RIGHT("Center Right"),
         BOTTOM_LEFT("Bottom Left"),
         BOTTOM_CENTER("Bottom Center"),
-        BOTTOM_RIGHT("Bottom Right");
+        BOTTOM_RIGHT("Bottom Right"),
+        CUSTOM("Custom");
 
         private final String displayName;
 
@@ -763,6 +764,18 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                         Edit_Pdf_Edit_Page.this.popOverlayIfTop(overlay);
                     }
 
+                    @Nullable
+                    @Override
+                    public PageItem getCurrentPageItem() {
+                        return currentPageitem;
+                    }
+
+                    @NonNull
+                    @Override
+                    public CompletableFuture<Bitmap> loadPageBitmap(@NonNull PageItem item) {
+                        return getBitmapWithTrailingSignatures(item);
+                    }
+
                     @Override
                     public void commitWatermarkOperation(@NonNull WatermarkOperation operation) {
                         addOperation(operation);
@@ -917,7 +930,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                     @NonNull
                     @Override
                     public CompletableFuture<Bitmap> loadPageBitmap(@NonNull PageItem item) {
-                        return getBitmapForExtractPage(item);
+                        return getBitmapWithTrailingSignatures(item);
                     }
 
                     @NonNull
@@ -1037,7 +1050,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                     @NonNull
                     @Override
                     public CompletableFuture<Bitmap> loadPageBitmap(@NonNull PageItem item) {
-                        return getBitmapForExtractPage(item);
+                        return getBitmapWithTrailingSignatures(item);
                     }
 
                     @Override
@@ -1110,7 +1123,7 @@ public class Edit_Pdf_Edit_Page extends Fragment {
                     @NonNull
                     @Override
                     public CompletableFuture<Bitmap> loadPageBitmap(@NonNull PageItem item) {
-                        return getBitmapForExtractPage(item);
+                        return getBitmapWithTrailingSignatures(item);
                     }
 
                     @Override
@@ -2253,6 +2266,43 @@ public class Edit_Pdf_Edit_Page extends Fragment {
         exportJpg.setBackgroundResource(asJPEG ? R.drawable.bg_segment_selected : R.drawable.selector_option_card);
         extension_exp_pdf.setText(currentRadioBtn.displayName);
 
+    }
+
+    private CompletableFuture<Bitmap> getBitmapWithTrailingSignatures(@NonNull PageItem item) {
+        return getBitmapForExtractPage(item).thenApply(baseBitmap -> {
+            if (baseBitmap == null || baseBitmap.isRecycled()) {
+                return baseBitmap;
+            }
+            if (modifiedIdSet == null || !modifiedIdSet.contains(item.getId()) || modifiedPagesMap == null) {
+                return baseBitmap;
+            }
+            List<PageOperation> ops = modifiedPagesMap.get(item.getId());
+            if (ops == null || ops.isEmpty()) {
+                return baseBitmap;
+            }
+            int splitIdx = trailingSignatureStartIndex(ops);
+            if (splitIdx >= ops.size()) {
+                return baseBitmap;
+            }
+            Bitmap composite = baseBitmap.copy(Bitmap.Config.ARGB_8888, true);
+            if (composite == null) {
+                return baseBitmap;
+            }
+            PageRenderContext renderContext = new PageRenderContext(composite);
+            try {
+                for (int i = splitIdx; i < ops.size(); i++) {
+                    PageOperation op = ops.get(i);
+                    if (op instanceof com.harsh.pdfstudio.operations.SignatureOperation) {
+                        op.apply(renderContext);
+                    }
+                }
+                return renderContext.getBitmap();
+            } catch (IOException e) {
+                return baseBitmap;
+            } finally {
+                renderContext.releaseOwnedIntermediates();
+            }
+        });
     }
 
     private  CompletableFuture<Bitmap> getBitmapForExtractPage(PageItem item) {

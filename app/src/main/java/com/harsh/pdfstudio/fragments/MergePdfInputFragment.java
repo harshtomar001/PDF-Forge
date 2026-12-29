@@ -128,6 +128,19 @@ public class MergePdfInputFragment extends Fragment {
         initializeRecyclerView();
         initializeClickListeners();
 
+        if (viewModel != null) {
+            viewModel.applyDefaultSettingsIfUnset(requireContext());
+            com.harsh.pdfstudio.model.MergePdfOptions opts = viewModel.getMergePdfOptions().getValue();
+            if (opts != null) {
+                if (opts.getPageSizeMode() != null) {
+                    selectedPageSize = opts.getPageSizeMode();
+                }
+                if (opts.getMargin() != null) {
+                    selectedPageMargin = opts.getMargin();
+                }
+            }
+        }
+
         if (binding != null){
 
             binding.tvPageSizeValue.setText(getPageSizeText(selectedPageSize));

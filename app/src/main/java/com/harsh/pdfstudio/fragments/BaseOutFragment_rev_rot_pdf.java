@@ -124,6 +124,24 @@ public class BaseOutFragment_rev_rot_pdf extends Fragment {
             pages = bundle.getString("pdfPages");
             pdfUri = bundle.getParcelable("pdf_uri");
             loadData(name, size, pages);
+            if (pdfUri != null) {
+                int parsedPages = 1;
+                try {
+                    if (pages != null) parsedPages = Math.max(1, Integer.parseInt(pages.replaceAll("[^0-9]", "")));
+                } catch (Exception ignored) {
+                }
+                String toolSource = "Rotate PDF";
+                if (this instanceof Docx_Pdf_Out_Frag) {
+                    toolSource = "DOC to PDF";
+                } else if (this instanceof Pptx_Pdf_Out_Frag) {
+                    toolSource = "PPT to PDF";
+                } else if (getActivity() instanceof com.harsh.pdfstudio.ui.ReversePDF) {
+                    toolSource = "Reverse PDF";
+                }
+                com.harsh.pdfstudio.utils.PdfOutputSettingsHelper.applyOnOutputReady(
+                        this, pdfUri, name, parsedPages, size, toolSource
+                );
+            }
         }
 
 

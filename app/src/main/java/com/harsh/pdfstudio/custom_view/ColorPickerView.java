@@ -181,27 +181,9 @@ public class ColorPickerView extends FrameLayout {
 
         });
 
-        binding.btnRedUp.setOnClickListener(v -> stepChannel(0, +1));
-        binding.btnRedDown.setOnClickListener(v -> stepChannel(0, -1));
-
-        binding.btnGreenUp.setOnClickListener(v -> stepChannel(1, +1));
-        binding.btnGreenDown.setOnClickListener(v -> stepChannel(1, -1));
-
-        binding.btnBlueUp.setOnClickListener(v -> stepChannel(2, +1));
-        binding.btnBlueDown.setOnClickListener(v -> stepChannel(2, -1));
-
-
-        binding.btnHueUp.setOnClickListener(v -> stepHue(+1));
-        binding.btnHueDown.setOnClickListener(v -> stepHue(-1));
-
-        binding.btnSaturationUp.setOnClickListener(v -> stepSaturation(+1));
-        binding.btnSaturationDown.setOnClickListener(v -> stepSaturation(-1));
-
-        binding.btnValueUp.setOnClickListener(v -> stepValue(+1));
-        binding.btnValueDown.setOnClickListener(v -> stepValue(-1));
-
         binding.tvClearRecent.setOnClickListener(v -> {
             recentColors.clear();
+            saveRecentColors();
             if (recentColorsAdapter != null) {
                 recentColorsAdapter.notifyDataSetChanged();
             }
@@ -235,35 +217,6 @@ public class ColorPickerView extends FrameLayout {
             }
         });
 
-
-        attachRgbWatcher(binding.etRed, 0);
-        attachRgbWatcher(binding.etGreen, 1);
-        attachRgbWatcher(binding.etBlue, 2);
-
-        attachHsvWatcher(binding.etHue ,0 );
-        attachHsvWatcher(binding.etSaturation, 1);
-        attachHsvWatcher(binding.etValue, 2);
-
-    }
-
-    private void stepChannel(int channel, int delta) {
-
-        int r = Color.red(selectedColor);
-        int g = Color.green(selectedColor);
-        int b = Color.blue(selectedColor);
-
-        switch (channel) {
-
-            case 0: r = clamp(r + delta); break;
-            case 1: g = clamp(g + delta); break;
-            case 2: b = clamp(b + delta); break;
-        }
-
-        updateFromColor(Color.rgb(r, g, b), true );
-    }
-
-    private static int clamp(int value) {
-        return Math.max(0, Math.min(255, value));
     }
 
     private void applyHexInput() {
@@ -309,18 +262,50 @@ public class ColorPickerView extends FrameLayout {
         updateFromColor(color ,  false); // single authoritative update + listener notification
     }
 
-    private void initRecentColors() {
+    private static final String RECENT_COLORS_PREFS = "pdf_studio_recent_colors";
+    private static final String KEY_RECENT_COLORS = "recent_colors_csv";
+    private static final String KEY_RECENT_INITIALIZED = "recent_colors_initialized";
 
+    private void initRecentColors() {
         recentColors.clear();
-        recentColors.add(Color.WHITE);
-        recentColors.add(Color.BLACK);
-        recentColors.add(Color.RED);
-        recentColors.add(Color.parseColor("#2962FF")); // indigo/electric-blue, matches VaultX palette
-        recentColors.add(Color.parseColor("#00C853"));
-        recentColors.add(Color.parseColor("#FFD600"));
+        android.content.SharedPreferences prefs = getContext().getApplicationContext()
+                .getSharedPreferences(RECENT_COLORS_PREFS, Context.MODE_PRIVATE);
+        if (!prefs.getBoolean(KEY_RECENT_INITIALIZED, false)) {
+            recentColors.add(Color.WHITE);
+            recentColors.add(Color.BLACK);
+            recentColors.add(Color.RED);
+            recentColors.add(Color.parseColor("#2962FF"));
+            recentColors.add(Color.parseColor("#00C853"));
+            recentColors.add(Color.parseColor("#FFD600"));
+            saveRecentColors();
+        } else {
+            String csv = prefs.getString(KEY_RECENT_COLORS, "");
+            if (csv != null && !csv.isEmpty()) {
+                for (String token : csv.split(",")) {
+                    try {
+                        recentColors.add(Integer.parseInt(token.trim()));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+        }
 
         recentColorsAdapter = new RecentColorsAdapter(recentColors, (color, position) -> setColor(color));
         binding.rvRecentColors.setAdapter(recentColorsAdapter);
+    }
+
+    private void saveRecentColors() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < recentColors.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(recentColors.get(i));
+        }
+        getContext().getApplicationContext()
+                .getSharedPreferences(RECENT_COLORS_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_RECENT_INITIALIZED, true)
+                .putString(KEY_RECENT_COLORS, sb.toString())
+                .apply();
     }
 
     /**
@@ -344,6 +329,8 @@ public class ColorPickerView extends FrameLayout {
             recentColors.remove(recentColors.size() - 1);
 
         }
+
+        saveRecentColors();
 
         if (recentColorsAdapter != null) {
             recentColorsAdapter.notifyDataSetChanged();
@@ -380,14 +367,7 @@ public class ColorPickerView extends FrameLayout {
         setTextIfNotFocused(binding.etOpacityPercent, String.valueOf(opacityPct), force);
 
         String hex = getSelectedHex(color);
-
         setTextIfNotFocused(binding.etHex, hex, force);
-        setTextIfNotFocused(binding.etRed, String.valueOf(Color.red(color)),force);
-        setTextIfNotFocused(binding.etGreen, String.valueOf(Color.green(color)),force);
-        setTextIfNotFocused(binding.etBlue, String.valueOf(Color.blue(color)),force);
-        setTextIfNotFocused(binding.etHue, String.valueOf(Math.round(hsv[0])), force);
-        setTextIfNotFocused(binding.etSaturation, String.valueOf(Math.round(hsv[1] * 100)), force);
-        setTextIfNotFocused(binding.etValue, String.valueOf(Math.round(hsv[2] * 100)), force);
 
         updating = false;
 
@@ -413,134 +393,6 @@ public class ColorPickerView extends FrameLayout {
 
     public String getSelectedHex(int color) {
         return String.format("#%06X", (0xFFFFFF & color));
-    }
-
-    private int parseValue(String text) {
-
-        if (text == null || text.isEmpty()) return 0;
-
-        try {
-            return clamp(Integer.parseInt(text.trim()));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
-    private void attachRgbWatcher(EditText editText, int channel) {
-
-        editText.addTextChangedListener(new SimpleTextWatcher() {
-            @Override
-            public void afterTextChanged(Editable s) {
-
-                if (updating) return;
-
-                int value = parseValue(s.toString());
-
-                int r = Color.red(selectedColor);
-                int g = Color.green(selectedColor);
-                int b = Color.blue(selectedColor);
-
-                switch (channel) {
-                    case 0: r = value; break;
-                    case 1: g = value; break;
-                    case 2: b = value; break;
-                }
-
-                updateFromColor(Color.rgb(r, g, b), false);
-            }
-        });
-    }
-
-    private void attachHsvWatcher(EditText editText, int channel) {
-
-        editText.addTextChangedListener(new SimpleTextWatcher() {
-            @Override
-            public void afterTextChanged(Editable s) {
-
-                if (updating) return;
-
-                String text = s.toString().trim();
-                if (text.isEmpty()) return;
-
-                float[] hsv = new float[3];
-
-                Color.colorToHSV(selectedColor, hsv);
-
-                try {
-
-                    switch (channel) {
-
-                        // Hue
-                        case 0:
-                            hsv[0] = Math.max(0f,
-                                    Math.min(360f,
-                                            Float.parseFloat(text)));
-                            break;
-
-                        // Saturation
-                        case 1:
-                            hsv[1] = Math.max(0f,
-                                    Math.min(100f,
-                                            Float.parseFloat(text)))
-                                    / 100f;
-                            break;
-
-                        // Value
-                        case 2:
-                            hsv[2] = Math.max(0f,
-                                    Math.min(100f,
-                                            Float.parseFloat(text)))
-                                    / 100f;
-                            break;
-                    }
-
-                    updateFromColor(Color.HSVToColor(hsv), false);
-
-                } catch (NumberFormatException ignored) {
-
-                }
-            }
-        });
-    }
-
-    private void stepHue(int delta) {
-
-        float[] hsv = new float[3];
-        Color.colorToHSV(selectedColor, hsv);
-
-        hsv[0] += delta;
-
-        if (hsv[0] < 0)
-            hsv[0] += 360;
-
-        if (hsv[0] > 360)
-            hsv[0] -= 360;
-
-        updateFromColor(Color.HSVToColor(hsv), true);
-    }
-
-    private void stepSaturation(int delta) {
-
-        float[] hsv = new float[3];
-        Color.colorToHSV(selectedColor, hsv);
-
-        hsv[1] = Math.max(0f,
-                Math.min(1f,
-                        hsv[1] + delta / 100f));
-
-        updateFromColor(Color.HSVToColor(hsv) ,  true);
-    }
-
-    private void stepValue(int delta) {
-
-        float[] hsv = new float[3];
-        Color.colorToHSV(selectedColor, hsv);
-
-        hsv[2] = Math.max(0f,
-                Math.min(1f,
-                        hsv[2] + delta / 100f));
-
-        updateFromColor(Color.HSVToColor(hsv)  , true);
     }
 
     public  int  getColor(){

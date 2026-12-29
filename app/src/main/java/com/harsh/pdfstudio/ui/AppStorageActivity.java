@@ -93,10 +93,19 @@ public class AppStorageActivity extends FontBaseActivity {
     }
 
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (binding != null && storageManager != null) {
+            refreshStorageUsage(false);
+        }
+    }
+
     private void refreshStorageUsage(boolean runCleanupFirst) {
 
         com.harsh.pdfstudio.managers.SettingsManager settingsManager =
                 new com.harsh.pdfstudio.managers.SettingsManager(this);
+        updateAutoCleanupBanner(settingsManager);
         if (runCleanupFirst && settingsManager.isAutomaticCleanupEnabled()) {
             storageManager.runAutomaticCleanup(
                     settingsManager.getCleanupDurationMillis(),
@@ -153,6 +162,40 @@ public class AppStorageActivity extends FontBaseActivity {
                 otherPct, ContextCompat.getColor(ctx, R.color.storage_orange_500)));
 
         binding.progressStorage.setSegments(segments);
+    }
+
+    private void updateAutoCleanupBanner(com.harsh.pdfstudio.managers.SettingsManager settings) {
+        if (binding == null) return;
+        if (settings.isAutomaticCleanupEnabled()) {
+            String durationLabel;
+            switch (settings.getCleanupDuration()) {
+                case MIN_30:
+                    durationLabel = getString(R.string.cleanup_30_minutes);
+                    break;
+                case HOUR_1:
+                    durationLabel = getString(R.string.cleanup_1_hour);
+                    break;
+                case HOUR_6:
+                    durationLabel = getString(R.string.cleanup_6_hours);
+                    break;
+                case HOUR_24:
+                    durationLabel = getString(R.string.cleanup_24_hours);
+                    break;
+                case HOUR_2:
+                default:
+                    durationLabel = getString(R.string.cleanup_2_hours);
+                    break;
+            }
+            binding.chipAutoCleanupStatus.setText(R.string.storage_auto_cleanup_status_active);
+            binding.tvAutoCleanupDescription.setText(
+                    "Unsaved generated files older than " + durationLabel + " are automatically removed."
+            );
+        } else {
+            binding.chipAutoCleanupStatus.setText("Paused");
+            binding.tvAutoCleanupDescription.setText(
+                    "Automatic cleanup is turned off in Settings."
+            );
+        }
     }
 
     private void showClearStorageDialog() {

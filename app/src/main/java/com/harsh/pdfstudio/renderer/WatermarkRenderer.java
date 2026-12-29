@@ -56,7 +56,9 @@ public class WatermarkRenderer {
                     operation.isImageWatermark(),
                     watermarkBitmap,
                     operation.getWatermarkText(),
-                    operation.getSize()
+                    operation.getSize(),
+                    operation.getCustomXRatio(),
+                    operation.getCustomYRatio()
             );
 
             drawWatermark(
@@ -86,7 +88,9 @@ public class WatermarkRenderer {
                                                       WatermarkPosition position,
                                                       boolean isImageWatermark,
                                                       Bitmap watermarkBitmap,
-                                                      String watermarkText, float size) {
+                                                      String watermarkText, float size,
+                                                      float customXRatio,
+                                                      float customYRatio) {
 
         float watermarkHeight = 0f;
         float watermarkWidth = 0f;
@@ -168,6 +172,14 @@ public class WatermarkRenderer {
                 float x5 = width - watermarkWidth - margin;
                 float y6 = height - watermarkHeight - margin;
                 coordinates = new Coordinates(x5, y6);
+                break;
+
+            case CUSTOM:
+                float cx = Math.max(margin, Math.min(width - watermarkWidth - margin,
+                        (width * customXRatio) - (watermarkWidth / 2f)));
+                float cy = Math.max(margin, Math.min(height - watermarkHeight - margin,
+                        (height * customYRatio) - (watermarkHeight / 2f)));
+                coordinates = new Coordinates(cx, cy);
                 break;
 
             default:

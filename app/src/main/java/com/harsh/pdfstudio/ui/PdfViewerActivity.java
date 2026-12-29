@@ -173,6 +173,7 @@ public class PdfViewerActivity extends FontBaseActivity {
             return;
         }
         renderUri = sourceUri;
+        com.harsh.pdfstudio.storage.AppStorageManager.acquireFileLock(this, sourceUri);
         bookmarkStore = new PdfBookmarkStore(this);
 
         pdfView.setBackgroundColor(ContextCompat.getColor(this, R.color.pdf_viewer_canvas_bg));
@@ -1231,6 +1232,9 @@ public class PdfViewerActivity extends FontBaseActivity {
         if (rotatedTempFile != null && rotatedTempFile.exists()) {
             //noinspection ResultOfMethodCallIgnored
             rotatedTempFile.delete();
+        }
+        if (sourceUri != null) {
+            com.harsh.pdfstudio.storage.AppStorageManager.releaseFileLock(this, sourceUri);
         }
         super.onDestroy();
     }

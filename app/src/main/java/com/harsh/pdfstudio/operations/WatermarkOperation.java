@@ -18,6 +18,8 @@ public class WatermarkOperation implements PageOperation {
     private final int rotation;
     private final float size;
     private final float opacity;
+    private final float customXRatio;
+    private final float customYRatio;
 
     public WatermarkOperation(Context context,
                               Uri iconImage,
@@ -27,6 +29,19 @@ public class WatermarkOperation implements PageOperation {
                               float size,
                               int rotation,
                               float opacity) {
+        this(context, iconImage, isImageWatermark, text, position, size, rotation, opacity, 0.5f, 0.5f);
+    }
+
+    public WatermarkOperation(Context context,
+                              Uri iconImage,
+                              boolean isImageWatermark,
+                              String text,
+                              Edit_Pdf_Edit_Page.WatermarkPosition position,
+                              float size,
+                              int rotation,
+                              float opacity,
+                              float customXRatio,
+                              float customYRatio) {
 
         this.context = context;
         this.iconImage = iconImage;
@@ -36,6 +51,8 @@ public class WatermarkOperation implements PageOperation {
         this.rotation = rotation;
         this.size =  size;
         this.opacity = opacity;
+        this.customXRatio = Math.max(0f, Math.min(1f, customXRatio));
+        this.customYRatio = Math.max(0f, Math.min(1f, customYRatio));
     }
 
     public boolean isImageWatermark() {
@@ -65,6 +82,14 @@ public class WatermarkOperation implements PageOperation {
 
     public float getSize() {
         return size;
+    }
+
+    public float getCustomXRatio() {
+        return customXRatio;
+    }
+
+    public float getCustomYRatio() {
+        return customYRatio;
     }
 
 

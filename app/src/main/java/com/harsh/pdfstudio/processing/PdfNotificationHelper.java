@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat;
 import androidx.work.ForegroundInfo;
 
 import com.harsh.pdfstudio.R;
+import com.harsh.pdfstudio.managers.SettingsManager;
 import com.harsh.pdfstudio.ui.MainActivity;
 
 /**
@@ -30,6 +31,7 @@ public final class PdfNotificationHelper {
 
     public static final String CHANNEL_PROGRESS = "pdf_forge_processing_progress";
     public static final String CHANNEL_RESULTS = "pdf_forge_processing_results";
+    public static final String CHANNEL_RESULTS_SILENT = "pdf_forge_processing_results_silent";
     public static final String ACTION_CANCEL_JOB = "com.harsh.pdfstudio.processing.ACTION_CANCEL_JOB";
     private static final int NOTIFICATION_ID_BASE = 10000;
     private static final long PROGRESS_THROTTLE_MS = 400L;
@@ -64,6 +66,17 @@ public final class PdfNotificationHelper {
             );
             resultChannel.setDescription("Notifies when background PDF jobs complete or fail");
             nm.createNotificationChannel(resultChannel);
+        }
+        if (nm.getNotificationChannel(CHANNEL_RESULTS_SILENT) == null) {
+            NotificationChannel silentResultChannel = new NotificationChannel(
+                    CHANNEL_RESULTS_SILENT,
+                    "PDF Processing Results (Silent)",
+                    NotificationManager.IMPORTANCE_DEFAULT
+            );
+            silentResultChannel.setDescription("Notifies silently when background PDF jobs complete or fail");
+            silentResultChannel.setSound(null, null);
+            silentResultChannel.enableVibration(false);
+            nm.createNotificationChannel(silentResultChannel);
         }
     }
 
@@ -257,12 +270,18 @@ public final class PdfNotificationHelper {
             @Nullable String operationType
     ) {
         cancelProgressNotification(context, notificationBaseId);
+        SettingsManager settings = new SettingsManager(context);
+        if (!settings.isPdfCompletionNotificationEnabled()) {
+            return;
+        }
         if (AppVisibilityTracker.isAppInForeground() || !canPostNotifications(context)) {
             return;
         }
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         ensureChannels(context);
+        boolean playSound = settings.isNotificationSoundEnabled();
+        String channelId = playSound ? CHANNEL_RESULTS : CHANNEL_RESULTS_SILENT;
         try {
             String title = PdfProcessingContract.OP_MERGE.equals(operationType)
                     ? "PDF Merge Completed"
@@ -270,14 +289,14 @@ public final class PdfNotificationHelper {
             String body = PdfProcessingContract.OP_MERGE.equals(operationType)
                     ? "Your merged PDF is ready. Tap to view the result."
                     : "Your PDF is ready. Tap to view the result.";
-            Notification notification = new NotificationCompat.Builder(context, CHANNEL_RESULTS)
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(R.drawable.ic_pdf_file_badge)
                     .setContentTitle("PDF Forge — " + title)
                     .setContentText(body)
                     .setAutoCancel(true)
-                    .setContentIntent(createOpenAppPendingIntent(context, jobId, notificationBaseId))
-                    .build();
-            nm.notify(terminalNotificationId(notificationBaseId), notification);
+                    .setSilent(!playSound)
+                    .setContentIntent(createOpenAppPendingIntent(context, jobId, notificationBaseId));
+            nm.notify(terminalNotificationId(notificationBaseId), builder.build());
         } catch (SecurityException ignored) {
         }
     }
@@ -290,24 +309,30 @@ public final class PdfNotificationHelper {
             @Nullable String safeErrorMessage
     ) {
         cancelProgressNotification(context, notificationBaseId);
+        SettingsManager settings = new SettingsManager(context);
+        if (!settings.isErrorNotificationEnabled()) {
+            return;
+        }
         if (AppVisibilityTracker.isAppInForeground() || !canPostNotifications(context)) {
             return;
         }
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         ensureChannels(context);
+        boolean playSound = settings.isNotificationSoundEnabled();
+        String channelId = playSound ? CHANNEL_RESULTS : CHANNEL_RESULTS_SILENT;
         try {
             String msg = (safeErrorMessage != null && !safeErrorMessage.trim().isEmpty())
                     ? safeErrorMessage
                     : "PDF processing failed.";
-            Notification notification = new NotificationCompat.Builder(context, CHANNEL_RESULTS)
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(R.drawable.ic_pdf_file_badge)
                     .setContentTitle("PDF Forge — " + getOperationTitle(operationType) + " failed")
                     .setContentText(msg)
                     .setAutoCancel(true)
-                    .setContentIntent(createOpenAppPendingIntent(context, jobId, notificationBaseId))
-                    .build();
-            nm.notify(terminalNotificationId(notificationBaseId), notification);
+                    .setSilent(!playSound)
+                    .setContentIntent(createOpenAppPendingIntent(context, jobId, notificationBaseId));
+            nm.notify(terminalNotificationId(notificationBaseId), builder.build());
         } catch (SecurityException ignored) {
         }
     }

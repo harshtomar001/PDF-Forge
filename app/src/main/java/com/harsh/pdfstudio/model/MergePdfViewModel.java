@@ -87,6 +87,58 @@ public class MergePdfViewModel extends ViewModel {
     }
 
 
+    private boolean initializedFromSettings = false;
+
+    public void applyDefaultSettingsIfUnset(Context context) {
+        if (initializedFromSettings || context == null) {
+            return;
+        }
+        initializedFromSettings = true;
+        com.harsh.pdfstudio.managers.SettingsManager settings =
+                new com.harsh.pdfstudio.managers.SettingsManager(context);
+        PageSizeMode mappedSize = mapPageSize(settings.getDefaultPageSize());
+        PageMargin mappedMargin = mapPageMargin(settings.getDefaultMargin());
+        pageSizeMode.setValue(mappedSize);
+        pageMargin.setValue(mappedMargin);
+        mergePdfOptions.setValue(new MergePdfOptions(mappedSize, mappedMargin));
+    }
+
+    public static PageSizeMode mapPageSize(
+            com.harsh.pdfstudio.managers.SettingsManager.PageSize size
+    ) {
+        if (size == null) return PageSizeMode.ORIGINAL;
+        switch (size) {
+            case A4:
+                return PageSizeMode.A4;
+            case A3:
+                return PageSizeMode.A3;
+            case LETTER:
+                return PageSizeMode.LETTER;
+            case LEGAL:
+                return PageSizeMode.LEGAL;
+            case ORIGINAL:
+            default:
+                return PageSizeMode.ORIGINAL;
+        }
+    }
+
+    public static PageMargin mapPageMargin(
+            com.harsh.pdfstudio.managers.SettingsManager.PageMargin margin
+    ) {
+        if (margin == null) return PageMargin.NONE;
+        switch (margin) {
+            case SMALL:
+                return PageMargin.SMALL;
+            case MEDIUM:
+                return PageMargin.MEDIUM;
+            case LARGE:
+                return PageMargin.LARGE;
+            case NONE:
+            default:
+                return PageMargin.NONE;
+        }
+    }
+
     public LiveData<List<MergePdfItem>> getPdfs() {
         return pdfs;
     }

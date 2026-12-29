@@ -97,6 +97,9 @@ public class PdfSecurityOutputFragment extends Fragment {
 
         if (nameTv != null) nameTv.setText(fileName);
         if (metaTv != null) metaTv.setText(fileSize + " • " + pageCount + " Pages");
+        com.harsh.pdfstudio.utils.PdfOutputSettingsHelper.applyOnOutputReady(
+                this, outputUri, fileName, pageCount, fileSize, isLockMode ? "Lock PDF" : "Unlock PDF"
+        );
 
         View backBtn = view.findViewById(R.id.sec_out_back_btn);
         com.harsh.pdfstudio.utils.FragmentBackNavigationHelper.finishActivityOnBack(this, backBtn);

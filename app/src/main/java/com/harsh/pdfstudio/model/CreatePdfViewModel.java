@@ -89,6 +89,52 @@ public class CreatePdfViewModel extends ViewModel {
     public LiveData<GeneratePDF.PageMarginOption> getPageMargin() { return pageMargin; }
     public LiveData<GeneratePDF.QualityOption> getQualityOption() { return qualityOption; }
 
+    private boolean initializedFromSettings = false;
+
+    public void applyDefaultSettingsIfUnset(Context context) {
+        if (initializedFromSettings || context == null) {
+            return;
+        }
+        initializedFromSettings = true;
+        com.harsh.pdfstudio.managers.SettingsManager settings =
+                new com.harsh.pdfstudio.managers.SettingsManager(context);
+        pageSize.setValue(mapPageSize(settings.getDefaultPageSize()));
+        pageMargin.setValue(mapPageMargin(settings.getDefaultMargin()));
+    }
+
+    public static GeneratePDF.PageSizeOption mapPageSize(
+            com.harsh.pdfstudio.managers.SettingsManager.PageSize size
+    ) {
+        if (size == null) return GeneratePDF.PageSizeOption.ORIGINAL;
+        switch (size) {
+            case A4:
+            case A3:
+                return GeneratePDF.PageSizeOption.A4;
+            case LETTER:
+            case LEGAL:
+                return GeneratePDF.PageSizeOption.LETTER;
+            case ORIGINAL:
+            default:
+                return GeneratePDF.PageSizeOption.ORIGINAL;
+        }
+    }
+
+    public static GeneratePDF.PageMarginOption mapPageMargin(
+            com.harsh.pdfstudio.managers.SettingsManager.PageMargin margin
+    ) {
+        if (margin == null) return GeneratePDF.PageMarginOption.NONE;
+        switch (margin) {
+            case SMALL:
+                return GeneratePDF.PageMarginOption.SMALL;
+            case MEDIUM:
+            case LARGE:
+                return GeneratePDF.PageMarginOption.LARGE;
+            case NONE:
+            default:
+                return GeneratePDF.PageMarginOption.NONE;
+        }
+    }
+
     public void setPageSize(GeneratePDF.PageSizeOption option) {
         pageSize.setValue(option != null ? option : GeneratePDF.PageSizeOption.ORIGINAL);
     }

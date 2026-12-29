@@ -10,24 +10,11 @@ import com.harsh.pdfstudio.managers.SettingsManager;
 
 public class FontBaseActivity extends AppCompatActivity {
 
-    private SettingsManager.AccentColor appliedAccentColor;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SettingsManager settingsManager = new SettingsManager(this);
         settingsManager.applySavedTheme();
-        appliedAccentColor = settingsManager.getAccentColor();
-        getTheme().applyStyle(SettingsManager.getAccentThemeOverlayRes(appliedAccentColor), true);
         super.onCreate(savedInstanceState);
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        SettingsManager.AccentColor currentAccent = new SettingsManager(this).getAccentColor();
-        if (appliedAccentColor != null && currentAccent != appliedAccentColor) {
-            recreate();
-        }
     }
 
     @Override

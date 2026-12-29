@@ -123,7 +123,7 @@ public final class ImageOverlayController {
 
         host.pushOverlay(addImageOverlay);
 
-        boolean isSignatureMode = preloadedImageUri != null || vectorSig != null;
+        boolean isSignatureMode = vectorSig != null;
         addImageView.setSignatureMode(isSignatureMode);
 
         TextView addImageTitle = addImageOverlay.findViewById(R.id.title);

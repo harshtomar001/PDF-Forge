@@ -77,6 +77,7 @@ public class CreatePDF_Inp_Frag extends Fragment {
 
         initializeImageRecyclerView();
         initializeClickListeners();
+        viewModel.applyDefaultSettingsIfUnset(requireContext());
         observeViewModel();
 
     }

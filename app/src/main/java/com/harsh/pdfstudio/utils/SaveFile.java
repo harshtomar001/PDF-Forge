@@ -29,18 +29,66 @@ import java.nio.charset.StandardCharsets;
 
 public class SaveFile {
 
+    private static final java.util.Set<String> PENDING_OVERWRITE_NAMES =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public static void markPendingOverwrite(String fileName) {
+        if (fileName != null && !fileName.trim().isEmpty()) {
+            PENDING_OVERWRITE_NAMES.add(fileName.trim());
+        }
+    }
+
+    private static boolean consumePendingOverwrite(String fileName) {
+        return fileName != null && PENDING_OVERWRITE_NAMES.remove(fileName.trim());
+    }
+
+    public static boolean doesDownloadExist(Context context, String fileName) {
+        if (context == null || fileName == null || fileName.trim().isEmpty()) {
+            return false;
+        }
+        String safeName = fileName.trim();
+        if (!safeName.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) {
+            safeName += ".pdf";
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContentResolver resolver = context.getContentResolver();
+            String[] projection = { MediaStore.Downloads._ID };
+            String selection = MediaStore.Downloads.DISPLAY_NAME + " = ?";
+            String[] selectionArgs = { safeName };
+            try (android.database.Cursor cursor = resolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    null
+            )) {
+                return cursor != null && cursor.moveToFirst();
+            } catch (Exception e) {
+                return false;
+            }
+        } else {
+            File targetDir = resolveLegacyDestinationDir(context, Environment.DIRECTORY_DOWNLOADS);
+            return targetDir != null && new File(targetDir, safeName).exists();
+        }
+    }
+
     public static void savePDF(Context context, Uri uri, String fileName, int pageCount, String fileSize) {
-        savePDF(context, uri, fileName, pageCount, fileSize, true, null);
+        savePDF(context, uri, fileName, pageCount, fileSize, true, null, false);
     }
 
     public static void savePDF(Context context, Uri uri, String fileName, int pageCount, String fileSize, boolean makeToast) {
-        savePDF(context, uri, fileName, pageCount, fileSize, makeToast, null);
+        savePDF(context, uri, fileName, pageCount, fileSize, makeToast, null, false);
     }
 
     public static void savePDF(Context context, Uri uri, String fileName, int pageCount, String fileSize, boolean makeToast, String toolSource) {
+        savePDF(context, uri, fileName, pageCount, fileSize, makeToast, toolSource, false);
+    }
+
+    public static void savePDF(Context context, Uri uri, String fileName, int pageCount, String fileSize, boolean makeToast, String toolSource, boolean replaceExisting) {
         if (context == null || uri == null) {
             return;
         }
+        boolean shouldReplace = replaceExisting || consumePendingOverwrite(fileName);
 
         ContentResolver resolver = context.getContentResolver();
         try (InputStream inputStream = resolver.openInputStream(uri)) {
@@ -51,10 +99,16 @@ public class SaveFile {
             Uri downloadUri;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 // Prepare to save in Downloads using MediaStore on API 29+
+                String tempDisplayName = shouldReplace
+                        ? (".tmp_" + System.currentTimeMillis() + "_" + fileName)
+                        : fileName;
                 ContentValues values = new ContentValues();
-                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, tempDisplayName);
                 values.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
                 values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                if (shouldReplace) {
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                }
 
                 downloadUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                 if (downloadUri == null) {
@@ -84,9 +138,24 @@ public class SaveFile {
                         }
                     }
                 }
+
+                if (shouldReplace) {
+                    try {
+                        resolver.delete(
+                                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                MediaStore.Downloads.DISPLAY_NAME + " = ?",
+                                new String[]{fileName}
+                        );
+                    } catch (Exception ignored) {
+                    }
+                    ContentValues publish = new ContentValues();
+                    publish.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                    publish.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    resolver.update(downloadUri, publish, null, null);
+                }
             } else {
                 // API 26-28 fallback: MediaStore.Downloads & RELATIVE_PATH require API 29+.
-                File destFile = saveLegacyFile(context, inputStream, fileName, Environment.DIRECTORY_DOWNLOADS, "application/pdf");
+                File destFile = saveLegacyFile(context, inputStream, fileName, Environment.DIRECTORY_DOWNLOADS, "application/pdf", shouldReplace);
                 downloadUri = Uri.fromFile(destFile);
             }
 
@@ -242,6 +311,7 @@ public class SaveFile {
             }
 
             if (savedUri != null) {
+                com.harsh.pdfstudio.storage.AppStorageManager.markDownloadedByUri(context, sourceUri, savedUri);
                 long bytes = File_Size.getFileSize(context, savedUri);
                 if (bytes <= 0L) {
                     bytes = File_Size.getFileSize(context, sourceUri);
@@ -310,6 +380,7 @@ public class SaveFile {
                 try (InputStream inputStream = new ByteArrayInputStream(data)) {
                     File legacyFile = saveLegacyFile(context, inputStream, safeName, Environment.DIRECTORY_DOWNLOADS, "text/plain");
                     savedUri = Uri.fromFile(legacyFile);
+                    com.harsh.pdfstudio.storage.AppStorageManager.markDownloadedPdf(context, legacyFile);
                 }
             }
 
@@ -360,18 +431,7 @@ public class SaveFile {
         );
     }
 
-    private static File saveLegacyFile(
-            Context context,
-            InputStream inputStream,
-            String fileName,
-            String directoryType,
-            String mimeType
-    ) throws java.io.IOException {
-        String safeName = (fileName == null || fileName.trim().isEmpty())
-                ? GenerateName.generateUniqueName("document_")
-                : fileName.trim().replace('/', '_').replace('\\', '_');
-
-        File targetDir = null;
+    private static File resolveLegacyDestinationDir(Context context, String directoryType) {
         boolean hasLegacyWritePermission = ContextCompat.checkSelfPermission(
                 context, Manifest.permission.WRITE_EXTERNAL_STORAGE
         ) == PackageManager.PERMISSION_GRANTED;
@@ -380,36 +440,80 @@ public class SaveFile {
             @SuppressWarnings("deprecation")
             File publicDir = Environment.getExternalStoragePublicDirectory(directoryType);
             if (publicDir != null && (publicDir.exists() || publicDir.mkdirs()) && publicDir.canWrite()) {
-                targetDir = publicDir;
+                return publicDir;
             }
         }
 
+        File appExternalDir = context.getExternalFilesDir(directoryType);
+        if (appExternalDir != null && (appExternalDir.exists() || appExternalDir.mkdirs())) {
+            return appExternalDir;
+        }
+        File internalDir = new File(context.getFilesDir(), directoryType);
+        if (internalDir.exists() || internalDir.mkdirs()) {
+            return internalDir;
+        }
+        return null;
+    }
+
+    private static File saveLegacyFile(
+            Context context,
+            InputStream inputStream,
+            String fileName,
+            String directoryType,
+            String mimeType
+    ) throws java.io.IOException {
+        return saveLegacyFile(context, inputStream, fileName, directoryType, mimeType, false);
+    }
+
+    private static File saveLegacyFile(
+            Context context,
+            InputStream inputStream,
+            String fileName,
+            String directoryType,
+            String mimeType,
+            boolean replaceExisting
+    ) throws java.io.IOException {
+        String safeName = (fileName == null || fileName.trim().isEmpty())
+                ? GenerateName.generateUniqueName("document_")
+                : fileName.trim().replace('/', '_').replace('\\', '_');
+
+        boolean hasLegacyWritePermission = ContextCompat.checkSelfPermission(
+                context, Manifest.permission.WRITE_EXTERNAL_STORAGE
+        ) == PackageManager.PERMISSION_GRANTED;
+
+        File targetDir = resolveLegacyDestinationDir(context, directoryType);
         if (targetDir == null) {
-            File appExternalDir = context.getExternalFilesDir(directoryType);
-            if (appExternalDir != null && (appExternalDir.exists() || appExternalDir.mkdirs())) {
-                targetDir = appExternalDir;
-            } else {
-                targetDir = new File(context.getFilesDir(), directoryType);
-                if (!targetDir.exists() && !targetDir.mkdirs()) {
-                    throw new java.io.IOException("Unable to create legacy destination directory");
-                }
-            }
+            throw new java.io.IOException("Unable to create legacy destination directory");
         }
 
-        File destFile = createUniqueFile(targetDir, safeName);
+        File destFile = replaceExisting
+                ? new File(targetDir, safeName)
+                : createUniqueFile(targetDir, safeName);
+        File tempFile = replaceExisting
+                ? new File(targetDir, ".tmp_" + System.currentTimeMillis() + "_" + safeName)
+                : destFile;
         boolean saved = false;
-        try (OutputStream outputStream = new FileOutputStream(destFile)) {
+        try (OutputStream outputStream = new FileOutputStream(tempFile)) {
             byte[] buffer = new byte[64 * 1024];
             int length;
             while ((length = inputStream.read(buffer)) > 0) {
                 outputStream.write(buffer, 0, length);
             }
             outputStream.flush();
+            if (replaceExisting && !tempFile.equals(destFile)) {
+                if (destFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    destFile.delete();
+                }
+                if (!tempFile.renameTo(destFile)) {
+                    throw new java.io.IOException("Unable to replace destination file");
+                }
+            }
             saved = true;
         } finally {
-            if (!saved && destFile.exists()) {
+            if (!saved && tempFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
-                destFile.delete();
+                tempFile.delete();
             }
         }
 

@@ -61,69 +61,61 @@
     <string name="privacy_policy_html">
             <![CDATA[
             <h2>Privacy Policy</h2>
-            <p><b>Effective Date:</b> [24 APR, 2026]</p>
-            </br>
-             </br>
-              </br>
+            <p><b>Effective Date:</b> December 29, 2026</p>
+            <br/>
 
-            <p>Thank you for using <b>PDF Forge</b>. Your privacy is important to us. This Privacy Policy explains how we handle your information when you use our application.</p>
+            <p>Thank you for using <b>PDF Forge</b>. This Privacy Policy explains how PDF Forge handles your documents, settings, and data when you use the application.</p>
 
-            <h3>1. Information We Collect</h3>
-            <p>We do not collect any personally identifiable information from users.</p>
+            <h3>1. Files &amp; Local Processing</h3>
+            <p>Most PDF Forge tools—including Merge, Split, Rotate, Reverse, Image to PDF, PDF to Images, Watermark, Page Numbers, Lock/Unlock, Edit PDF, and on-device OCR—process your selected files locally on your device.</p>
             <ul>
-            <li>No account registration required</li>
-            <li>No personal data such as name, email, or phone number is collected</li>
+            <li><b>Temporary &amp; Generated Files:</b> During processing, intermediate and unsaved generated files are stored in app-private storage.</li>
+            <li><b>Automatic Cleanup:</b> When Automatic Cleanup is enabled in Settings, unsaved temporary files are automatically removed after the configured retention period. Files you explicitly save or download are preserved.</li>
+            <li><b>User-Saved Files:</b> When you download or export a PDF, image, or OCR text file, it is saved to your device storage (such as Downloads, Pictures, or a folder you choose via the system file picker) and recorded in local app history.</li>
             </ul>
 
-            <p>The app may request access to:</p>
+            <h3>2. Online Conversion &amp; Server Transmission</h3>
+            <p>Certain features require server-side processing:</p>
             <ul>
-            <li><b>Storage (Files & Media):</b> To read, create, edit, merge, and manage PDF files, Word documents, PowerPoint presentations, and images on your device.</li>
+            <li><b>DOCX to PDF &amp; PPTX to PDF:</b> Selected Word or PowerPoint files are transmitted over encrypted HTTPS to our conversion backend and returned as PDF files.</li>
+            <li><b>Large-File Compression:</b> Very large PDFs that exceed on-device compression limits may be transmitted to our compression endpoint to complete processing.</li>
+            </ul>
+            <p>Documents sent for online conversion are used solely to fulfill your request and are not stored permanently on our servers.</p>
+
+            <h3>3. Optional Account &amp; Feedback</h3>
+            <ul>
+            <li><b>Account Sign-In (Optional):</b> You can use PDF Forge without creating an account. If you choose to sign in via Firebase Authentication, we access your basic profile information (such as display name and email address) solely to display your profile in the app.</li>
+            <li><b>Feedback:</b> If you submit feedback in the app, the message and details you provide are stored via Firebase to help us fix issues and improve PDF Forge.</li>
             </ul>
 
-            <h3>2. How We Use Your Information</h3>
-            <p>All file processing is done locally on your device.</p>
+            <h3>4. Analytics &amp; Advertising</h3>
             <ul>
-            <li>Create and edit PDF files</li>
-            <li>Compress, merge, and manage documents</li>
-            <li>Convert Word, PowerPoint, and image files</li>
+            <li><b>Analytics:</b> PDF Forge uses Firebase Analytics to understand general app stability and feature usage. Document contents are never included in analytics events.</li>
+            <li><b>Advertising:</b> PDF Forge does not include third-party ad networks and does not sell or rent your personal data.</li>
             </ul>
 
-            <p>We do <b>not upload your files</b> to any server.</p>
-
-            <h3>3. Data Sharing and Third Parties</h3>
-            <p>We do not sell, trade, or share your data with third parties.</p>
+            <h3>5. Permissions Used</h3>
             <ul>
-            <li>No data leaves your device</li>
-            <li>No tracking or hidden collection</li>
+            <li><b>Files &amp; Media / Document Picker:</b> To open, read, and save PDFs, images, text exports, and Office documents you select.</li>
+            <li><b>Camera:</b> Used only when you choose to capture photos or scan pages for PDF creation or OCR.</li>
+            <li><b>Notifications:</b> Used on Android 13+ to show background PDF processing progress and completion/error alerts (configurable in Settings).</li>
+            <li><b>Internet:</b> Used for online DOCX/PPTX conversion, large-file compression, optional sign-in, and feedback submission.</li>
             </ul>
 
-            <h3>4. Data Security</h3>
-            <ul>
-            <li>All processing happens on-device</li>
-            <li>No external storage of files</li>
-            <li>No unauthorized access</li>
-            </ul>
+            <h3>6. Data Retention &amp; Deletion</h3>
+            <p>You control your local data at all times. You can clear unsaved cache files, delete saved app-storage items, or clear History directly inside the app (via <b>History</b> and <b>Settings → App Storage</b>), or uninstall the app to remove all local data.</p>
 
-            <h3>5. Permissions</h3>
-            <p>The app may request:</p>
-            <ul>
-            <li><b>Storage Permission:</b> Required for document access and editing</li>
-            </ul>
+            <h3>7. Children’s Privacy</h3>
+            <p>PDF Forge is not directed at children under 13, and we do not knowingly collect personal information from children.</p>
 
-            <h3>6. Children’s Privacy</h3>
-            <p>This app is not intended for children under 13. We do not knowingly collect data from children.</p>
+            <h3>8. Changes to This Policy</h3>
+            <p>We may update this Privacy Policy as features evolve. Updates will be reflected on this screen.</p>
 
-            <h3>7. Changes to This Policy</h3>
-            <p>We may update this policy from time to time. Changes will be reflected on this page.</p>
-
-            <h3>8. Contact Us</h3>
-            <p>If you have questions, contact us at:</p>
-            <p><b>Email:</b> <a href="">pdfstudio011@gmail.com</a></p>
-
-            <h3>9. Consent</h3>
-            <p>By using this app, you agree to this Privacy Policy.</p>
+            <h3>9. Contact Us</h3>
+            <p>If you have questions or requests regarding this Privacy Policy, contact us at:</p>
+            <p><b>Email:</b> <a href="mailto:pdfstudio011@gmail.com">pdfstudio011@gmail.com</a></p>
             ]]>
-</string>
+    </string>
     <string name="feedbackQuote">Your feedback helps us improve and make your experience better.</string>
     <string name="rateExpr">How would you rate your experience?</string>
     <string name="poor">Very Poor</string>
@@ -491,8 +483,8 @@
     <string name="storage_used_subtitle">of internal storage</string>
     <string name="storage_amount_placeholder">1.24 GB</string>
     <string name="storage_breakdown_title">Storage Breakdown</string>
-    <string name="storage_pdf_title">PDF files</string>
-    <string name="storage_pdf_description">Generated PDFs and PDFs saved for history</string>
+    <string name="storage_pdf_title">Saved files (PDF, Image, TXT)</string>
+    <string name="storage_pdf_description">Downloaded PDFs, images, and OCR text files</string>
     <string name="storage_cache_title">Cache</string>
     <string name="storage_cache_description">Temporary files and cache</string>
     <string name="storage_other_title">Other app data</string>
@@ -603,6 +595,7 @@
     <string name="accent_color_blue">Blue</string>
     <string name="accent_color_green">Green</string>
     <string name="accent_color_orange">Orange</string>
+    <string name="margin_original">Original Margin</string>
     <string name="margin_none">None</string>
     <string name="margin_small">Small</string>
     <string name="margin_medium">Medium</string>

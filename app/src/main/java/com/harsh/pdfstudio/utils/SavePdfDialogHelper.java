@@ -110,6 +110,22 @@ public final class SavePdfDialogHelper {
                 return;
             }
             String finalName = normalizePdfFileName(raw);
+            com.harsh.pdfstudio.managers.SettingsManager settingsManager =
+                    new com.harsh.pdfstudio.managers.SettingsManager(context);
+            if (settingsManager.isAskBeforeOverwriteEnabled()
+                    && SaveFile.doesDownloadExist(context, finalName)) {
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+                        .setTitle("Replace existing file?")
+                        .setMessage("\"" + finalName + "\" already exists in Downloads. Do you want to replace it?")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Replace", (d, w) -> {
+                            SaveFile.markPendingOverwrite(finalName);
+                            dialog.dismiss();
+                            listener.onConfirm(finalName);
+                        })
+                        .show();
+                return;
+            }
             dialog.dismiss();
             listener.onConfirm(finalName);
         };

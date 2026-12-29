@@ -72,6 +72,9 @@ public class PageNumbersOutputFragment extends Fragment {
         TextView metaTv = view.findViewById(R.id.pn_out_file_meta);
         if (nameTv != null) nameTv.setText(fileName);
         if (metaTv != null) metaTv.setText(fileSize + " • " + pageCount + " Pages");
+        com.harsh.pdfstudio.utils.PdfOutputSettingsHelper.applyOnOutputReady(
+                this, outputUri, fileName, pageCount, fileSize, "Page Numbers"
+        );
 
         View backBtn = view.findViewById(R.id.pn_out_back_btn);
         com.harsh.pdfstudio.utils.FragmentBackNavigationHelper.finishActivityOnBack(this, backBtn);

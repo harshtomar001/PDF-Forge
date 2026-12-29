@@ -125,18 +125,6 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
 
-                <include
-                    layout="@layout/item_setting_divider"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/settings_divider_height"
-                    android:layout_marginStart="@dimen/settings_divider_inset" />
-
-                <include
-                    android:id="@+id/rowAccentColor"
-                    layout="@layout/item_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>

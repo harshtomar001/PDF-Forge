@@ -244,6 +244,9 @@ public class Compress_pdf_Out_Frag extends Fragment {
                     list.clear();
                     list.add(new FileItem(name, pdfUri, cmp_size, metadata.pageCount));
                     pdfPages.setText(metadata.pageCount + " Pages");
+                    com.harsh.pdfstudio.utils.PdfOutputSettingsHelper.applyOnOutputReady(
+                            this, pdfUri, name, metadata.pageCount, cmpSize, "Compress PDF"
+                    );
                 }
         );
 

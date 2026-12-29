@@ -153,6 +153,17 @@ public class SplitPdf_Out_Frag extends Fragment {
                     fillUriset();
                     adapter.updateList(files);
                     updateMultipleSummary();
+                    if (!files.isEmpty() && files.get(0) != null && files.get(0).getUri() != null) {
+                        FileItem first = files.get(0);
+                        com.harsh.pdfstudio.utils.PdfOutputSettingsHelper.applyOnOutputReady(
+                                this,
+                                first.getUri(),
+                                first.getName(),
+                                first.getPageCount(),
+                                Byte_MB.convertByte(first.getFileSize()),
+                                "Split PDF"
+                        );
+                    }
                 });
 
                 View.OnClickListener toggleAllClick = v -> {
@@ -497,6 +508,9 @@ public class SplitPdf_Out_Frag extends Fragment {
                     singleton_total_pages.setText(pdfPage + " Pages");
                     singleton_pdfSize.setText(pdfSize);
                     singleton_pdfName.setText(pdfName);
+                    com.harsh.pdfstudio.utils.PdfOutputSettingsHelper.applyOnOutputReady(
+                            this, singleton_Pdf_Uri, pdfName, pdfPage, pdfSize, "Split PDF"
+                    );
                 }
         );
     }

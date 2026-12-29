@@ -140,6 +140,10 @@ public class MergePdfResult  extends Fragment {
                                 loadedFileItem = loaded;
                                 fileStorageState = FileStorageState.CACHE_STORAGE;
                                 setupMetaData(loaded);
+                                com.harsh.pdfstudio.utils.PdfOutputSettingsHelper.applyOnOutputReady(
+                                        this, outUri, name, job.getTotalPages(),
+                                        com.harsh.pdfstudio.utils.Byte_MB.convertByte(size), "Merge PDF"
+                                );
                             } else {
                                 com.harsh.pdfstudio.utils.PdfMetadataLoader.loadAsync(
                                         requireContext(),
@@ -156,6 +160,10 @@ public class MergePdfResult  extends Fragment {
                                             loadedFileItem = loaded;
                                             fileStorageState = FileStorageState.CACHE_STORAGE;
                                             setupMetaData(loaded);
+                                            com.harsh.pdfstudio.utils.PdfOutputSettingsHelper.applyOnOutputReady(
+                                                    this, outUri, metadata.displayName, metadata.pageCount,
+                                                    com.harsh.pdfstudio.utils.Byte_MB.convertByte(metadata.sizeBytes), "Merge PDF"
+                                            );
                                         }
                                 );
                             }
@@ -170,6 +178,10 @@ public class MergePdfResult  extends Fragment {
                             loadedFileItem = fileItem;
                             fileStorageState = FileStorageState.CACHE_STORAGE;
                             setupMetaData(fileItem);
+                            com.harsh.pdfstudio.utils.PdfOutputSettingsHelper.applyOnOutputReady(
+                                    this, fileItem.getUri(), fileItem.getName(), fileItem.getPageCount(),
+                                    com.harsh.pdfstudio.utils.Byte_MB.convertByte(fileItem.getFileSize()), "Merge PDF"
+                            );
                         }
                     });
         }
