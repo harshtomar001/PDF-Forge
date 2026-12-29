@@ -48,7 +48,6 @@ import com.harsh.pdfstudio.ui.MergePdfActivity;
 import com.harsh.pdfstudio.ui.PdfViewerActivity;
 import com.harsh.pdfstudio.ui.PrivacyPolicy;
 import com.harsh.pdfstudio.ui.OcrActivity;
-import com.harsh.pdfstudio.ui.UpgradeActivity;
 import com.harsh.pdfstudio.utils.GetFirstPage;
 
 import java.util.ArrayList;
@@ -352,21 +351,6 @@ public class HomeFragment extends Fragment {
            drawerLayout.openDrawer(GravityCompat.START);;
 
         });
-
-
-
-        LinearLayout unlockPremiumBtn = view.findViewById(R.id.unlockPremiumBtn);
-
-        if (unlockPremiumBtn != null) {
-            if (!com.harsh.pdfstudio.repository.BillingAvailability.isPurchaseFlowAvailable()) {
-                unlockPremiumBtn.setVisibility(View.GONE);
-            } else {
-                unlockPremiumBtn.setOnClickListener(v -> {
-                    Intent intent = new Intent(requireContext(), UpgradeActivity.class);
-                    startActivity(intent);
-                });
-            }
-        }
 
 
         TextView seeAllTools = view.findViewById(R.id.seeAllTools);

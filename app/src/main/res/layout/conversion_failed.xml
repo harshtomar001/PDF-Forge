@@ -2,94 +2,172 @@
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layout_gravity="center"
-    android:background="@color/color_background"
-    android:padding="24dp">
+    android:background="@color/color_background">
 
-    <ImageView
-        android:id="@+id/errorImage"
-        android:layout_width="match_parent"
-        android:layout_height="300dp"
-        android:src="@drawable/coversion_failed_2"
-        android:scaleType="fitCenter"
-        android:contentDescription="Conversion failed"
-        app:layout_constraintTop_toTopOf="parent"
-        android:layout_marginTop="@dimen/margin_60dp"
-        app:layout_constraintBottom_toTopOf="@id/errorTitle"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintVertical_chainStyle="packed" />
-
-    <TextView
-        android:id="@+id/errorTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/conversion_failed"
-        android:textColor="@color/color_text_primary"
-        android:textSize="28sp"
-        android:textStyle="bold"
-        android:layout_marginTop="20dp"
-        app:layout_constraintTop_toBottomOf="@id/errorImage"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-    <TextView
-        android:id="@+id/errorMessage"
+    <!-- Flat Top Toolbar -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/conversionFailedToolbar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="@string/we_couldn_t_complete_the_conversion_nplease_check_your_file_and_try_once_more"
-        android:textColor="@color/color_text_secondary"
-        android:textSize="17sp"
-        android:gravity="center"
-        android:lineSpacingExtra="4dp"
-        android:layout_marginTop="16dp"
-        app:layout_constraintTop_toBottomOf="@id/errorTitle"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/returnHomeBtn"
-        android:layout_width="0dp"
-        android:layout_height="56dp"
-        android:text="@string/return_home"
-        android:textColor="@color/white"
-        android:textSize="17dp"
-        android:textStyle="bold"
-        android:gravity="center"
-        app:icon="@drawable/ic_home"
-        app:iconTint="@color/white"
-        app:iconSize="@dimen/margin_24dp"
-        app:iconGravity="textStart"
-        android:background="@drawable/bg_blue_button"
-        app:backgroundTint="@null"
-        android:layout_marginTop="36dp"
-        app:layout_constraintTop_toBottomOf="@id/errorMessage"
-        app:layout_constraintStart_toStartOf="parent"
+        android:background="@color/color_background"
+        android:minHeight="56dp"
         app:layout_constraintEnd_toEndOf="parent"
-        tools:ignore="SpUsage" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/chooseAnotherFileBtn"
-        android:layout_width="0dp"
-        android:layout_height="56dp"
-        android:text="@string/choose_another_file"
-        android:textColor="#4F6BFF"
-        android:textSize="17dp"
-        android:textStyle="bold"
-        android:gravity="center"
-        app:icon="@drawable/ic_back_arrow"
-        app:iconTint="@color/bluish_color"
-        app:iconSize="@dimen/margin_25dp"
-        app:iconGravity="textStart"
-        android:background="@drawable/bg_outline_button"
-        app:backgroundTint="@null"
-        android:layout_marginTop="16dp"
-        app:layout_constraintTop_toBottomOf="@id/returnHomeBtn"
         app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btnBackConversionFailed"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Go back"
+            android:padding="12dp"
+            android:src="@drawable/ic_back_arrow"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="@color/color_text_primary" />
+
+        <TextView
+            android:id="@+id/tvConversionFailedToolbarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="16dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="@string/conversion_failed"
+            android:textColor="@color/color_text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/btnBackConversionFailed"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:background="@color/color_divider"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Centered Content -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="24dp"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        tools:ignore="SpUsage" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/conversionFailedToolbar">
+
+        <ImageView
+            android:id="@+id/errorImage"
+            android:layout_width="148dp"
+            android:layout_height="148dp"
+            android:contentDescription="Conversion failed"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_conversion_failed"
+            app:layout_constraintBottom_toTopOf="@id/errorTitle"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_chainStyle="packed" />
+
+        <TextView
+            android:id="@+id/errorTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="@string/conversion_failed"
+            android:textColor="@color/color_text_primary"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toTopOf="@id/errorMessage"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/errorImage" />
+
+        <TextView
+            android:id="@+id/errorMessage"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:fontFamily="sans-serif"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:text="@string/we_couldn_t_complete_the_conversion_nplease_check_your_file_and_try_once_more"
+            android:textColor="@color/color_text_secondary"
+            android:textSize="14sp"
+            app:layout_constraintBottom_toTopOf="@id/returnHomeBtn"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/errorTitle" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/returnHomeBtn"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="32dp"
+            android:fontFamily="sans-serif-medium"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/return_home"
+            android:textAllCaps="false"
+            android:textColor="@color/color_on_primary"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/blue_color"
+            app:cornerRadius="14dp"
+            app:icon="@drawable/ic_home"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconSize="20dp"
+            app:iconTint="@color/color_on_primary"
+            app:layout_constraintBottom_toTopOf="@id/chooseAnotherFileBtn"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/errorMessage" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/chooseAnotherFileBtn"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:fontFamily="sans-serif-medium"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/choose_another_file"
+            android:textAllCaps="false"
+            android:textColor="@color/blue_color"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="@android:color/transparent"
+            app:cornerRadius="14dp"
+            app:icon="@drawable/ic_back_arrow"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconSize="20dp"
+            app:iconTint="@color/blue_color"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/returnHomeBtn"
+            app:strokeColor="@color/blue_color"
+            app:strokeWidth="1.5dp" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

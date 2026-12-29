@@ -6,11 +6,11 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.button.MaterialButton;
 import com.harsh.pdfstudio.R;
+import com.harsh.pdfstudio.utils.WindowInsetsHelper;
 
 public class ConversionFailed extends Fragment {
 
@@ -36,6 +36,16 @@ public class ConversionFailed extends Fragment {
     public void onViewCreated(View view, Bundle savedInstanceBundle) {
 
         super.onViewCreated(view, savedInstanceBundle);
+
+        View toolbar = view.findViewById(R.id.conversionFailedToolbar);
+        WindowInsetsHelper.applyEdgeToEdge(view, toolbar, 2.0f, null);
+
+        View backBtn = view.findViewById(R.id.btnBackConversionFailed);
+        if (backBtn != null) {
+            backBtn.setOnClickListener(v ->
+                    requireActivity().getSupportFragmentManager().popBackStack()
+            );
+        }
 
         returnHome = view.findViewById(R.id.returnHomeBtn);
         back_to_prev_Frag = view.findViewById(R.id.chooseAnotherFileBtn);

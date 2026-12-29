@@ -1,0 +1,61 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="140dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- Soft ambient circle -->
+    <path
+        android:fillColor="#1AEF4444"
+        android:pathData="M60,10 A50,50 0 1,1 59.99,10 Z" />
+
+    <!-- Document body -->
+    <path
+        android:fillColor="@color/color_surface_variant"
+        android:strokeColor="@color/color_border"
+        android:strokeWidth="2"
+        android:pathData="M34,22 L70,22 L86,38 L86,92 C86,95.3 83.3,98 80,98 L34,98 C30.7,98 28,95.3 28,92 L28,28 C28,24.7 30.7,22 34,22 Z" />
+
+    <!-- Folded corner -->
+    <path
+        android:fillColor="@color/color_border"
+        android:pathData="M70,22 L70,38 L86,38 Z" />
+
+    <!-- Sad eyes -->
+    <path
+        android:fillColor="@color/color_text_secondary"
+        android:pathData="M48,50 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path
+        android:fillColor="@color/color_text_secondary"
+        android:pathData="M66,50 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+
+    <!-- Sad mouth -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/color_text_secondary"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M49,64 Q57,57 65,64" />
+
+    <!-- Document lines -->
+    <path
+        android:fillColor="@color/color_border"
+        android:pathData="M40,74 L74,74 L74,78 L40,78 Z" />
+    <path
+        android:fillColor="@color/color_border"
+        android:pathData="M40,83 L64,83 L64,87 L40,87 Z" />
+
+    <!-- Red error badge circle -->
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M86,86 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+
+    <!-- White X inside badge -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M80,80 L92,92 M92,80 L80,92" />
+
+</vector>

@@ -60,7 +60,6 @@ public class ProfileActivity extends FontBaseActivity {
                 ? displayName
                 : getString(R.string.profile_default_name));
         binding.profileEmail.setText(email != null ? email : "");
-        binding.premiumBadge.setVisibility(View.GONE);
     }
 
     private void setClickListeners() {
@@ -72,16 +71,6 @@ public class ProfileActivity extends FontBaseActivity {
 
         binding.profileNotificationsButton.setVisibility(android.view.View.GONE);
         binding.profileNotifications.setVisibility(android.view.View.GONE);
-
-        if (!com.harsh.pdfstudio.repository.BillingAvailability.isPurchaseFlowAvailable()) {
-            binding.upgradeButton.setVisibility(View.GONE);
-            binding.profileSubscription.setVisibility(View.GONE);
-            binding.profileBilling.setVisibility(View.GONE);
-        } else {
-            binding.upgradeButton.setOnClickListener(v -> openUpgradeScreen());
-            binding.profileSubscription.setOnClickListener(v -> openSubscription());
-            binding.profileBilling.setOnClickListener(v -> openBillingAndPayments());
-        }
 
         binding.profilePersonalInfo.setOnClickListener(v -> openPersonalInformation());
 
@@ -98,13 +87,6 @@ public class ProfileActivity extends FontBaseActivity {
         binding.profileAppStorage.setOnClickListener(v -> openAppStorage());
 
         binding.logoutButton.setOnClickListener(v ->showLogoutDialog());
-    }
-
-    private void openUpgradeScreen() {
-
-        Intent intent = new Intent(this  , UpgradeActivity.class);
-        startActivity(intent);
-
     }
 
     private void openPersonalInformation() {
@@ -213,20 +195,6 @@ public class ProfileActivity extends FontBaseActivity {
         });
 
         dialog.show();
-    }
-
-    private void openSubscription() {
-
-        Intent intent = new Intent(this , SubscriptionActivity.class);
-        startActivity(intent);
-
-    }
-
-    private void openBillingAndPayments() {
-
-        Intent intent = new Intent(this , BillingPaymentsActivity.class);
-        startActivity(intent);
-
     }
 
     private void openSecurity() {

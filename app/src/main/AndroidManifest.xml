@@ -81,10 +81,7 @@
         <activity android:name=".ui.Pptx_To_Pdf" />
         <activity android:name=".ui.Docx_to_Pdf" />
         <activity android:name=".ui.SplitPDF" />
-        <activity android:name=".ui.UpgradeActivity" />
         <activity android:name=".notifications.NotificationActivity" />
-        <activity android:name=".ui.SubscriptionActivity" />
-        <activity android:name=".ui.BillingPaymentsActivity" />
 
         <activity android:name=".ui.ImgFromPDF"
             android:windowSoftInputMode="adjustResize" />
