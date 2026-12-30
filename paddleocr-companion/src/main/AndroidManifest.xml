@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <permission
+        android:name="com.harsh.pdfstudio.permission.ACCESS_PADDLE_OCR"
+        android:protectionLevel="signature" />
+
+    <queries>
+        <package android:name="com.harsh.pdfstudio" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="PDF Forge PaddleOCR Companion">
+
+        <service
+            android:name=".PaddleOcrService"
+            android:exported="true"
+            android:permission="com.harsh.pdfstudio.permission.ACCESS_PADDLE_OCR">
+            <intent-filter>
+                <action android:name="com.harsh.pdfstudio.paddleocr.ACTION_OCR_SERVICE" />
+            </intent-filter>
+        </service>
+
+    </application>
+
+</manifest>

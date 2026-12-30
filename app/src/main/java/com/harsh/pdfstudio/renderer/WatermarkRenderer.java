@@ -8,6 +8,9 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.net.Uri;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.util.Log;
 import android.util.TypedValue;
 import com.harsh.pdfstudio.model.Coordinates;
@@ -33,6 +36,9 @@ public class WatermarkRenderer {
 
             float pageWidth = pageBitmap.getWidth();
             float pageHeight = pageBitmap.getHeight();
+            float margin = Math.min(Dp_to_Px.dpToPx(8), Math.min(pageWidth, pageHeight) * 0.02f);
+            float availW = Math.max(1f, pageWidth - 2f * margin);
+            float availH = Math.max(1f, pageHeight - 2f * margin);
 
             if (operation.isImageWatermark()) {
 
@@ -40,35 +46,51 @@ public class WatermarkRenderer {
                         operation.getContext(),
                         operation.getWatermarkImageUri(),
                         pageWidth,
-                        operation.getSize()
+                        availW,
+                        availH,
+                        operation.getSize(),
+                        operation.getRotation()
                 );
 
                 if (watermarkBitmap == null || watermarkBitmap.isRecycled()) {
                     throw new IOException("Failed to decode watermark image.");
                 }
+            } else {
+                String text = operation.getWatermarkText();
+                if (text == null || text.trim().isEmpty()) {
+                    return;
+                }
+            }
+
+            float effectiveTextSizePx = 0f;
+            if (!operation.isImageWatermark()) {
+                effectiveTextSizePx = resolveFittedTextSizePx(
+                        operation, pageWidth, pageHeight, availW, availH);
             }
 
             Coordinates coordinates = getPositionCoordinates(
-                    operation.getContext() ,
                     pageWidth,
                     pageHeight,
+                    margin,
+                    availW,
                     operation.getCurrentPosition(),
                     operation.isImageWatermark(),
                     watermarkBitmap,
                     operation.getWatermarkText(),
-                    operation.getSize(),
+                    effectiveTextSizePx,
+                    operation.isMultiLine(),
+                    operation.getRotation(),
                     operation.getCustomXRatio(),
                     operation.getCustomYRatio()
             );
 
             drawWatermark(
-                    operation.getContext(),
-
                     canvas,
                     operation.getWatermarkText(),
                     operation.isImageWatermark(),
                     watermarkBitmap,
-                    operation.getSize(),
+                    effectiveTextSizePx,
+                    operation.isMultiLine(),
                     operation.getRotation(),
                     operation.getOpacity(),
                     coordinates
@@ -84,11 +106,52 @@ public class WatermarkRenderer {
     }
 
 
-    private static Coordinates getPositionCoordinates(Context context, float width,float height,
+    private static float resolveFittedTextSizePx(WatermarkOperation operation,
+                                                 float pageWidth,
+                                                 float pageHeight,
+                                                 float availW,
+                                                 float availH) {
+        float requestedPdfPx;
+        if (operation.getEffectiveTextSizePx() > 0f
+                && operation.getPreviewContentWidth() > 0f
+                && operation.getPreviewContentHeight() > 0f) {
+            requestedPdfPx = WatermarkLayoutMath.previewTextPxToPdfPx(
+                    operation.getEffectiveTextSizePx(),
+                    operation.getPreviewContentWidth(),
+                    operation.getPreviewContentHeight(),
+                    pageWidth,
+                    pageHeight
+            );
+        } else {
+            requestedPdfPx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP,
+                    operation.getSize(),
+                    operation.getContext().getResources().getDisplayMetrics()
+            );
+        }
+        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        return WatermarkLayoutMath.fitTextSizePx(
+                operation.getWatermarkText(),
+                paint,
+                requestedPdfPx,
+                1f,
+                availW,
+                availH,
+                operation.getRotation(),
+                operation.isMultiLine()
+        );
+    }
+
+    private static Coordinates getPositionCoordinates(float width, float height,
+                                                      float margin,
+                                                      float availW,
                                                       WatermarkPosition position,
                                                       boolean isImageWatermark,
                                                       Bitmap watermarkBitmap,
-                                                      String watermarkText, float size,
+                                                      String watermarkText,
+                                                      float effectiveTextSizePx,
+                                                      boolean multiLine,
+                                                      int rotation,
                                                       float customXRatio,
                                                       float customYRatio) {
 
@@ -102,111 +165,100 @@ public class WatermarkRenderer {
 
         } else {
 
-            Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-            textPaint.setTextSize(
-                    TypedValue.applyDimension(
-                            TypedValue.COMPLEX_UNIT_SP,
-                            size,
-                            context.getResources().getDisplayMetrics()
-                    )
-            );
-
-            watermarkWidth = (int) Math.ceil(textPaint.measureText(watermarkText));
-
-            Rect textBounds = new Rect();
-            textPaint.getTextBounds(watermarkText, 0, watermarkText.length(), textBounds);
-
-            // textBounds.top is negative (distance above baseline); use its magnitude as ascent
-            watermarkHeight = textBounds.height();
+            TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            textPaint.setTextSize(effectiveTextSizePx);
+            WatermarkLayoutMath.SizeF measured =
+                    WatermarkLayoutMath.measureTextBounds(watermarkText, textPaint, availW, multiLine);
+            watermarkWidth = measured.width;
+            watermarkHeight = measured.height;
         }
 
-        Coordinates coordinates;
-
-        int margin = Dp_to_Px.dpToPx(8);
+        float rawX;
+        float rawY;
 
         switch (position) {
             case TOP_LEFT:
-                coordinates = new Coordinates(margin, margin);
+                rawX = margin;
+                rawY = margin;
                 break;
 
             case TOP_CENTER:
-                float x = (width / 2f) - (watermarkWidth / 2f);
-                coordinates = new Coordinates(x, margin);
+                rawX = (width / 2f) - (watermarkWidth / 2f);
+                rawY = margin;
                 break;
 
             case TOP_RIGHT:
-                float x1 = width - watermarkWidth - margin;
-                coordinates = new Coordinates(x1, margin);
+                rawX = width - watermarkWidth - margin;
+                rawY = margin;
                 break;
 
             case CENTER_LEFT:
-                float y = (height / 2f) - (watermarkHeight / 2f);
-                coordinates = new Coordinates(margin, y);
+                rawX = margin;
+                rawY = (height / 2f) - (watermarkHeight / 2f);
                 break;
 
             case CENTER:
-                float x2 = (width / 2f) - (watermarkWidth / 2f);
-                float y2 = (height / 2f) - (watermarkHeight / 2f);
-                coordinates = new Coordinates(x2, y2);
+                rawX = (width / 2f) - (watermarkWidth / 2f);
+                rawY = (height / 2f) - (watermarkHeight / 2f);
                 break;
 
             case CENTER_RIGHT:
-                float x3 = width - watermarkWidth - margin;
-                float y3 = (height / 2f) - (watermarkHeight / 2f);
-                coordinates = new Coordinates(x3, y3);
+                rawX = width - watermarkWidth - margin;
+                rawY = (height / 2f) - (watermarkHeight / 2f);
                 break;
 
             case BOTTOM_LEFT:
-                float y4 = height - watermarkHeight - margin;
-                coordinates = new Coordinates(margin, y4);
+                rawX = margin;
+                rawY = height - watermarkHeight - margin;
                 break;
 
             case BOTTOM_CENTER:
-                float x4 = (width / 2f) - (watermarkWidth / 2f);
-                float y5 = height - watermarkHeight - margin;
-                coordinates = new Coordinates(x4, y5);
+                rawX = (width / 2f) - (watermarkWidth / 2f);
+                rawY = height - watermarkHeight - margin;
                 break;
 
             case BOTTOM_RIGHT:
-                float x5 = width - watermarkWidth - margin;
-                float y6 = height - watermarkHeight - margin;
-                coordinates = new Coordinates(x5, y6);
+                rawX = width - watermarkWidth - margin;
+                rawY = height - watermarkHeight - margin;
                 break;
 
             case CUSTOM:
-                float cx = Math.max(margin, Math.min(width - watermarkWidth - margin,
-                        (width * customXRatio) - (watermarkWidth / 2f)));
-                float cy = Math.max(margin, Math.min(height - watermarkHeight - margin,
-                        (height * customYRatio) - (watermarkHeight / 2f)));
-                coordinates = new Coordinates(cx, cy);
+                rawX = (width * customXRatio) - (watermarkWidth / 2f);
+                rawY = (height * customYRatio) - (watermarkHeight / 2f);
                 break;
 
             default:
-                coordinates = new Coordinates(0, 0);
+                rawX = margin;
+                rawY = margin;
                 break;
         }
+
+        float[] clamped = WatermarkLayoutMath.clampPositionInsidePage(
+                rawX, rawY, watermarkWidth, watermarkHeight, width, height, margin, rotation
+        );
+        Coordinates coordinates = new Coordinates(clamped[0], clamped[1]);
 
         coordinates.setWatermarkHeight(watermarkHeight);
         coordinates.setWatermarkWidth(watermarkWidth);
 
         Log.d("Watermark",
-                "x=" + coordinates.getWatermarkHeight() +
-                        " y=" + coordinates.getWatermarkWidth() +
-                        " page=" + coordinates.getX_coor() +
-                        "x" + coordinates.getY_coor());
-
+                "w=" + watermarkWidth +
+                        " h=" + watermarkHeight +
+                        " x=" + coordinates.getX_coor() +
+                        " y=" + coordinates.getY_coor());
 
         return coordinates;
     }
 
 
-    private static void drawWatermark(Context context, Canvas canvas,
-                                         String watermarkText,
-                                         boolean isImageWatermark,
-                                         Bitmap iconBitmap,
-                                         float size, int rotation,
-                                         float opacity,
+    private static void drawWatermark(Canvas canvas,
+                                      String watermarkText,
+                                      boolean isImageWatermark,
+                                      Bitmap iconBitmap,
+                                      float effectiveTextSizePx,
+                                      boolean multiLine,
+                                      int rotation,
+                                      float opacity,
                                       Coordinates coordinates) {
 
         // x, y here represent the TOP-LEFT of the watermark's bounding box
@@ -219,8 +271,6 @@ public class WatermarkRenderer {
 
         float watermarkHeight = coordinates.getWatermarkHeight();
 
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
         // Center of the watermark's bounding box — used as a consistent rotation pivot
 
         float pivotX = x + watermarkWidth / 2f;
@@ -228,6 +278,7 @@ public class WatermarkRenderer {
         float pivotY = y + watermarkHeight / 2f;
 
         if (isImageWatermark) {
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             paint.setAlpha((int) (opacity * 255));
 
             canvas.save();
@@ -243,37 +294,27 @@ public class WatermarkRenderer {
         } else {
 
             int color = Color.BLACK;
-
+            TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             paint.setColor(Color.argb(
-                    (int)(opacity * 255),
+                    (int) (opacity * 255),
                     Color.red(color),
                     Color.green(color),
                     Color.blue(color)
             ));
+            paint.setTextSize(effectiveTextSizePx);
 
-            float textSizePx = TypedValue.applyDimension(
-                    TypedValue.COMPLEX_UNIT_SP,
-                    size,
-                    context.getResources().getDisplayMetrics()
-            );
-
-            paint.setTextSize(textSizePx);
-
-            // Recompute ascent to convert top-of-box y into a baseline y
-
-            Rect textBounds = new Rect();
-
-            paint.getTextBounds(watermarkText, 0, watermarkText.length(), textBounds);
-
-            float baselineY = y - textBounds.top; // textBounds.top is negative
+            String renderText = multiLine ? watermarkText : watermarkText.replaceAll("\\r?\\n", " ");
+            int layoutWidth = Math.max(1, (int) Math.ceil(watermarkWidth));
+            StaticLayout layout = StaticLayout.Builder.obtain(
+                    renderText, 0, renderText.length(), paint, layoutWidth)
+                    .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                    .setIncludePad(false)
+                    .build();
 
             canvas.save();
-
             canvas.rotate(rotation, pivotX, pivotY);
-
-
-            canvas.drawText(watermarkText, x, baselineY, paint);
-
+            canvas.translate(x, y);
+            layout.draw(canvas);
             canvas.restore();
         }
 
@@ -282,13 +323,16 @@ public class WatermarkRenderer {
     private static Bitmap getScaledImageBitmap(Context context,
                                                Uri iconImage,
                                                float originalBitmapWidth,
-                                               float size) throws IOException {
+                                               float availW,
+                                               float availH,
+                                               float size,
+                                               int rotation) throws IOException {
         if (context == null || iconImage == null) {
             throw new IOException("Invalid watermark context or URI");
         }
-        int targetWidth = Math.max(1, Math.round(originalBitmapWidth * (size / 100f)));
+        float desiredWidth = Math.max(1f, originalBitmapWidth * (size / 100f));
         Bitmap decoded = GenerateBitmapFromImgUri.generateBitmapForTargetWidth(
-                context, iconImage, targetWidth);
+                context, iconImage, Math.max(1, Math.round(desiredWidth)));
         if (decoded == null || decoded.isRecycled()
                 || decoded.getWidth() <= 0 || decoded.getHeight() <= 0) {
             if (decoded != null && !decoded.isRecycled()) {
@@ -299,8 +343,16 @@ public class WatermarkRenderer {
 
         Bitmap scaled = null;
         try {
-            float aspectRatio = (float) decoded.getHeight() / decoded.getWidth();
-            int targetHeight = Math.max(1, Math.round(targetWidth * aspectRatio));
+            WatermarkLayoutMath.SizeF fitted = WatermarkLayoutMath.fitImageDimensions(
+                    decoded.getWidth(),
+                    decoded.getHeight(),
+                    desiredWidth,
+                    availW,
+                    availH,
+                    rotation
+            );
+            int targetWidth = Math.max(1, Math.round(fitted.width));
+            int targetHeight = Math.max(1, Math.round(fitted.height));
             scaled = Bitmap.createScaledBitmap(
                     decoded,
                     targetWidth,

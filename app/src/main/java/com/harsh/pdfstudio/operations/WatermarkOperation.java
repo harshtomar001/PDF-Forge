@@ -20,6 +20,10 @@ public class WatermarkOperation implements PageOperation {
     private final float opacity;
     private final float customXRatio;
     private final float customYRatio;
+    private final float previewContentWidth;
+    private final float previewContentHeight;
+    private final float effectiveTextSizePx;
+    private final boolean multiLine;
 
     public WatermarkOperation(Context context,
                               Uri iconImage,
@@ -42,6 +46,41 @@ public class WatermarkOperation implements PageOperation {
                               float opacity,
                               float customXRatio,
                               float customYRatio) {
+        this(context, iconImage, isImageWatermark, text, position, size, rotation, opacity,
+                customXRatio, customYRatio, 0f, 0f, 0f);
+    }
+
+    public WatermarkOperation(Context context,
+                              Uri iconImage,
+                              boolean isImageWatermark,
+                              String text,
+                              Edit_Pdf_Edit_Page.WatermarkPosition position,
+                              float size,
+                              int rotation,
+                              float opacity,
+                              float customXRatio,
+                              float customYRatio,
+                              float previewContentWidth,
+                              float previewContentHeight,
+                              float effectiveTextSizePx) {
+        this(context, iconImage, isImageWatermark, text, position, size, rotation, opacity,
+                customXRatio, customYRatio, previewContentWidth, previewContentHeight, effectiveTextSizePx, false);
+    }
+
+    public WatermarkOperation(Context context,
+                              Uri iconImage,
+                              boolean isImageWatermark,
+                              String text,
+                              Edit_Pdf_Edit_Page.WatermarkPosition position,
+                              float size,
+                              int rotation,
+                              float opacity,
+                              float customXRatio,
+                              float customYRatio,
+                              float previewContentWidth,
+                              float previewContentHeight,
+                              float effectiveTextSizePx,
+                              boolean multiLine) {
 
         this.context = context;
         this.iconImage = iconImage;
@@ -53,6 +92,10 @@ public class WatermarkOperation implements PageOperation {
         this.opacity = opacity;
         this.customXRatio = Math.max(0f, Math.min(1f, customXRatio));
         this.customYRatio = Math.max(0f, Math.min(1f, customYRatio));
+        this.previewContentWidth = Math.max(0f, previewContentWidth);
+        this.previewContentHeight = Math.max(0f, previewContentHeight);
+        this.effectiveTextSizePx = Math.max(0f, effectiveTextSizePx);
+        this.multiLine = multiLine;
     }
 
     public boolean isImageWatermark() {
@@ -90,6 +133,22 @@ public class WatermarkOperation implements PageOperation {
 
     public float getCustomYRatio() {
         return customYRatio;
+    }
+
+    public float getPreviewContentWidth() {
+        return previewContentWidth;
+    }
+
+    public float getPreviewContentHeight() {
+        return previewContentHeight;
+    }
+
+    public float getEffectiveTextSizePx() {
+        return effectiveTextSizePx;
+    }
+
+    public boolean isMultiLine() {
+        return multiLine;
     }
 
 

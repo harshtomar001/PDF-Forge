@@ -25,5 +25,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PDF_Formatter"
-include(":app")
+include(":app", ":ocr-ipc-contract", ":paddleocr-companion", ":paddleocr_feature")
 

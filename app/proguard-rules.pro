@@ -33,3 +33,7 @@
 -dontwarn okio.**
 -dontwarn org.conscrypt.**
 -dontwarn org.openjsse.**
+
+# Dynamic feature reflective entry point + ONNX Runtime JNI
+-keep class com.harsh.pdfstudio.paddleocr.feature.FeaturePaddleOcrEntryPointImpl { *; }
+-keep class ai.onnxruntime.** { *; }

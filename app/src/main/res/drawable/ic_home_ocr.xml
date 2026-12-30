@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="46dp"
+    android:height="46dp"
+    android:viewportWidth="34"
+    android:viewportHeight="34">
+    <group
+        android:translateX="-9"
+        android:translateY="-8">
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#2563EB"
+            android:strokeWidth="2"
+            android:pathData="M13,10 L26,10 L32,16 L32,35 C32,36.1 31.1,37 30,37 L13,37 C11.9,37 11,36.1 11,35 L11,12 C11,10.9 11.9,10 13,10 Z" />
+        <path
+            android:strokeColor="#93C5FD"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:pathData="M16,18 L25,18 M16,23 L22,23" />
+        <!-- OCR Scan Badge -->
+        <path
+            android:fillColor="#2563EB"
+            android:pathData="M24,23 L38,23 A3,3 0 0,1 41,26 L41,37 A3,3 0 0,1 38,40 L24,40 A3,3 0 0,1 21,37 L21,26 A3,3 0 0,1 24,23 Z" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M25,29 L25,26.5 L27.5,26.5 M34.5,26.5 L37,26.5 L37,29 M25,34 L25,36.5 L27.5,36.5 M34.5,36.5 L37,36.5 L37,34 M26,31.5 L36,31.5" />
+    </group>
+</vector>

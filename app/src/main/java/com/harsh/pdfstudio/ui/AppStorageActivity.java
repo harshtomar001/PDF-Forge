@@ -67,7 +67,10 @@ public class AppStorageActivity extends FontBaseActivity {
                 android.view.View anchor = binding.toolbarAppStorage.findViewById(R.id.actionOverflow);
                 android.widget.PopupMenu popup = new android.widget.PopupMenu(
                         this,
-                        anchor != null ? anchor : binding.toolbarAppStorage
+                        anchor != null ? anchor : binding.toolbarAppStorage,
+                        android.view.Gravity.END,
+                        0,
+                        R.style.PopupMenuStyle
                 );
                 popup.getMenu().add(0, 1, 0, "Refresh storage");
                 popup.getMenu().add(0, 2, 1, binding.btnClearAppStorage.getText());

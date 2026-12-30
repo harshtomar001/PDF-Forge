@@ -41,15 +41,17 @@
 
     <style name="PopupMenuStyle" parent="Widget.Material3.PopupMenu">
         <item name="android:popupBackground">@drawable/popup_bg</item>
+        <item name="android:popupElevation">8dp</item>
+        <item name="android:overlapAnchor">false</item>
+        <item name="android:dropDownVerticalOffset">4dp</item>
         <item name="android:itemTextAppearance">@style/PopupMenuText</item>
-
         <item name="itemTextAppearance">@style/PopupMenuText</item>
     </style>
 
     <style name="PopupMenuText">
-
         <item name="android:textColor">@color/color_text_primary</item>
-        <item name="android:textSize">15dp</item>
+        <item name="android:textSize">14.5sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
     <style name="WatermarkPositionButton">

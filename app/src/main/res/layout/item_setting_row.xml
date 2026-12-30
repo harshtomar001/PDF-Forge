@@ -29,7 +29,7 @@
             android:layout_width="@dimen/settings_icon_size"
             android:layout_height="@dimen/settings_icon_size"
             android:layout_gravity="center"
-            app:tint="?attr/colorPrimary"
+            app:tint="@color/color_on_blue_surface"
             tools:ignore="ContentDescription"
             tools:src="@drawable/ic_dark_mode" />
 

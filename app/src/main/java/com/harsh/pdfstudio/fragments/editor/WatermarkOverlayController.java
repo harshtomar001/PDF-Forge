@@ -9,6 +9,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
 import android.text.Editable;
+import android.text.InputFilter;
+import android.text.TextPaint;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.MotionEvent;
@@ -25,12 +27,14 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.fragments.Edit_Pdf_Edit_Page.WatermarkPosition;
 import com.harsh.pdfstudio.model.PageItem;
 import com.harsh.pdfstudio.operations.WatermarkOperation;
+import com.harsh.pdfstudio.renderer.WatermarkLayoutMath;
 import com.harsh.pdfstudio.utils.Dp_to_Px;
 
 import java.io.IOException;
@@ -98,13 +102,25 @@ public final class WatermarkOverlayController {
     private final FrameLayout watermarkPreviewContainer;
     private final ImageView ivWatermarkPageBg;
     private final TextView tvCustomHint;
+    private final MaterialSwitch switchMultiLine;
+
+    private static final float MIN_WATERMARK_FONT_SP = 10f;
+    private static final float MAX_WATERMARK_FONT_SP = 64f;
+    private static final long OVERFLOW_TOAST_COOLDOWN_MS = 2500L;
 
     private final ArrayList<Uri> watermarkLogoList = new ArrayList<>();
     private boolean isImageWatermark = false;
+    private boolean isMultiLine = false;
     private Bitmap logoWatermarkBitmap = null;
     private WatermarkPosition currentPosition = WatermarkPosition.CENTER;
     private float customXRatio = 0.5f;
     private float customYRatio = 0.5f;
+    private float lastEffectiveTextSizePx = 0f;
+    private float lastDisplayedPageW = 0f;
+    private float lastDisplayedPageH = 0f;
+    private long lastOverflowToastMs = 0L;
+    private TextWatcher watermarkTextWatcher;
+    private View.OnLayoutChangeListener previewLayoutListener;
 
     public WatermarkOverlayController(@NonNull View rootView, @NonNull Host host) {
         this.host = host;
@@ -131,6 +147,7 @@ public final class WatermarkOverlayController {
         this.watermarkPreviewContainer = rootView.findViewById(R.id.preview_container);
         this.ivWatermarkPageBg = rootView.findViewById(R.id.iv_watermark_page_bg);
         this.tvCustomHint = rootView.findViewById(R.id.tv_watermark_custom_hint);
+        this.switchMultiLine = rootView.findViewById(R.id.switch_watermark_multiline);
     }
 
     public void show() {
@@ -146,8 +163,25 @@ public final class WatermarkOverlayController {
         clearWatermarkPreviewBitmap();
         customXRatio = 0.5f;
         customYRatio = 0.5f;
+        isMultiLine = false;
+        if (switchMultiLine != null) {
+            switchMultiLine.setOnCheckedChangeListener(null);
+            switchMultiLine.setChecked(false);
+            switchMultiLine.setOnCheckedChangeListener((btn, checked) -> {
+                isMultiLine = checked;
+                applyMultiLineMode();
+                modifyWatermark(
+                        opacitySlider.getValue(),
+                        Math.round(sizeSlider.getValue()),
+                        Math.round(rotationSlider.getValue()),
+                        isImageWatermark
+                );
+            });
+        }
+        applyMultiLineMode();
         loadTargetPagePreview();
         setupCustomDragTouch();
+        setupPreviewLayoutListener();
         textWatermarkClick();
 
         btnText.setOnClickListener(v -> {
@@ -181,6 +215,9 @@ public final class WatermarkOverlayController {
             float opacity = opacitySlider.getValue();
             float size = sizeSlider.getValue();
             int rotation = (int) rotationSlider.getValue();
+            RectF pageRect = getDisplayedPageBounds();
+            float previewW = pageRect.width() > 0f ? pageRect.width() : lastDisplayedPageW;
+            float previewH = pageRect.height() > 0f ? pageRect.height() : lastDisplayedPageH;
 
             WatermarkOperation watermarkOperation = new WatermarkOperation(
                     ctx,
@@ -192,7 +229,11 @@ public final class WatermarkOverlayController {
                     rotation,
                     opacity,
                     customXRatio,
-                    customYRatio
+                    customYRatio,
+                    previewW,
+                    previewH,
+                    isImageWatermark ? 0f : lastEffectiveTextSizePx,
+                    !isImageWatermark && isMultiLine
             );
 
             host.commitWatermarkOperation(watermarkOperation);
@@ -230,23 +271,68 @@ public final class WatermarkOverlayController {
             modifyWatermark(opacity, size, rotation, isImageWatermark);
         });
 
-        edtText.addTextChangedListener(new TextWatcher() {
+        if (watermarkTextWatcher != null) {
+            edtText.removeTextChangedListener(watermarkTextWatcher);
+        }
+        edtText.setFilters(new InputFilter[]{(source, start, end, dest, dstart, dend) -> {
+            if (isImageWatermark) {
+                return null;
+            }
+            if (end - start == 0 && dend > dstart) {
+                return null;
+            }
+            RectF pageRect = getDisplayedPageBounds();
+            if (pageRect.width() <= 0f || pageRect.height() <= 0f) {
+                return null;
+            }
+            String candidate = new StringBuilder(dest)
+                    .replace(dstart, dend, source.subSequence(start, end).toString())
+                    .toString();
+            if (candidate.isEmpty()) {
+                return null;
+            }
+            float margin = getPreviewMarginPx(pageRect);
+            float availW = Math.max(1f, pageRect.width() - 2f * margin);
+            float availH = Math.max(1f, pageRect.height() - 2f * margin);
+            float minPx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP,
+                    MIN_WATERMARK_FONT_SP,
+                    previewWatermarkText.getResources().getDisplayMetrics()
+            );
+            TextPaint tp = new TextPaint(previewWatermarkText.getPaint());
+            int rotation = (int) rotationSlider.getValue();
+            if (WatermarkLayoutMath.fitsTextAtSize(
+                    candidate, tp, minPx, availW, availH, rotation, isMultiLine)) {
+                return null;
+            }
+            showOverflowToast();
+            return "";
+        }});
+        watermarkTextWatcher = new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                previewWatermarkText.setText(s.toString());
-                if (edtText.getText().toString().trim().length() == 0) {
-                    previewWatermarkText.setText("Watermark");
+                if (s.toString().trim().isEmpty()) {
+                    previewWatermarkText.setText(R.string.watermark);
+                } else {
+                    previewWatermarkText.setText(s.toString());
                 }
             }
 
             @Override
             public void afterTextChanged(Editable s) {
+                modifyWatermark(
+                        opacitySlider.getValue(),
+                        Math.round(sizeSlider.getValue()),
+                        Math.round(rotationSlider.getValue()),
+                        isImageWatermark
+                );
             }
-        });
+        };
+        edtText.addTextChangedListener(watermarkTextWatcher);
 
         changeImgTv.setOnClickListener(v -> host.launchWatermarkImagePicker());
 
@@ -310,6 +396,12 @@ public final class WatermarkOverlayController {
                     logoWatermarkBitmap = finalBitmap;
                     watermarkLogoImageView.setImageBitmap(finalBitmap);
                     selectedImgPreview.setImageBitmap(finalBitmap);
+                    modifyWatermark(
+                            opacitySlider.getValue(),
+                            Math.round(sizeSlider.getValue()),
+                            Math.round(rotationSlider.getValue()),
+                            true
+                    );
                 });
             });
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
@@ -320,22 +412,156 @@ public final class WatermarkOverlayController {
     }
 
     private void modifyWatermark(float opacity, int size, int rotation, boolean imageMode) {
+        RectF pageRect = getDisplayedPageBounds();
+        float margin = getPreviewMarginPx(pageRect);
+        float availW = Math.max(1f, pageRect.width() - 2f * margin);
+        float availH = Math.max(1f, pageRect.height() - 2f * margin);
+        if (pageRect.width() > 0f && pageRect.height() > 0f) {
+            lastDisplayedPageW = pageRect.width();
+            lastDisplayedPageH = pageRect.height();
+        }
+
         if (imageMode) {
-            float scale = size / 100f;
             watermarkLogoImageView.setAlpha(opacity);
             watermarkLogoImageView.setRotation(rotation);
-            watermarkLogoImageView.setScaleX(scale);
-            watermarkLogoImageView.setScaleY(scale);
+            watermarkLogoImageView.setScaleX(1f);
+            watermarkLogoImageView.setScaleY(1f);
+            if (logoWatermarkBitmap != null && !logoWatermarkBitmap.isRecycled()
+                    && pageRect.width() > 0f && pageRect.height() > 0f) {
+                float desiredW = Math.max(1f, pageRect.width() * (size / 100f));
+                WatermarkLayoutMath.SizeF fitted = WatermarkLayoutMath.fitImageDimensions(
+                        logoWatermarkBitmap.getWidth(),
+                        logoWatermarkBitmap.getHeight(),
+                        desiredW,
+                        availW,
+                        availH,
+                        rotation
+                );
+                FrameLayout.LayoutParams lp =
+                        (FrameLayout.LayoutParams) watermarkLogoImageView.getLayoutParams();
+                if (lp != null) {
+                    lp.width = Math.max(1, Math.round(fitted.width));
+                    lp.height = Math.max(1, Math.round(fitted.height));
+                    watermarkLogoImageView.setLayoutParams(lp);
+                }
+            }
             sizeValue.setText(size + "%");
         } else {
             previewWatermarkText.setAlpha(opacity);
-            previewWatermarkText.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
             previewWatermarkText.setRotation(rotation);
+            String displayText = getDisplayWatermarkText();
+            float requestedPx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP,
+                    size,
+                    previewWatermarkText.getResources().getDisplayMetrics()
+            );
+            float minPx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP,
+                    MIN_WATERMARK_FONT_SP,
+                    previewWatermarkText.getResources().getDisplayMetrics()
+            );
+            float fittedPx = requestedPx;
+            if (pageRect.width() > 0f && pageRect.height() > 0f) {
+                TextPaint tp = new TextPaint(previewWatermarkText.getPaint());
+                fittedPx = WatermarkLayoutMath.fitTextSizePx(
+                        displayText, tp, requestedPx, 2f, availW, availH, rotation, isMultiLine
+                );
+                previewWatermarkText.setMaxWidth(
+                        isMultiLine ? Math.max(1, Math.round(availW)) : Integer.MAX_VALUE
+                );
+            }
+            previewWatermarkText.setTextSize(TypedValue.COMPLEX_UNIT_PX, fittedPx);
+            lastEffectiveTextSizePx = fittedPx;
             sizeValue.setText(size + "px");
         }
         DecimalFormat df = new DecimalFormat("#.##");
         opacityValue.setText(df.format(opacity));
         rotationValue.setText(rotation + "°");
+        updateWatermarkPosition();
+    }
+
+    private void applyMultiLineMode() {
+        if (edtText != null) {
+            if (isMultiLine) {
+                edtText.setSingleLine(false);
+                edtText.setMaxLines(4);
+            } else {
+                edtText.setSingleLine(true);
+                edtText.setMaxLines(1);
+                Editable current = edtText.getText();
+                if (current != null && current.toString().contains("\n")) {
+                    edtText.setText(current.toString().replaceAll("\\r?\\n", " "));
+                }
+            }
+        }
+        if (previewWatermarkText != null) {
+            if (isMultiLine) {
+                previewWatermarkText.setSingleLine(false);
+                previewWatermarkText.setMaxLines(Integer.MAX_VALUE);
+            } else {
+                previewWatermarkText.setSingleLine(true);
+                previewWatermarkText.setMaxLines(1);
+                previewWatermarkText.setMaxWidth(Integer.MAX_VALUE);
+            }
+        }
+    }
+
+    private String getDisplayWatermarkText() {
+        CharSequence current = edtText != null ? edtText.getText() : null;
+        if (current != null && !current.toString().trim().isEmpty()) {
+            return current.toString();
+        }
+        return previewWatermarkText != null && previewWatermarkText.getText() != null
+                ? previewWatermarkText.getText().toString()
+                : "";
+    }
+
+    private float getPreviewMarginPx(RectF pageRect) {
+        return Math.min(Dp_to_Px.dpToPx(8), Math.min(pageRect.width(), pageRect.height()) * 0.05f);
+    }
+
+    private void showOverflowToast() {
+        long now = System.currentTimeMillis();
+        if (now - lastOverflowToastMs < OVERFLOW_TOAST_COOLDOWN_MS) {
+            return;
+        }
+        Context uiCtx = host.getUiContext();
+        if (uiCtx == null || !host.isUiAlive()) {
+            return;
+        }
+        lastOverflowToastMs = now;
+        Toast.makeText(
+                uiCtx,
+                "Watermark text cannot exceed the available preview area.",
+                Toast.LENGTH_SHORT
+        ).show();
+    }
+
+    private void setupPreviewLayoutListener() {
+        if (watermarkPreviewContainer == null) {
+            return;
+        }
+        if (previewLayoutListener != null) {
+            watermarkPreviewContainer.removeOnLayoutChangeListener(previewLayoutListener);
+        }
+        previewLayoutListener = (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (watermarkOverlay.getVisibility() != View.VISIBLE) {
+                return;
+            }
+            int newW = right - left;
+            int newH = bottom - top;
+            int oldW = oldRight - oldLeft;
+            int oldH = oldBottom - oldTop;
+            if (newW > 0 && newH > 0 && (newW != oldW || newH != oldH)) {
+                watermarkPreviewContainer.post(() -> modifyWatermark(
+                        opacitySlider.getValue(),
+                        Math.round(sizeSlider.getValue()),
+                        Math.round(rotationSlider.getValue()),
+                        isImageWatermark
+                ));
+            }
+        };
+        watermarkPreviewContainer.addOnLayoutChangeListener(previewLayoutListener);
     }
 
     private void setUpSlider(boolean imageMode) {
@@ -350,8 +576,8 @@ public final class WatermarkOverlayController {
             watermarkLogoImageView.setScaleY(1);
             selectedImageCard.setVisibility(View.GONE);
         } else {
-            sizeSlider.setValueFrom(1);
-            sizeSlider.setValueTo(64);
+            sizeSlider.setValueFrom(MIN_WATERMARK_FONT_SP);
+            sizeSlider.setValueTo(MAX_WATERMARK_FONT_SP);
             sizeSlider.setStepSize(1);
             sizeSlider.setValue(24);
             sizeTextView.setText("Size (px)");
@@ -372,6 +598,9 @@ public final class WatermarkOverlayController {
         if (uiCtx == null) return;
 
         edtText.setVisibility(View.VISIBLE);
+        if (switchMultiLine != null) {
+            switchMultiLine.setVisibility(View.VISIBLE);
+        }
         btnSelectImage.setVisibility(View.GONE);
         setUpSlider(false);
         isImageWatermark = false;
@@ -388,8 +617,8 @@ public final class WatermarkOverlayController {
         btnImage.setTextColor(ContextCompat.getColor(uiCtx, R.color.color_text_secondary));
         btnImage.setAlpha(.3f);
 
-        sizeSlider.setValueFrom(1);
-        sizeSlider.setValueTo(64);
+        sizeSlider.setValueFrom(MIN_WATERMARK_FONT_SP);
+        sizeSlider.setValueTo(MAX_WATERMARK_FONT_SP);
         sizeSlider.setStepSize(1);
         sizeSlider.setValue(24);
         sizeTextView.setText(R.string.size_px);
@@ -403,10 +632,8 @@ public final class WatermarkOverlayController {
         rotationValue.setText("0°");
         edtText.setText("");
         previewWatermarkText.setText(R.string.watermark);
-        previewWatermarkText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         currentPosition = WatermarkPosition.CENTER;
-        previewWatermarkText.setAlpha(0.3f);
-        updateWatermarkPosition();
+        modifyWatermark(0.3f, 24, 0, false);
     }
 
     private void imageWatermarkClick() {
@@ -414,6 +641,9 @@ public final class WatermarkOverlayController {
         if (uiCtx == null) return;
 
         edtText.setVisibility(View.GONE);
+        if (switchMultiLine != null) {
+            switchMultiLine.setVisibility(View.GONE);
+        }
         btnSelectImage.setVisibility(View.VISIBLE);
         watermarkLogoImageView.setVisibility(View.VISIBLE);
         watermarkLogoImageView.setImageBitmap(null);
@@ -459,7 +689,12 @@ public final class WatermarkOverlayController {
                 return;
             }
             ivWatermarkPageBg.setImageBitmap(bitmap);
-            updateWatermarkPosition();
+            watermarkPreviewContainer.post(() -> modifyWatermark(
+                    opacitySlider.getValue(),
+                    Math.round(sizeSlider.getValue()),
+                    Math.round(rotationSlider.getValue()),
+                    isImageWatermark
+            ));
         }));
     }
 
@@ -485,8 +720,21 @@ public final class WatermarkOverlayController {
                     downOffset[1] = event.getY() - watermark.getY();
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    float newX = Math.max(pageRect.left, Math.min(pageRect.right - w, event.getX() - downOffset[0]));
-                    float newY = Math.max(pageRect.top, Math.min(pageRect.bottom - h, event.getY() - downOffset[1]));
+                    float margin = getPreviewMarginPx(pageRect);
+                    WatermarkLayoutMath.SizeF rotBounds =
+                            WatermarkLayoutMath.rotatedBounds(w, h, watermark.getRotation());
+                    float padX = (rotBounds.width - w) / 2f;
+                    float padY = (rotBounds.height - h) / 2f;
+                    float minX = pageRect.left + margin + padX;
+                    float maxX = pageRect.right - margin - w - padX;
+                    float minY = pageRect.top + margin + padY;
+                    float maxY = pageRect.bottom - margin - h - padY;
+                    float newX = minX <= maxX
+                            ? Math.max(minX, Math.min(maxX, event.getX() - downOffset[0]))
+                            : (minX + maxX) / 2f;
+                    float newY = minY <= maxY
+                            ? Math.max(minY, Math.min(maxY, event.getY() - downOffset[1]))
+                            : (minY + maxY) / 2f;
                     watermark.setX(newX);
                     watermark.setY(newY);
                     if (pageRect.width() > 0f) {
@@ -532,60 +780,79 @@ public final class WatermarkOverlayController {
         final int margin = Dp_to_Px.dpToPx(8);
         watermarkPreviewContainer.post(() -> {
             RectF pageRect = getDisplayedPageBounds();
+            if (pageRect.width() <= 0f || pageRect.height() <= 0f) {
+                return;
+            }
+            float effectiveMargin = getPreviewMarginPx(pageRect);
             View watermark = isImageWatermark ? watermarkLogoImageView : previewWatermarkText;
-            watermark.setPivotX(0f);
-            watermark.setPivotY(0f);
-            float w = watermark.getWidth() * watermark.getScaleX();
-            float h = watermark.getHeight() * watermark.getScaleY();
+            float w = watermark.getWidth();
+            float h = watermark.getHeight();
+            if (w <= 0f || h <= 0f) {
+                return;
+            }
+            watermark.setPivotX(w / 2f);
+            watermark.setPivotY(h / 2f);
 
+            float rawX;
+            float rawY;
             switch (currentPosition) {
                 case TOP_LEFT:
-                    watermark.setX(pageRect.left + margin);
-                    watermark.setY(pageRect.top + margin);
+                    rawX = pageRect.left + effectiveMargin;
+                    rawY = pageRect.top + effectiveMargin;
                     break;
                 case TOP_CENTER:
-                    watermark.setX(pageRect.left + (pageRect.width() - w) / 2f);
-                    watermark.setY(pageRect.top + margin);
+                    rawX = pageRect.left + (pageRect.width() - w) / 2f;
+                    rawY = pageRect.top + effectiveMargin;
                     break;
                 case TOP_RIGHT:
-                    watermark.setX(pageRect.right - w - margin);
-                    watermark.setY(pageRect.top + margin);
+                    rawX = pageRect.right - w - effectiveMargin;
+                    rawY = pageRect.top + effectiveMargin;
                     break;
                 case CENTER_LEFT:
-                    watermark.setX(pageRect.left + margin);
-                    watermark.setY(pageRect.top + (pageRect.height() - h) / 2f);
+                    rawX = pageRect.left + effectiveMargin;
+                    rawY = pageRect.top + (pageRect.height() - h) / 2f;
                     break;
                 case CENTER:
-                    watermark.setX(pageRect.left + (pageRect.width() - w) / 2f);
-                    watermark.setY(pageRect.top + (pageRect.height() - h) / 2f);
+                    rawX = pageRect.left + (pageRect.width() - w) / 2f;
+                    rawY = pageRect.top + (pageRect.height() - h) / 2f;
                     break;
                 case CENTER_RIGHT:
-                    watermark.setX(pageRect.right - w - margin);
-                    watermark.setY(pageRect.top + (pageRect.height() - h) / 2f);
+                    rawX = pageRect.right - w - effectiveMargin;
+                    rawY = pageRect.top + (pageRect.height() - h) / 2f;
                     break;
                 case BOTTOM_LEFT:
-                    watermark.setX(pageRect.left + margin);
-                    watermark.setY(pageRect.bottom - h - margin);
+                    rawX = pageRect.left + effectiveMargin;
+                    rawY = pageRect.bottom - h - effectiveMargin;
                     break;
                 case BOTTOM_CENTER:
-                    watermark.setX(pageRect.left + (pageRect.width() - w) / 2f);
-                    watermark.setY(pageRect.bottom - h - margin);
+                    rawX = pageRect.left + (pageRect.width() - w) / 2f;
+                    rawY = pageRect.bottom - h - effectiveMargin;
                     break;
                 case BOTTOM_RIGHT:
-                    watermark.setX(pageRect.right - w - margin);
-                    watermark.setY(pageRect.bottom - h - margin);
+                    rawX = pageRect.right - w - effectiveMargin;
+                    rawY = pageRect.bottom - h - effectiveMargin;
                     break;
                 case CUSTOM:
-                    float cx = Math.max(pageRect.left + margin,
-                            Math.min(pageRect.right - w - margin,
-                                    pageRect.left + (pageRect.width() * customXRatio) - w / 2f));
-                    float cy = Math.max(pageRect.top + margin,
-                            Math.min(pageRect.bottom - h - margin,
-                                    pageRect.top + (pageRect.height() * customYRatio) - h / 2f));
-                    watermark.setX(cx);
-                    watermark.setY(cy);
+                    rawX = pageRect.left + (pageRect.width() * customXRatio) - w / 2f;
+                    rawY = pageRect.top + (pageRect.height() * customYRatio) - h / 2f;
+                    break;
+                default:
+                    rawX = pageRect.left + effectiveMargin;
+                    rawY = pageRect.top + effectiveMargin;
                     break;
             }
+            float[] clamped = WatermarkLayoutMath.clampPositionInsidePage(
+                    rawX - pageRect.left,
+                    rawY - pageRect.top,
+                    w,
+                    h,
+                    pageRect.width(),
+                    pageRect.height(),
+                    effectiveMargin,
+                    watermark.getRotation()
+            );
+            watermark.setX(pageRect.left + clamped[0]);
+            watermark.setY(pageRect.top + clamped[1]);
         });
     }
 

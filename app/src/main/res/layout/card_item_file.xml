@@ -26,23 +26,15 @@
             android:paddingEnd="10dp"
             android:paddingBottom="26dp">
 
-            <!-- Icon Container - background color set per-tool in CardAdapter -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/iconCard_item"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                app:cardCornerRadius="16dp"
-                app:cardBackgroundColor="@color/tool_icon_bg_default"
-                app:cardElevation="0dp"
-                >
-
-                <ImageView
-                    android:id="@+id/imageView_card_item"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/image_to_pdf"/>
-            </androidx.cardview.widget.CardView>
+            <!-- Background-free enlarged tool icon -->
+            <ImageView
+                android:id="@+id/imageView_card_item"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_gravity="center_horizontal"
+                android:scaleType="fitCenter"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_home_image_to_pdf"/>
 
             <TextView
                 android:id="@+id/textView_title_card_item"

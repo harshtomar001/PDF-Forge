@@ -77,4 +77,21 @@ public class MergePdfTouchHelperCallback
     public boolean isItemViewSwipeEnabled() {
         return false;
     }
+
+    @Override
+    public void onSelectedChanged(RecyclerView.ViewHolder viewHolder, int actionState) {
+        super.onSelectedChanged(viewHolder, actionState);
+        if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+            viewHolder.itemView.setAlpha(0.94f);
+            float elevationPx = 8f * viewHolder.itemView.getResources().getDisplayMetrics().density;
+            viewHolder.itemView.setElevation(elevationPx);
+        }
+    }
+
+    @Override
+    public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+        super.clearView(recyclerView, viewHolder);
+        viewHolder.itemView.setAlpha(1.0f);
+        viewHolder.itemView.setElevation(0f);
+    }
 }

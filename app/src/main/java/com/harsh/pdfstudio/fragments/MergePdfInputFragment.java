@@ -124,6 +124,21 @@ public class MergePdfInputFragment extends Fragment {
                     });
         }
 
+        if (binding.bottomActionContainer != null) {
+            final int baseBottom = binding.bottomActionContainer.getPaddingBottom();
+            ViewCompat.setOnApplyWindowInsetsListener(binding.bottomActionContainer,
+                    (v, insets) -> {
+                        Insets navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+                        v.setPadding(
+                                v.getPaddingLeft(),
+                                v.getPaddingTop(),
+                                v.getPaddingRight(),
+                                baseBottom + navBars.bottom
+                        );
+                        return insets;
+                    });
+        }
+
         initializeViews();
         initializeRecyclerView();
         initializeClickListeners();
@@ -227,6 +242,11 @@ public class MergePdfInputFragment extends Fragment {
 
         adapter = new MergePdfAdapter(new MergePdfAdapter.Listener() {
             @Override
+            public void onItemClicked(MergePdfItem item) {
+                openPdfInViewer(item);
+            }
+
+            @Override
             public void onItemDeleted(MergePdfItem item) {
 
                 if (viewModel == null) return;
@@ -264,6 +284,30 @@ public class MergePdfInputFragment extends Fragment {
         itemTouchHelper = new ItemTouchHelper(new MergePdfTouchHelperCallback(adapter));
 
         itemTouchHelper.attachToRecyclerView(binding.selectedPdfRecyclerView);
+    }
+
+    private void openPdfInViewer(MergePdfItem item) {
+        if (!isAdded() || item == null || item.getUri() == null) {
+            return;
+        }
+        android.net.Uri uri = item.getUri();
+        if (!com.harsh.pdfstudio.utils.SafUriPermissionHelper.isUriReadable(requireContext(), uri)) {
+            android.widget.Toast.makeText(
+                    requireContext(),
+                    "Unable to open PDF. The file may have been moved or permission was revoked.",
+                    android.widget.Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+        android.content.Intent intent = new android.content.Intent(
+                requireContext(),
+                com.harsh.pdfstudio.ui.PdfViewerActivity.class
+        );
+        intent.putExtra("pdf_uri", uri);
+        intent.putExtra("mode", "view");
+        intent.setData(uri);
+        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(intent);
     }
 
 
@@ -568,6 +612,12 @@ public class MergePdfInputFragment extends Fragment {
 
         MergePdfAdapter sheetAdapter = new MergePdfAdapter(new MergePdfAdapter.Listener() {
             @Override
+            public void onItemClicked(MergePdfItem item) {
+                dialog.dismiss();
+                openPdfInViewer(item);
+            }
+
+            @Override
             public void onItemDeleted(MergePdfItem item) {
 
                 viewModel.removePdf(item);
@@ -657,7 +707,16 @@ public class MergePdfInputFragment extends Fragment {
         binding.selectedPdfRecyclerView.setVisibility(hasFiles ? View.VISIBLE : View.GONE);
         binding.emptyStateContainer.setVisibility(hasFiles ? View.GONE : View.VISIBLE);
 
-        binding.btnMergePdfs.setEnabled(list.size() >= 2);
+        boolean canMerge = list.size() >= 2;
+        binding.btnMergePdfs.setEnabled(canMerge);
+        binding.btnMergePdfs.setAlpha(canMerge ? 1.0f : 0.55f);
+        if (list.isEmpty()) {
+            binding.btnMergePdfs.setText(getString(R.string.merge_button));
+        } else if (list.size() == 1) {
+            binding.btnMergePdfs.setText("Add 1 more PDF to merge");
+        } else {
+            binding.btnMergePdfs.setText("Merge " + list.size() + " PDFs");
+        }
 
 
     }

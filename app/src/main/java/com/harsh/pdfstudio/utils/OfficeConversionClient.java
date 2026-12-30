@@ -94,10 +94,16 @@ public final class OfficeConversionClient {
 
     public static final class BlockingConversionException extends Exception {
         public final boolean networkError;
+        public final boolean authError;
 
         public BlockingConversionException(boolean networkError, String message) {
+            this(networkError, false, message);
+        }
+
+        public BlockingConversionException(boolean networkError, boolean authError, String message) {
             super(message);
             this.networkError = networkError;
+            this.authError = authError;
         }
     }
 
@@ -204,99 +210,145 @@ public final class OfficeConversionClient {
                 .build();
 
         String deviceId = DeviceIdManager.getInstance(appCtx).getDeviceId();
-        List<String> endpoints = OfficeApiConfig.buildEndpointUrls(docType);
+        String bearerToken = null;
+        try {
+            bearerToken = FirebaseAuthTokenProvider.getIdToken(false);
+        } catch (FirebaseAuthTokenProvider.AuthException ae) {
+            if (!(ae.allowLegacyFallback
+                    && FirebaseAuthTokenProvider.isWithinLegacyMigrationWindow(System.currentTimeMillis()))) {
+                throw new BlockingConversionException(false, true, ae.getMessage());
+            }
+        }
+
+        // Never forward Firebase Bearer tokens to Render fallback.
+        List<String> endpoints = (bearerToken != null)
+                ? java.util.Collections.singletonList(OfficeApiConfig.buildEndpointUrl(docType))
+                : OfficeApiConfig.buildEndpointUrls(docType);
 
         for (int i = 0; i < endpoints.size(); i++) {
-            if (stageCallback != null && stageCallback.isCancelled()) {
-                throw new InterruptedException("Conversion cancelled");
-            }
-            if (i > 0 && stageCallback != null) {
-                stageCallback.onFallbackToBackup();
-                stageCallback.onStage(60);
-            }
-            boolean hasFallback = (i + 1) < endpoints.size();
-            Request request = new Request.Builder()
-                    .url(endpoints.get(i))
-                    .header("X-Device-ID", deviceId)
-                    .post(requestBody)
-                    .build();
-
-            Call call = ApiClient.client.newCall(request);
-            try (Response resp = call.execute()) {
+            boolean retriedAuth = false;
+            while (true) {
                 if (stageCallback != null && stageCallback.isCancelled()) {
                     throw new InterruptedException("Conversion cancelled");
                 }
-                int code = resp.code();
-                if (code >= 500 && hasFallback) {
-                    continue;
+                if (i > 0 && !retriedAuth && stageCallback != null) {
+                    stageCallback.onFallbackToBackup();
+                    stageCallback.onStage(60);
                 }
-                if (code == 429) {
-                    String retryAfter = resp.header("Retry-After");
-                    String msg = (retryAfter != null && !retryAfter.trim().isEmpty())
-                            ? "Too many conversion requests. Please try again in " + retryAfter.trim() + " seconds."
-                            : "Too many conversion requests. Please try again later.";
-                    throw new BlockingConversionException(false, msg);
+                boolean hasFallback = (i + 1) < endpoints.size();
+                Request.Builder reqBuilder = new Request.Builder()
+                        .url(endpoints.get(i))
+                        .header("X-Device-ID", deviceId)
+                        .post(requestBody);
+                if (bearerToken != null) {
+                    reqBuilder.header("Authorization", "Bearer " + bearerToken);
                 }
-                if (code == 400) {
-                    throw new BlockingConversionException(false, "Invalid document or request. Please select a valid DOCX or PPTX file.");
-                }
-                if (code == 413) {
-                    throw new BlockingConversionException(false, "The selected file is too large to upload (maximum 130 MiB).");
-                }
-                if (code == 504) {
-                    throw new BlockingConversionException(false, "The conversion timed out on the server. Please try again with a smaller file.");
-                }
-                if (code >= 500) {
-                    throw new BlockingConversionException(false, "The conversion service is temporarily unavailable. Please try again shortly.");
-                }
-                if (!resp.isSuccessful() || resp.body() == null) {
-                    throw new BlockingConversionException(false, "Conversion failed (HTTP " + code + "). Please try again.");
-                }
-                String contentType = resp.header("Content-Type");
-                if (!OfficeConversionValidator.isAcceptablePdfContentType(contentType)) {
-                    throw new BlockingConversionException(false, "Unexpected response type: " + contentType);
-                }
+                Request request = reqBuilder.build();
 
-                if (stageCallback != null) {
-                    stageCallback.onStage(85);
-                }
+                Call call = ApiClient.client.newCall(request);
+                try (Response resp = call.execute()) {
+                    if (stageCallback != null && stageCallback.isCancelled()) {
+                        throw new InterruptedException("Conversion cancelled");
+                    }
+                    int code = resp.code();
+                    if (code == 401) {
+                        if (bearerToken != null && !retriedAuth) {
+                            retriedAuth = true;
+                            try {
+                                bearerToken = FirebaseAuthTokenProvider.getIdToken(true);
+                                continue;
+                            } catch (FirebaseAuthTokenProvider.AuthException refreshEx) {
+                                throw new BlockingConversionException(
+                                        false,
+                                        true,
+                                        "Authentication expired or invalid. Please sign in or try again."
+                                );
+                            }
+                        }
+                        throw new BlockingConversionException(
+                                false,
+                                true,
+                                "Authentication required. Please sign in or update the app to continue."
+                        );
+                    }
+                    if (code == 403) {
+                        throw new BlockingConversionException(
+                                false,
+                                true,
+                                "Access denied for cloud conversion."
+                        );
+                    }
+                    if (code >= 500 && hasFallback) {
+                        break;
+                    }
+                    if (code == 429) {
+                        String retryAfter = resp.header("Retry-After");
+                        String msg = (retryAfter != null && !retryAfter.trim().isEmpty())
+                                ? "Too many conversion requests. Please try again in " + retryAfter.trim() + " seconds."
+                                : "Too many conversion requests. Please try again later.";
+                        throw new BlockingConversionException(false, msg);
+                    }
+                    if (code == 400) {
+                        throw new BlockingConversionException(false, "Invalid document or request. Please select a valid DOCX or PPTX file.");
+                    }
+                    if (code == 413) {
+                        throw new BlockingConversionException(false, "The selected file is too large to upload (maximum 130 MiB).");
+                    }
+                    if (code == 504) {
+                        throw new BlockingConversionException(false, "The conversion timed out on the server. Please try again with a smaller file.");
+                    }
+                    if (code >= 500) {
+                        throw new BlockingConversionException(false, "The conversion service is temporarily unavailable. Please try again shortly.");
+                    }
+                    if (!resp.isSuccessful() || resp.body() == null) {
+                        throw new BlockingConversionException(false, "Conversion failed (HTTP " + code + "). Please try again.");
+                    }
+                    String contentType = resp.header("Content-Type");
+                    if (!OfficeConversionValidator.isAcceptablePdfContentType(contentType)) {
+                        throw new BlockingConversionException(false, "Unexpected response type: " + contentType);
+                    }
 
-                try (InputStream inputStream = resp.body().byteStream();
-                     FileOutputStream outputStream = new FileOutputStream(outputPdfFile)) {
-                    byte[] header = new byte[5];
-                    int headerRead = inputStream.read(header);
-                    if (!OfficeConversionValidator.isPdfSignature(header, headerRead)) {
+                    if (stageCallback != null) {
+                        stageCallback.onStage(85);
+                    }
+
+                    try (InputStream inputStream = resp.body().byteStream();
+                         FileOutputStream outputStream = new FileOutputStream(outputPdfFile)) {
+                        byte[] header = new byte[5];
+                        int headerRead = inputStream.read(header);
+                        if (!OfficeConversionValidator.isPdfSignature(header, headerRead)) {
+                            //noinspection ResultOfMethodCallIgnored
+                            outputPdfFile.delete();
+                            throw new BlockingConversionException(false, "Invalid server response: not a PDF");
+                        }
+                        outputStream.write(header, 0, headerRead);
+                        byte[] buffer = new byte[8192];
+                        int read;
+                        while ((read = inputStream.read(buffer)) != -1) {
+                            if (stageCallback != null && stageCallback.isCancelled()) {
+                                throw new InterruptedException("Conversion cancelled");
+                            }
+                            outputStream.write(buffer, 0, read);
+                        }
+                        outputStream.flush();
+                    }
+                    return;
+                } catch (IOException e) {
+                    if (outputPdfFile.exists()) {
                         //noinspection ResultOfMethodCallIgnored
                         outputPdfFile.delete();
-                        throw new BlockingConversionException(false, "Invalid server response: not a PDF");
                     }
-                    outputStream.write(header, 0, headerRead);
-                    byte[] buffer = new byte[8192];
-                    int read;
-                    while ((read = inputStream.read(buffer)) != -1) {
-                        if (stageCallback != null && stageCallback.isCancelled()) {
-                            throw new InterruptedException("Conversion cancelled");
-                        }
-                        outputStream.write(buffer, 0, read);
+                    if (stageCallback != null && stageCallback.isCancelled()) {
+                        throw new InterruptedException("Conversion cancelled");
                     }
-                    outputStream.flush();
+                    if (hasFallback) {
+                        break;
+                    }
+                    String message = (e instanceof SocketTimeoutException)
+                            ? "The conversion request timed out. Please try again or use a smaller file."
+                            : "Network error. Please check your internet connection and try again.";
+                    throw new BlockingConversionException(true, message);
                 }
-                return;
-            } catch (IOException e) {
-                if (outputPdfFile.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    outputPdfFile.delete();
-                }
-                if (stageCallback != null && stageCallback.isCancelled()) {
-                    throw new InterruptedException("Conversion cancelled");
-                }
-                if (hasFallback) {
-                    continue;
-                }
-                String message = (e instanceof SocketTimeoutException)
-                        ? "The conversion request timed out. Please try again or use a smaller file."
-                        : "Network error. Please check your internet connection and try again.";
-                throw new BlockingConversionException(true, message);
             }
         }
     }
@@ -436,21 +488,46 @@ public final class OfficeConversionClient {
                 .build();
 
         String deviceId = DeviceIdManager.getInstance(appCtx).getDeviceId();
-        List<String> endpoints = OfficeApiConfig.buildEndpointUrls(docType);
         AtomicReference<Call> activeCall = new AtomicReference<>();
 
-        executeRemoteAttempt(
-                appCtx,
-                requestBody,
-                deviceId,
-                safeName,
-                docType,
-                endpoints,
-                0,
-                cancelled,
-                activeCall,
-                callback
-        );
+        WORKER.submit(() -> {
+            String bearerToken = null;
+            try {
+                bearerToken = FirebaseAuthTokenProvider.getIdToken(false);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (FirebaseAuthTokenProvider.AuthException ae) {
+                if (!(ae.allowLegacyFallback
+                        && FirebaseAuthTokenProvider.isWithinLegacyMigrationWindow(System.currentTimeMillis()))) {
+                    postConversionError(cancelled, callback, ae.getMessage());
+                    return;
+                }
+            }
+
+            if (cancelled.get()) {
+                return;
+            }
+
+            List<String> endpoints = (bearerToken != null)
+                    ? java.util.Collections.singletonList(OfficeApiConfig.buildEndpointUrl(docType))
+                    : OfficeApiConfig.buildEndpointUrls(docType);
+
+            executeRemoteAttempt(
+                    appCtx,
+                    requestBody,
+                    deviceId,
+                    bearerToken,
+                    false,
+                    safeName,
+                    docType,
+                    endpoints,
+                    0,
+                    cancelled,
+                    activeCall,
+                    callback
+            );
+        });
 
         return () -> {
             cancelled.set(true);
@@ -465,6 +542,8 @@ public final class OfficeConversionClient {
             Context appCtx,
             MultipartBody requestBody,
             String deviceId,
+            String bearerToken,
+            boolean retriedAuth,
             String safeName,
             OfficeApiConfig.DocumentType docType,
             List<String> endpoints,
@@ -484,11 +563,14 @@ public final class OfficeConversionClient {
             });
         }
 
-        Request request = new Request.Builder()
+        Request.Builder reqBuilder = new Request.Builder()
                 .url(endpoints.get(index))
                 .header("X-Device-ID", deviceId)
-                .post(requestBody)
-                .build();
+                .post(requestBody);
+        if (bearerToken != null) {
+            reqBuilder.header("Authorization", "Bearer " + bearerToken);
+        }
+        Request request = reqBuilder.build();
 
         Call call = ApiClient.client.newCall(request);
         activeCall.set(call);
@@ -503,7 +585,7 @@ public final class OfficeConversionClient {
                 if (c.isCanceled() || cancelled.get()) return;
                 if (hasFallback) {
                     executeRemoteAttempt(
-                            appCtx, requestBody, deviceId, safeName, docType,
+                            appCtx, requestBody, deviceId, bearerToken, retriedAuth, safeName, docType,
                             endpoints, index + 1, cancelled, activeCall, callback);
                     return;
                 }
@@ -520,9 +602,43 @@ public final class OfficeConversionClient {
                     if (cancelled.get()) return;
 
                     int code = resp.code();
+                    if (code == 401) {
+                        if (bearerToken != null && !retriedAuth) {
+                            WORKER.submit(() -> {
+                                if (cancelled.get()) return;
+                                try {
+                                    String refreshed = FirebaseAuthTokenProvider.getIdToken(true);
+                                    executeRemoteAttempt(
+                                            appCtx, requestBody, deviceId, refreshed, true, safeName, docType,
+                                            endpoints, index, cancelled, activeCall, callback);
+                                } catch (InterruptedException ie) {
+                                    Thread.currentThread().interrupt();
+                                } catch (FirebaseAuthTokenProvider.AuthException ae) {
+                                    postConversionError(
+                                            cancelled,
+                                            callback,
+                                            "Authentication expired or invalid. Please sign in or try again."
+                                    );
+                                }
+                            });
+                            return;
+                        }
+                        postConversionError(
+                                cancelled,
+                                callback,
+                                "Authentication required. Please sign in or update the app to continue."
+                        );
+                        return;
+                    }
+
+                    if (code == 403) {
+                        postConversionError(cancelled, callback, "Access denied for cloud conversion.");
+                        return;
+                    }
+
                     if (code >= 500 && hasFallback) {
                         executeRemoteAttempt(
-                                appCtx, requestBody, deviceId, safeName, docType,
+                                appCtx, requestBody, deviceId, bearerToken, retriedAuth, safeName, docType,
                                 endpoints, index + 1, cancelled, activeCall, callback);
                         return;
                     }
@@ -628,7 +744,7 @@ public final class OfficeConversionClient {
                     if (cancelled.get()) return;
                     if (e instanceof IOException && hasFallback) {
                         executeRemoteAttempt(
-                                appCtx, requestBody, deviceId, safeName, docType,
+                                appCtx, requestBody, deviceId, bearerToken, retriedAuth, safeName, docType,
                                 endpoints, index + 1, cancelled, activeCall, callback);
                         return;
                     }

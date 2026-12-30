@@ -65,8 +65,14 @@ public class PDF_View extends AppCompatActivity {
             }
             if (context != null && context.getApplicationInfo() != null
                     && context.getApplicationInfo().dataDir != null) {
-                String dataDir = context.getApplicationInfo().dataDir;
-                if (path.startsWith(dataDir)) {
+                try {
+                    String canonicalTarget = new java.io.File(path).getCanonicalPath();
+                    String canonicalDataDir = new java.io.File(context.getApplicationInfo().dataDir).getCanonicalPath();
+                    if (canonicalTarget.equals(canonicalDataDir)
+                            || canonicalTarget.startsWith(canonicalDataDir + java.io.File.separator)) {
+                        return false;
+                    }
+                } catch (java.io.IOException e) {
                     return false;
                 }
             }

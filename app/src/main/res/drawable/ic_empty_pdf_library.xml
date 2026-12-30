@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+
+    <!-- Soft ambient circle -->
+    <path
+        android:fillColor="#1A2563EB"
+        android:pathData="M48,8 A40,40 0 1,1 47.99,8 Z" />
+
+    <!-- Back stacked sheet -->
+    <path
+        android:fillColor="#3360A5FA"
+        android:pathData="M30,22 L58,22 Q62,22 62,26 L62,68 Q62,72 58,72 L30,72 Q26,72 26,68 L26,26 Q26,22 30,22 Z" />
+
+    <!-- Main PDF card -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#2563EB"
+        android:strokeWidth="2.2"
+        android:pathData="M34,26 L56,26 L68,38 L68,72 Q68,76 64,76 L34,76 Q30,76 30,72 L30,30 Q30,26 34,26 Z" />
+
+    <!-- Folded corner -->
+    <path
+        android:fillColor="#DBEAFE"
+        android:strokeColor="#2563EB"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M56,26 L56,35 Q56,38 59,38 L68,38 Z" />
+
+    <!-- Document lines -->
+    <path
+        android:strokeColor="#93C5FD"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M38,48 L60,48" />
+    <path
+        android:strokeColor="#BFDBFE"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M38,56 L55,56" />
+
+    <!-- PDF pill badge -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M38,63 L52,63 Q55,63 55,66 L55,68 Q55,71 52,71 L38,71 Q35,71 35,68 L35,66 Q35,63 38,63 Z" />
+
+    <!-- Floating plus/add badge -->
+    <path
+        android:fillColor="#2563EB"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.2"
+        android:pathData="M68,58 A11,11 0 1,1 67.99,58 Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M68,64 L68,74 M63,69 L73,69" />
+
+</vector>

@@ -101,7 +101,13 @@ public class NotificationActivity extends FontBaseActivity {
     }
 
     private void showSettingsMenu(View anchor) {
-        PopupMenu popupMenu = new PopupMenu(this, anchor);
+        PopupMenu popupMenu = new PopupMenu(
+                this,
+                anchor,
+                android.view.Gravity.END,
+                0,
+                R.style.PopupMenuStyle
+        );
         popupMenu.getMenuInflater().inflate(R.menu.menu_notification_settings, popupMenu.getMenu());
         popupMenu.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();

@@ -83,9 +83,14 @@ public class OfficeToPdfEngine implements PdfProcessingEngine {
                     }
             );
         } catch (OfficeConversionClient.BlockingConversionException bce) {
-            String errCode = bce.networkError
-                    ? PdfProcessingContract.ERR_NETWORK
-                    : PdfProcessingContract.ERR_INVALID_INPUT;
+            String errCode;
+            if (bce.authError) {
+                errCode = PdfProcessingContract.ERR_AUTH;
+            } else if (bce.networkError) {
+                errCode = PdfProcessingContract.ERR_NETWORK;
+            } else {
+                errCode = PdfProcessingContract.ERR_INVALID_INPUT;
+            }
             String msg = bce.getMessage() != null ? bce.getMessage() : "Office conversion failed";
             throw new PermanentProcessingException(errCode, msg);
         }

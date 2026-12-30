@@ -31,6 +31,10 @@
         <item name="colorError">@color/color_error</item>
         <item name="colorOnError">@color/color_on_error</item>
 
+        <!-- Modern rounded Material 3 PopupMenu globally -->
+        <item name="android:popupMenuStyle">@style/PopupMenuStyle</item>
+        <item name="popupMenuStyle">@style/PopupMenuStyle</item>
+
     </style>
 
     <!-- ========================================================= -->

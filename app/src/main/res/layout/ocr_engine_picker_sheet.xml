@@ -189,6 +189,7 @@
                     </LinearLayout>
 
                     <TextView
+                        android:id="@+id/ocr_sheet_paddle_subtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -215,14 +216,37 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/ocr_sheet_paddle_progress"
+            <LinearLayout
+                android:id="@+id/ocr_sheet_paddle_progress_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:visibility="gone"
-                app:indicatorColor="@color/ocr_gold"
-                app:trackColor="#26334D" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/ocr_sheet_paddle_progress"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    app:indicatorColor="@color/ocr_gold"
+                    app:trackColor="#26334D" />
+
+                <TextView
+                    android:id="@+id/ocr_sheet_paddle_cancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="4dp"
+                    android:text="Cancel"
+                    android:textColor="@color/ocr_gold"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
 
         </LinearLayout>
 

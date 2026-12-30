@@ -61,7 +61,13 @@ public class ImageViewActivity extends FontBaseActivity {
 
         if (moreBtn != null) {
             moreBtn.setOnClickListener(v -> {
-                PopupMenu menu = new PopupMenu(this, v);
+                PopupMenu menu = new PopupMenu(
+                        this,
+                        v,
+                        android.view.Gravity.END,
+                        0,
+                        R.style.PopupMenuStyle
+                );
                 menu.getMenu().add(0, 1, 0, "Download Image");
                 menu.setOnMenuItemClickListener(item -> {
                     if (item.getItemId() == 1) {

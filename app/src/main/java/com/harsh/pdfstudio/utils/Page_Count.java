@@ -37,6 +37,9 @@ public class Page_Count {
         }
     }
 
+    private static final int MAX_ZIP_ENTRIES = 2048;
+    private static final int MAX_APP_XML_BYTES = 256 * 1024;
+
     public static int getDocxPageCount(Context context, Uri uri) {
         if (context == null || uri == null) {
             return 0;
@@ -48,19 +51,28 @@ public class Page_Count {
             }
             try (ZipInputStream zipInputStream = new ZipInputStream(inputStream)) {
                 ZipEntry entry;
+                int entryCount = 0;
 
-                while ((entry = zipInputStream.getNextEntry()) != null) {
+                while ((entry = zipInputStream.getNextEntry()) != null && entryCount < MAX_ZIP_ENTRIES) {
+                    entryCount++;
                     if ("docProps/app.xml".equals(entry.getName())) {
-                        BufferedReader reader = new BufferedReader(new InputStreamReader(zipInputStream));
-                        String line;
-
-                        while ((line = reader.readLine()) != null) {
-                            if (line.contains("<Pages>")) {
-                                pages = Integer.parseInt(
-                                        line.replaceAll(".*<Pages>(\\d+)</Pages>.*", "$1")
-                                );
-                                break;
+                        java.io.ByteArrayOutputStream xmlOut = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[4096];
+                        int read;
+                        int total = 0;
+                        while ((read = zipInputStream.read(buf)) != -1) {
+                            total += read;
+                            if (total > MAX_APP_XML_BYTES) {
+                                return 0;
                             }
+                            xmlOut.write(buf, 0, read);
+                        }
+                        String xml = xmlOut.toString(java.nio.charset.StandardCharsets.UTF_8.name());
+                        java.util.regex.Matcher m = java.util.regex.Pattern
+                                .compile("<Pages>(\\d+)</Pages>")
+                                .matcher(xml);
+                        if (m.find()) {
+                            pages = Integer.parseInt(m.group(1));
                         }
                         break;
                     }
@@ -86,8 +98,10 @@ public class Page_Count {
             }
             try (ZipInputStream zipInputStream = new ZipInputStream(inputStream)) {
                 ZipEntry entry;
+                int entryCount = 0;
 
-                while ((entry = zipInputStream.getNextEntry()) != null) {
+                while ((entry = zipInputStream.getNextEntry()) != null && entryCount < MAX_ZIP_ENTRIES) {
+                    entryCount++;
                     if (entry.getName().startsWith("ppt/slides/slide")) {
                         slides++;
                     }

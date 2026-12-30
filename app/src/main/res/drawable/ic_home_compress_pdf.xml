@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="46dp"
+    android:height="46dp"
+    android:viewportWidth="34"
+    android:viewportHeight="34">
+    <group
+        android:translateX="-8.5"
+        android:translateY="-7">
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#E53935"
+            android:strokeWidth="2"
+            android:pathData="M13,10 L26,10 L32,16 L32,35 C32,36.1 31.1,37 30,37 L13,37 C11.9,37 11,36.1 11,35 L11,12 C11,10.9 11.9,10 13,10 Z" />
+        <path
+            android:strokeColor="#FCA5A5"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:pathData="M16,18 L25,18 M16,23 L22,23 M16,28 L20,28" />
+        <!-- Compress Badge -->
+        <path
+            android:fillColor="#E53935"
+            android:pathData="M31,23 A9,9 0 1,1 30.99,23 Z" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M31,26 L31,30.5 M28.5,28 L31,30.5 L33.5,28 M31,38 L31,33.5 M28.5,36 L31,33.5 L33.5,36" />
+    </group>
+</vector>

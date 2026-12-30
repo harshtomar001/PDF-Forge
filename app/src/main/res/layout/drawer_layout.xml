@@ -6,6 +6,8 @@
     android:layout_width="@dimen/drawer_width"
     android:layout_height="match_parent"
     android:background="@drawable/bg_drawer_shape"
+    android:clickable="true"
+    android:focusable="true"
     android:clipToOutline="true"
     android:elevation="8dp"
     tools:ignore="UnusedAttribute">

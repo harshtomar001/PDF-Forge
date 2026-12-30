@@ -33,17 +33,21 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.harsh.pdfstudio.R;
-import com.harsh.pdfstudio.ocr.MlKitOcrEngine;
+import com.harsh.pdfstudio.ocr.CompanionApkInstaller;
+import com.harsh.pdfstudio.ocr.CompanionDistributionConfig;
 import com.harsh.pdfstudio.ocr.OcrEngine;
+import com.harsh.pdfstudio.ocr.OcrEngineProvider;
+import com.harsh.pdfstudio.ocr.OcrEngineProviders;
 import com.harsh.pdfstudio.ocr.OcrEngineType;
 import com.harsh.pdfstudio.ocr.OcrOptions;
 import com.harsh.pdfstudio.ocr.OcrResult;
 import com.harsh.pdfstudio.ocr.OcrViewModel;
-import com.harsh.pdfstudio.ocr.PaddleOcrEngine;
-import com.harsh.pdfstudio.ocr.PaddleOcrManager;
+import com.harsh.pdfstudio.ocr.PaddleOcrAvailability;
+import com.harsh.pdfstudio.ocr.PaddleOcrStatus;
 import com.harsh.pdfstudio.utils.AppExecutors;
 import com.harsh.pdfstudio.utils.Byte_MB;
 import com.harsh.pdfstudio.utils.Page_Count;
@@ -65,7 +69,7 @@ import java.util.concurrent.Future;
 public class OcrInputFragment extends Fragment {
 
     private OcrViewModel viewModel;
-    private PaddleOcrManager paddleManager;
+    private OcrEngineProvider ocrEngineProvider;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private View selectedFileCard;
@@ -89,8 +93,37 @@ public class OcrInputFragment extends Fragment {
     private Uri pendingCameraUri;
     @Nullable
     private Future<?> activeTask;
+    @Nullable
+    private volatile OcrEngine activeEngine;
     private volatile boolean cancelled = false;
     private boolean isDownloadingPaddle = false;
+    private final CompanionApkInstaller companionInstaller = new CompanionApkInstaller();
+    @Nullable
+    private BottomSheetDialog activeEngineSheet;
+    @Nullable
+    private TextView activeSheetBadgePaddle;
+    @Nullable
+    private TextView activeSheetSubtitlePaddle;
+    @Nullable
+    private View activeSheetProgressRow;
+    @Nullable
+    private LinearProgressIndicator activeSheetProgressPaddle;
+    @Nullable
+    private PaddleOcrStatus latestPaddleStatus;
+
+    private final ActivityResultLauncher<Intent> unknownSourcesLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (!isAdded()) return;
+                Intent pending = companionInstaller.buildPendingInstallerIntentIfReady(requireContext());
+                if (pending != null) {
+                    startActivity(pending);
+                } else {
+                    Toast.makeText(
+                            requireContext(),
+                            "Enable \"Install unknown apps\" to install the PaddleOCR companion.",
+                            Toast.LENGTH_LONG).show();
+                }
+            });
 
     private final ActivityResultLauncher<String[]> pdfPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
@@ -127,7 +160,7 @@ public class OcrInputFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         viewModel = new ViewModelProvider(requireActivity()).get(OcrViewModel.class);
-        paddleManager = new PaddleOcrManager(requireContext());
+        ocrEngineProvider = OcrEngineProviders.getDefault();
 
         View toolbar = view.findViewById(R.id.ocr_input_toolbar);
         View bottomBar = view.findViewById(R.id.ocr_bottom_bar);
@@ -252,79 +285,321 @@ public class OcrInputFragment extends Fragment {
         View cardMlkit = sheetView.findViewById(R.id.ocr_sheet_card_mlkit);
         View cardPaddle = sheetView.findViewById(R.id.ocr_sheet_card_paddle);
         TextView badgePaddle = sheetView.findViewById(R.id.ocr_sheet_badge_paddle);
+        TextView subtitlePaddle = sheetView.findViewById(R.id.ocr_sheet_paddle_subtitle);
+        View progressRow = sheetView.findViewById(R.id.ocr_sheet_paddle_progress_row);
         LinearProgressIndicator progressPaddle = sheetView.findViewById(R.id.ocr_sheet_paddle_progress);
+        View cancelDownloadBtn = sheetView.findViewById(R.id.ocr_sheet_paddle_cancel);
+
+        activeEngineSheet = sheet;
+        activeSheetBadgePaddle = badgePaddle;
+        activeSheetSubtitlePaddle = subtitlePaddle;
+        activeSheetProgressRow = progressRow;
+        activeSheetProgressPaddle = progressPaddle;
 
         final String selectedLang = viewModel.getLanguage();
-        if (paddleManager.isModelBundleReady(selectedLang)) {
-            badgePaddle.setText("Ready");
-            badgePaddle.setBackgroundResource(R.drawable.quality_90_bg);
-            badgePaddle.setTextColor(ContextCompat.getColor(requireContext(), R.color.color_success));
-        } else {
-            badgePaddle.setText("Get");
-            badgePaddle.setBackgroundResource(R.drawable.ocr_badge_pro);
-            badgePaddle.setTextColor(ContextCompat.getColor(requireContext(), R.color.ocr_gold));
-        }
+        PaddleOcrStatus initialStatus = ocrEngineProvider.getPaddleOcrStatus(requireContext(), selectedLang);
+        latestPaddleStatus = initialStatus;
+        applyPaddleSheetStatus(initialStatus);
+
+        ocrEngineProvider.refreshPaddleOcrStatusAsync(requireContext(), selectedLang, refreshed -> {
+            if (!isAdded() || activeEngineSheet != sheet || !sheet.isShowing()) return;
+            latestPaddleStatus = refreshed;
+            if (!isDownloadingPaddle && !companionInstaller.isInFlight()) {
+                applyPaddleSheetStatus(refreshed);
+            }
+        });
+
+        cancelDownloadBtn.setOnClickListener(v -> {
+            if (companionInstaller.isInFlight()) {
+                companionInstaller.cancel();
+            }
+            if (isDownloadingPaddle) {
+                ocrEngineProvider.cancelPreparation();
+                isDownloadingPaddle = false;
+            }
+            progressRow.setVisibility(View.GONE);
+            applyPaddleSheetStatus(latestPaddleStatus != null
+                    ? latestPaddleStatus
+                    : ocrEngineProvider.getPaddleOcrStatus(requireContext(), selectedLang));
+        });
 
         cardMlkit.setOnClickListener(v -> {
-            if (isDownloadingPaddle) return;
+            if (isDownloadingPaddle || companionInstaller.isInFlight()) return;
             viewModel.setEngineType(OcrEngineType.ML_KIT);
             sheet.dismiss();
             startOcr();
         });
 
         cardPaddle.setOnClickListener(v -> {
-            if (paddleManager.isModelBundleReady(selectedLang)) {
+            if (isDownloadingPaddle || companionInstaller.isInFlight()) {
+                return;
+            }
+            PaddleOcrStatus currentStatus = latestPaddleStatus != null
+                    ? latestPaddleStatus
+                    : ocrEngineProvider.getPaddleOcrStatus(requireContext(), selectedLang);
+
+            if (currentStatus.isReady()) {
                 viewModel.setEngineType(OcrEngineType.PADDLE_OCR);
                 sheet.dismiss();
                 startOcr();
                 return;
             }
-            if (isDownloadingPaddle) {
+
+            if (currentStatus.getAvailability() == PaddleOcrAvailability.NOT_INSTALLED
+                    || currentStatus.getAvailability() == PaddleOcrAvailability.INSTALL_AVAILABLE) {
+                showCompanionInstallPrompt(sheet, selectedLang);
                 return;
             }
-            isDownloadingPaddle = true;
-            progressPaddle.setVisibility(View.VISIBLE);
-            progressPaddle.setProgress(0);
-            badgePaddle.setText("0%");
 
-            paddleManager.downloadModelsIfNeeded(selectedLang, new PaddleOcrManager.DownloadListener() {
-                @Override
-                public void onProgress(int percent) {
-                    if (!isAdded()) return;
-                    progressPaddle.setProgress(percent);
-                    badgePaddle.setText(percent + "%");
+            if (currentStatus.getAvailability() == PaddleOcrAvailability.INSTALLING) {
+                return;
+            }
+
+            if (currentStatus.getAvailability() == PaddleOcrAvailability.INCOMPATIBLE
+                    || currentStatus.getAvailability() == PaddleOcrAvailability.ERROR) {
+                boolean isPlayRoute = CompanionDistributionConfig.getRoute()
+                        == CompanionDistributionConfig.DistributionRoute.PLAY_STORE;
+                if (isPlayRoute) {
+                    String msg = currentStatus.getMessage();
+                    if (msg != null && (msg.contains("pending") || msg.contains("Removing"))) {
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
+                    } else {
+                        startModelPreparation(sheet, selectedLang);
+                    }
+                } else {
+                    showIncompatibleCompanionDialog(sheet, currentStatus, selectedLang);
                 }
+                return;
+            }
 
-                @Override
-                public void onReady() {
-                    isDownloadingPaddle = false;
-                    if (!isAdded()) return;
-                    progressPaddle.setVisibility(View.GONE);
-                    badgePaddle.setText("Ready");
-                    badgePaddle.setBackgroundResource(R.drawable.quality_90_bg);
-                    badgePaddle.setTextColor(ContextCompat.getColor(requireContext(), R.color.color_success));
-                    viewModel.setEngineType(OcrEngineType.PADDLE_OCR);
+            startModelPreparation(sheet, selectedLang);
+        });
+
+        sheet.setOnDismissListener(d -> {
+            if (activeEngineSheet == sheet) {
+                activeEngineSheet = null;
+                activeSheetBadgePaddle = null;
+                activeSheetSubtitlePaddle = null;
+                activeSheetProgressRow = null;
+                activeSheetProgressPaddle = null;
+            }
+            isDownloadingPaddle = false;
+        });
+        sheet.show();
+    }
+
+    private void applyPaddleSheetStatus(@NonNull PaddleOcrStatus status) {
+        if (!isAdded() || activeSheetBadgePaddle == null) return;
+        boolean isPlayRoute = CompanionDistributionConfig.getRoute()
+                == CompanionDistributionConfig.DistributionRoute.PLAY_STORE;
+        PaddleOcrAvailability avail = status.getAvailability();
+        if (avail == PaddleOcrAvailability.READY) {
+            activeSheetBadgePaddle.setText("Ready");
+            activeSheetBadgePaddle.setBackgroundResource(R.drawable.quality_90_bg);
+            activeSheetBadgePaddle.setTextColor(ContextCompat.getColor(requireContext(), R.color.color_success));
+            if (activeSheetSubtitlePaddle != null) {
+                activeSheetSubtitlePaddle.setText("High accuracy • Tables, columns & complex scans");
+            }
+        } else if (avail == PaddleOcrAvailability.INSTALLING) {
+            activeSheetBadgePaddle.setText("Downloading");
+            activeSheetBadgePaddle.setBackgroundResource(R.drawable.ocr_badge_pro);
+            activeSheetBadgePaddle.setTextColor(ContextCompat.getColor(requireContext(), R.color.ocr_gold));
+            if (activeSheetSubtitlePaddle != null) {
+                activeSheetSubtitlePaddle.setText(status.getMessage() != null
+                        ? status.getMessage()
+                        : "Downloading PaddleOCR bundle...");
+            }
+        } else if (avail == PaddleOcrAvailability.NOT_INSTALLED || avail == PaddleOcrAvailability.INSTALL_AVAILABLE) {
+            activeSheetBadgePaddle.setText(isPlayRoute ? "Download PaddleOCR" : "Install");
+            activeSheetBadgePaddle.setBackgroundResource(R.drawable.ocr_badge_pro);
+            activeSheetBadgePaddle.setTextColor(ContextCompat.getColor(requireContext(), R.color.ocr_gold));
+            if (activeSheetSubtitlePaddle != null) {
+                activeSheetSubtitlePaddle.setText(isPlayRoute
+                        ? "Optional offline bundle • ML Kit stays available"
+                        : "Optional companion app • ML Kit stays available");
+            }
+        } else if (avail == PaddleOcrAvailability.INCOMPATIBLE || avail == PaddleOcrAvailability.ERROR) {
+            String msg = status.getMessage();
+            boolean pending = isPlayRoute && msg != null && (msg.contains("pending") || msg.contains("Removing"));
+            activeSheetBadgePaddle.setText(pending ? "Removal Pending" : (isPlayRoute ? "Retry" : "Update"));
+            activeSheetBadgePaddle.setBackgroundResource(R.drawable.ocr_badge_pro);
+            activeSheetBadgePaddle.setTextColor(ContextCompat.getColor(requireContext(), R.color.ocr_gold));
+            if (activeSheetSubtitlePaddle != null) {
+                activeSheetSubtitlePaddle.setText(msg != null
+                        ? msg
+                        : "Companion update or reinstall required");
+            }
+        } else {
+            activeSheetBadgePaddle.setText(isPlayRoute ? "Download PaddleOCR" : "Get Models");
+            activeSheetBadgePaddle.setBackgroundResource(R.drawable.ocr_badge_pro);
+            activeSheetBadgePaddle.setTextColor(ContextCompat.getColor(requireContext(), R.color.ocr_gold));
+            if (activeSheetSubtitlePaddle != null) {
+                activeSheetSubtitlePaddle.setText(isPlayRoute
+                        ? "Optional offline bundle • Download to run"
+                        : "Companion ready • Download language models to run");
+            }
+        }
+    }
+
+    private void showCompanionInstallPrompt(@NonNull BottomSheetDialog sheet, @NonNull String selectedLang) {
+        boolean isPlayRoute = CompanionDistributionConfig.getRoute()
+                == CompanionDistributionConfig.DistributionRoute.PLAY_STORE;
+        String title = isPlayRoute
+                ? "Download PaddleOCR?"
+                : "Install Optional PaddleOCR Companion?";
+        String message = isPlayRoute
+                ? "PaddleOCR is downloaded as one optional bundle (Play Feature runtime + offline OCR models) to keep PDF Forge lightweight.\n\nStandard ML Kit OCR works offline right now and is not affected."
+                : "Advanced OCR (PaddleOCR) runs in a separate optional companion app to keep PDF Forge lightweight.\n\nStandard ML Kit OCR works offline right now and is not affected whether you install it or not.";
+        String positiveLabel = isPlayRoute ? "Download PaddleOCR" : "Get Companion";
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton(positiveLabel, (d, w) -> {
+                    if (isPlayRoute) {
+                        startModelPreparation(sheet, selectedLang);
+                    } else {
+                        launchCompanionAcquisition(sheet, selectedLang);
+                    }
+                })
+                .setNegativeButton("Continue with ML Kit", (d, w) -> {
+                    viewModel.setEngineType(OcrEngineType.ML_KIT);
                     if (sheet.isShowing()) {
                         sheet.dismiss();
                     }
                     startOcr();
-                }
+                })
+                .show();
+    }
 
-                @Override
-                public void onFailed(String error) {
-                    isDownloadingPaddle = false;
-                    if (!isAdded()) return;
-                    progressPaddle.setVisibility(View.GONE);
-                    badgePaddle.setText("Get");
-                    badgePaddle.setBackgroundResource(R.drawable.ocr_badge_pro);
-                    badgePaddle.setTextColor(ContextCompat.getColor(requireContext(), R.color.ocr_gold));
-                    Toast.makeText(requireContext(), "Download failed: " + error, Toast.LENGTH_LONG).show();
-                }
-            });
+    private void showIncompatibleCompanionDialog(
+            @NonNull BottomSheetDialog sheet,
+            @NonNull PaddleOcrStatus status,
+            @NonNull String selectedLang) {
+        String reason = status.getMessage() != null
+                ? status.getMessage()
+                : "The installed PaddleOCR companion is incompatible with this version of PDF Forge.";
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("PaddleOCR Companion Update Required")
+                .setMessage(reason + "\n\nYou can update/reinstall the companion or continue using Standard ML Kit OCR.")
+                .setPositiveButton("Get Companion", (d, w) -> launchCompanionAcquisition(sheet, selectedLang))
+                .setNegativeButton("Continue with ML Kit", (d, w) -> {
+                    viewModel.setEngineType(OcrEngineType.ML_KIT);
+                    if (sheet.isShowing()) {
+                        sheet.dismiss();
+                    }
+                    startOcr();
+                })
+                .show();
+    }
+
+    private void launchCompanionAcquisition(@NonNull BottomSheetDialog sheet, @NonNull String selectedLang) {
+        if (CompanionDistributionConfig.getRoute() == CompanionDistributionConfig.DistributionRoute.PLAY_STORE) {
+            Intent playIntent = CompanionApkInstaller.buildPlayStoreListingIntent(requireContext());
+            if (playIntent == null) {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Companion Not Yet Published")
+                        .setMessage("The PaddleOCR companion listing is not configured or published on Google Play for this build yet. You can continue using Standard ML Kit OCR.")
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+                return;
+            }
+            startActivity(playIntent);
+            return;
+        }
+
+        if (activeSheetProgressRow != null) activeSheetProgressRow.setVisibility(View.VISIBLE);
+        if (activeSheetProgressPaddle != null) activeSheetProgressPaddle.setProgress(0);
+        if (activeSheetBadgePaddle != null) activeSheetBadgePaddle.setText("0%");
+
+        companionInstaller.startWebsiteDownloadAndInstall(requireContext(), new CompanionApkInstaller.InstallListener() {
+            @Override
+            public void onProgress(int percent) {
+                if (!isAdded()) return;
+                if (activeSheetProgressPaddle != null) activeSheetProgressPaddle.setProgress(percent);
+                if (activeSheetBadgePaddle != null) activeSheetBadgePaddle.setText(percent + "%");
+            }
+
+            @Override
+            public void onReadyToInstall(@NonNull Intent installerIntent) {
+                if (!isAdded()) return;
+                if (activeSheetProgressRow != null) activeSheetProgressRow.setVisibility(View.GONE);
+                applyPaddleSheetStatus(ocrEngineProvider.getPaddleOcrStatus(requireContext(), selectedLang));
+                startActivity(installerIntent);
+            }
+
+            @Override
+            public void onUnknownSourcesPermissionRequired(@NonNull Intent settingsIntent) {
+                if (!isAdded()) return;
+                if (activeSheetProgressRow != null) activeSheetProgressRow.setVisibility(View.GONE);
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Allow Companion Installation")
+                        .setMessage("Please allow PDF Forge to install apps from this source so Android's installer can open the verified PaddleOCR companion APK.")
+                        .setPositiveButton("Open Settings", (d, w) -> unknownSourcesLauncher.launch(settingsIntent))
+                        .setNegativeButton(R.string.dialog_cancel, null)
+                        .show();
+            }
+
+            @Override
+            public void onFailed(@NonNull String error) {
+                if (!isAdded()) return;
+                if (activeSheetProgressRow != null) activeSheetProgressRow.setVisibility(View.GONE);
+                applyPaddleSheetStatus(ocrEngineProvider.getPaddleOcrStatus(requireContext(), selectedLang));
+                Toast.makeText(requireContext(), error, Toast.LENGTH_LONG).show();
+            }
         });
+    }
 
-        sheet.setOnDismissListener(d -> isDownloadingPaddle = false);
-        sheet.show();
+    private void startModelPreparation(@NonNull BottomSheetDialog sheet, @NonNull String selectedLang) {
+        isDownloadingPaddle = true;
+        if (activeSheetProgressRow != null) activeSheetProgressRow.setVisibility(View.VISIBLE);
+        if (activeSheetProgressPaddle != null) activeSheetProgressPaddle.setProgress(0);
+        if (activeSheetBadgePaddle != null) activeSheetBadgePaddle.setText("0%");
+
+        ocrEngineProvider.preparePaddleOcr(requireContext(), selectedLang, new OcrEngineProvider.PreparationListener() {
+            @Override
+            public void onProgress(int percent) {
+                if (!isAdded()) return;
+                if (activeSheetProgressPaddle != null) activeSheetProgressPaddle.setProgress(percent);
+                if (activeSheetBadgePaddle != null) activeSheetBadgePaddle.setText(percent + "%");
+            }
+
+            @Override
+            public void onReady() {
+                isDownloadingPaddle = false;
+                if (!isAdded()) return;
+                if (activeSheetProgressRow != null) activeSheetProgressRow.setVisibility(View.GONE);
+                latestPaddleStatus = PaddleOcrStatus.of(PaddleOcrAvailability.READY);
+                applyPaddleSheetStatus(latestPaddleStatus);
+                viewModel.setEngineType(OcrEngineType.PADDLE_OCR);
+                if (sheet.isShowing()) {
+                    sheet.dismiss();
+                }
+                startOcr();
+            }
+
+            @Override
+            public void onFailed(@NonNull String error) {
+                isDownloadingPaddle = false;
+                if (!isAdded()) return;
+                if (activeSheetProgressRow != null) activeSheetProgressRow.setVisibility(View.GONE);
+                applyPaddleSheetStatus(ocrEngineProvider.getPaddleOcrStatus(requireContext(), selectedLang));
+                Toast.makeText(requireContext(), "PaddleOCR setup failed: " + error, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (activeEngineSheet != null && activeEngineSheet.isShowing()
+                && !isDownloadingPaddle && !companionInstaller.isInFlight()) {
+            String lang = viewModel.getLanguage();
+            ocrEngineProvider.refreshPaddleOcrStatusAsync(requireContext(), lang, refreshed -> {
+                if (!isAdded() || activeEngineSheet == null || !activeEngineSheet.isShowing()) return;
+                latestPaddleStatus = refreshed;
+                applyPaddleSheetStatus(refreshed);
+            });
+        }
     }
 
     private void syncSelectedFileUi() {
@@ -414,8 +689,7 @@ public class OcrInputFragment extends Fragment {
             return;
         }
         final OcrOptions options = viewModel.buildOptions();
-        if (options.getEngineType() == OcrEngineType.PADDLE_OCR
-                && !paddleManager.isModelBundleReady(options.getLanguage())) {
+        if (!ocrEngineProvider.isEngineReady(requireContext(), options.getEngineType(), options.getLanguage())) {
             Toast.makeText(requireContext(), "Please download PaddleOCR first", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -432,135 +706,270 @@ public class OcrInputFragment extends Fragment {
         }
 
         final Context appContext = requireContext().getApplicationContext();
-        activeTask = AppExecutors.cpu().submit(() -> {
-            StringBuilder extracted = new StringBuilder();
-            List<Bitmap> previewPages = new ArrayList<>();
-            int processedCount = 0;
+        final OcrEngine engine;
+        try {
+            engine = ocrEngineProvider.createEngine(appContext, options.getEngineType());
+        } catch (IOException | RuntimeException e) {
+            if (ocrLoaderView != null) ocrLoaderView.stopAnimation();
+            loaderOverlay.setVisibility(View.GONE);
+            Toast.makeText(requireContext(), e.getMessage() != null ? e.getMessage() : "OCR initialization failed", Toast.LENGTH_LONG).show();
+            return;
+        }
+        activeEngine = engine;
 
-            try (OcrEngine engine = options.getEngineType() == OcrEngineType.PADDLE_OCR
-                    ? new PaddleOcrEngine()
-                    : new MlKitOcrEngine()) {
-                if (isPdf) {
-                    try (ParcelFileDescriptor pfd = appContext.getContentResolver().openFileDescriptor(targetUri, "r")) {
-                        if (pfd != null) {
-                            try (PdfRenderer renderer = new PdfRenderer(pfd)) {
-                                int count = Math.min(totalPages, renderer.getPageCount());
-                                for (int i = 0; i < count; i++) {
-                                    if (cancelled || Thread.currentThread().isInterrupted()) {
-                                        recycleList(previewPages);
-                                        return;
-                                    }
-                                    Bitmap pageBmp = null;
-                                    try (PdfRenderer.Page page = renderer.openPage(i)) {
-                                        int pw = Math.max(1, page.getWidth());
-                                        int ph = Math.max(1, page.getHeight());
-                                        float scale = Math.min(2.5f, 2000f / Math.max(pw, ph));
-                                        pageBmp = Bitmap.createBitmap(
-                                                Math.max(1, Math.round(pw * scale)),
-                                                Math.max(1, Math.round(ph * scale)),
-                                                Bitmap.Config.ARGB_8888
-                                        );
-                                        pageBmp.eraseColor(android.graphics.Color.WHITE);
-                                        page.render(pageBmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                                    }
-                                    try {
-                                        String text = engine.recognizePage(appContext, pageBmp, options);
-                                        if (text != null && !text.trim().isEmpty()) {
-                                            if (extracted.length() > 0) extracted.append("\n\n");
-                                            extracted.append(text.trim());
-                                        }
-                                        processedCount = i + 1;
-                                    } finally {
-                                        Bitmap scaledPreview = createPreviewThumbnail(pageBmp, 1100);
-                                        if (scaledPreview != null) {
-                                            previewPages.add(scaledPreview);
-                                        }
-                                        if (pageBmp != null && pageBmp != scaledPreview && !pageBmp.isRecycled()) {
-                                            pageBmp.recycle();
-                                        }
-                                    }
-                                    final int done = processedCount;
-                                    mainHandler.post(() -> {
-                                        if (isAdded()) {
-                                            tvLoaderProgress.setText(String.format(
-                                                    Locale.getDefault(), "%d / %d pages processed", done, count));
-                                        }
-                                    });
-                                }
-                            }
-                        }
+        final StringBuilder extracted = new StringBuilder();
+        final List<Bitmap> previewPages = new ArrayList<>();
+
+        if (isPdf) {
+            activeTask = AppExecutors.diskIo().submit(() -> {
+                ParcelFileDescriptor pfd = null;
+                PdfRenderer renderer = null;
+                try {
+                    pfd = appContext.getContentResolver().openFileDescriptor(targetUri, "r");
+                    if (pfd == null) {
+                        throw new IOException("Unable to open PDF document");
                     }
-                } else {
-                    Bitmap imgBmp = null;
-                    try (InputStream is = appContext.getContentResolver().openInputStream(targetUri)) {
-                        if (is != null) {
-                            imgBmp = BitmapFactory.decodeStream(is);
-                        }
+                    renderer = new PdfRenderer(pfd);
+                    int count = Math.min(totalPages, renderer.getPageCount());
+                    if (count <= 0) {
+                        closeQuietly(renderer);
+                        closeQuietly(pfd);
+                        finishOcrSuccess(engine, options, extracted, previewPages, 1);
+                        return;
                     }
-                    if (imgBmp != null) {
-                        String text = engine.recognizePage(appContext, imgBmp, options);
-                        if (text != null) {
-                            extracted.append(text.trim());
-                        }
-                        processedCount = 1;
-                        Bitmap scaledPreview = createPreviewThumbnail(imgBmp, 1280);
-                        if (scaledPreview != null) {
-                            previewPages.add(scaledPreview);
-                        }
-                        if (scaledPreview != imgBmp && !imgBmp.isRecycled()) {
-                            imgBmp.recycle();
-                        }
-                    }
-                    mainHandler.post(() -> {
-                        if (isAdded()) {
-                            tvLoaderProgress.setText("1 / 1 pages processed");
-                        }
-                    });
+                    processPdfPageAsync(
+                            appContext, engine, options, pfd, renderer,
+                            0, count, extracted, previewPages);
+                } catch (IOException | RuntimeException e) {
+                    closeQuietly(renderer);
+                    closeQuietly(pfd);
+                    failOcr(engine, previewPages, e.getMessage());
                 }
-            } catch (IOException | RuntimeException e) {
-                final String msg = e.getMessage() != null ? e.getMessage() : "OCR failed";
-                recycleList(previewPages);
-                mainHandler.post(() -> {
-                    if (!isAdded()) return;
-                    if (ocrLoaderView != null) ocrLoaderView.stopAnimation();
-                    loaderOverlay.setVisibility(View.GONE);
-                    Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
-                });
-                return;
-            }
-
-            if (cancelled) {
-                recycleList(previewPages);
-                return;
-            }
-
-            String finalText = extracted.toString().trim();
-            if (finalText.isEmpty()) {
-                finalText = "No readable text detected in this document.";
-            }
-            final OcrResult ocrResult = new OcrResult(finalText, Math.max(1, processedCount), options.getEngineType());
-
-            mainHandler.post(() -> {
-                if (!isAdded() || cancelled) {
-                    recycleList(previewPages);
+            });
+        } else {
+            activeTask = AppExecutors.diskIo().submit(() -> {
+                Bitmap imgBmp = null;
+                try (InputStream is = appContext.getContentResolver().openInputStream(targetUri)) {
+                    if (is != null) {
+                        imgBmp = BitmapFactory.decodeStream(is);
+                    }
+                } catch (IOException e) {
+                    failOcr(engine, previewPages, e.getMessage());
                     return;
                 }
-                if (ocrLoaderView != null) ocrLoaderView.stopAnimation();
-                loaderOverlay.setVisibility(View.GONE);
-                viewModel.setPreviewPages(previewPages);
-                viewModel.setLastResult(ocrResult);
+                if (imgBmp == null) {
+                    failOcr(engine, previewPages, "Unable to decode selected image");
+                    return;
+                }
+                final Bitmap sourceBmp = imgBmp;
+                Bitmap scaledPreview = createPreviewThumbnail(sourceBmp, 1280);
+                if (scaledPreview != null) {
+                    previewPages.add(scaledPreview);
+                }
+                engine.recognizePageAsync(appContext, sourceBmp, options, new OcrEngine.PageCallback() {
+                    @Override
+                    public void onSuccess(@NonNull String text) {
+                        if (scaledPreview != sourceBmp && !sourceBmp.isRecycled()) {
+                            sourceBmp.recycle();
+                        }
+                        if (cancelled) {
+                            closeQuietly(engine);
+                            recycleList(previewPages);
+                            return;
+                        }
+                        extracted.append(text.trim());
+                        mainHandler.post(() -> {
+                            if (isAdded()) {
+                                tvLoaderProgress.setText("1 / 1 pages processed");
+                            }
+                        });
+                        finishOcrSuccess(engine, options, extracted, previewPages, 1);
+                    }
 
-                getParentFragmentManager()
-                        .beginTransaction()
-                        .replace(R.id.ocr_fragment_container, new OcrOutputFragment())
-                        .addToBackStack("ocr_output")
-                        .commit();
+                    @Override
+                    public void onError(@NonNull IOException error) {
+                        if (scaledPreview != sourceBmp && !sourceBmp.isRecycled()) {
+                            sourceBmp.recycle();
+                        }
+                        failOcr(engine, previewPages, error.getMessage());
+                    }
+                });
+            });
+        }
+    }
+
+    private void processPdfPageAsync(
+            @NonNull Context appContext,
+            @NonNull OcrEngine engine,
+            @NonNull OcrOptions options,
+            @NonNull ParcelFileDescriptor pfd,
+            @NonNull PdfRenderer renderer,
+            int pageIndex,
+            int totalCount,
+            @NonNull StringBuilder extracted,
+            @NonNull List<Bitmap> previewPages) {
+        if (cancelled || Thread.currentThread().isInterrupted()) {
+            closeQuietly(renderer);
+            closeQuietly(pfd);
+            closeQuietly(engine);
+            recycleList(previewPages);
+            return;
+        }
+        if (pageIndex >= totalCount) {
+            closeQuietly(renderer);
+            closeQuietly(pfd);
+            finishOcrSuccess(engine, options, extracted, previewPages, totalCount);
+            return;
+        }
+        activeTask = AppExecutors.cpu().submit(() -> {
+            if (cancelled || Thread.currentThread().isInterrupted()) {
+                closeQuietly(renderer);
+                closeQuietly(pfd);
+                closeQuietly(engine);
+                recycleList(previewPages);
+                return;
+            }
+            Bitmap rendered = null;
+            try (PdfRenderer.Page page = renderer.openPage(pageIndex)) {
+                int pw = Math.max(1, page.getWidth());
+                int ph = Math.max(1, page.getHeight());
+                float scale = Math.min(2.5f, 2000f / Math.max(pw, ph));
+                rendered = Bitmap.createBitmap(
+                        Math.max(1, Math.round(pw * scale)),
+                        Math.max(1, Math.round(ph * scale)),
+                        Bitmap.Config.ARGB_8888
+                );
+                rendered.eraseColor(android.graphics.Color.WHITE);
+                page.render(rendered, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            } catch (RuntimeException e) {
+                if (rendered != null && !rendered.isRecycled()) {
+                    rendered.recycle();
+                }
+                closeQuietly(renderer);
+                closeQuietly(pfd);
+                failOcr(engine, previewPages, e.getMessage());
+                return;
+            }
+
+            final Bitmap pageBmp = rendered;
+            final Bitmap scaledPreview = createPreviewThumbnail(pageBmp, 1100);
+            if (scaledPreview != null) {
+                previewPages.add(scaledPreview);
+            }
+            engine.recognizePageAsync(appContext, pageBmp, options, new OcrEngine.PageCallback() {
+                @Override
+                public void onSuccess(@NonNull String text) {
+                    if (pageBmp != scaledPreview && !pageBmp.isRecycled()) {
+                        pageBmp.recycle();
+                    }
+                    if (cancelled) {
+                        closeQuietly(renderer);
+                        closeQuietly(pfd);
+                        closeQuietly(engine);
+                        recycleList(previewPages);
+                        return;
+                    }
+                    if (!text.trim().isEmpty()) {
+                        if (extracted.length() > 0) extracted.append("\n\n");
+                        extracted.append(text.trim());
+                    }
+                    final int done = pageIndex + 1;
+                    mainHandler.post(() -> {
+                        if (isAdded()) {
+                            tvLoaderProgress.setText(String.format(
+                                    Locale.getDefault(), "%d / %d pages processed", done, totalCount));
+                        }
+                    });
+                    processPdfPageAsync(
+                            appContext, engine, options, pfd, renderer,
+                            pageIndex + 1, totalCount, extracted, previewPages);
+                }
+
+                @Override
+                public void onError(@NonNull IOException error) {
+                    if (pageBmp != scaledPreview && !pageBmp.isRecycled()) {
+                        pageBmp.recycle();
+                    }
+                    closeQuietly(renderer);
+                    closeQuietly(pfd);
+                    failOcr(engine, previewPages, error.getMessage());
+                }
             });
         });
     }
 
+    private void finishOcrSuccess(
+            @NonNull OcrEngine engine,
+            @NonNull OcrOptions options,
+            @NonNull StringBuilder extracted,
+            @NonNull List<Bitmap> previewPages,
+            int processedCount) {
+        closeQuietly(engine);
+        activeEngine = null;
+        if (cancelled) {
+            recycleList(previewPages);
+            return;
+        }
+        String finalText = extracted.toString().trim();
+        if (finalText.isEmpty()) {
+            finalText = "No readable text detected in this document.";
+        }
+        final OcrResult ocrResult = new OcrResult(finalText, Math.max(1, processedCount), options.getEngineType());
+
+        mainHandler.post(() -> {
+            if (!isAdded() || cancelled) {
+                recycleList(previewPages);
+                return;
+            }
+            if (ocrLoaderView != null) ocrLoaderView.stopAnimation();
+            loaderOverlay.setVisibility(View.GONE);
+            viewModel.setPreviewPages(previewPages);
+            viewModel.setLastResult(ocrResult);
+
+            getParentFragmentManager()
+                    .beginTransaction()
+                    .replace(R.id.ocr_fragment_container, new OcrOutputFragment())
+                    .addToBackStack("ocr_output")
+                    .commit();
+        });
+    }
+
+    private void failOcr(
+            @NonNull OcrEngine engine,
+            @NonNull List<Bitmap> previewPages,
+            @Nullable String message) {
+        closeQuietly(engine);
+        activeEngine = null;
+        recycleList(previewPages);
+        if (cancelled) {
+            return;
+        }
+        final String msg = message != null && !message.trim().isEmpty() ? message : "OCR failed";
+        mainHandler.post(() -> {
+            if (!isAdded()) return;
+            if (ocrLoaderView != null) ocrLoaderView.stopAnimation();
+            loaderOverlay.setVisibility(View.GONE);
+            Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private static void closeQuietly(@Nullable AutoCloseable closeable) {
+        if (closeable != null) {
+            try {
+                closeable.close();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     private void cancelOcr() {
         cancelled = true;
+        OcrEngine engine = activeEngine;
+        activeEngine = null;
+        if (engine != null) {
+            engine.cancel();
+            closeQuietly(engine);
+        }
         if (activeTask != null) {
             activeTask.cancel(true);
             activeTask = null;
@@ -704,6 +1113,11 @@ public class OcrInputFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        companionInstaller.cancel();
+        if (isDownloadingPaddle) {
+            ocrEngineProvider.cancelPreparation();
+            isDownloadingPaddle = false;
+        }
         cancelOcr();
         super.onDestroyView();
     }

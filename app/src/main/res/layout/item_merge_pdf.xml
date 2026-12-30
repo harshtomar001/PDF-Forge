@@ -7,37 +7,61 @@
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="12dp"
     android:layout_marginVertical="5dp"
+    android:clickable="true"
+    android:focusable="true"
     app:cardBackgroundColor="@color/color_surface_variant"
-    app:cardCornerRadius="12dp"
+    app:cardCornerRadius="14dp"
     app:cardElevation="0dp"
+    app:rippleColor="@color/color_surface_variant"
     app:strokeColor="@color/color_border"
     app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="12dp">
+        android:layout_height="wrap_content"
+        android:minHeight="72dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp">
 
-        <!-- Modern tinted PDF badge -->
-        <FrameLayout
-            android:id="@+id/pdfIconContainer"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+        <TextView
+            android:id="@+id/tvOrderBadge"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:background="@drawable/bg_merge_selected_pdf"
+            android:gravity="center"
+            android:textColor="@color/rgb_red"
+            android:textSize="11sp"
+            android:textStyle="bold"
             app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            tools:text="1" />
+
+        <!-- PDF first-page thumbnail with polished PDF badge fallback -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/pdfIconContainer"
+            android:layout_width="42dp"
+            android:layout_height="50dp"
+            android:layout_marginStart="10dp"
+            app:cardBackgroundColor="@color/color_surface"
+            app:cardCornerRadius="8dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/color_border"
+            app:strokeWidth="1dp"
+            app:layout_constraintStart_toEndOf="@id/tvOrderBadge"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_merge_pdf_file"
-                app:tint="@color/rgb_red"
+                android:id="@+id/ivPdfThumbnail"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_pdf_file_badge"
                 android:contentDescription="@null" />
 
-        </FrameLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <TextView
             android:id="@+id/tvFileName"
@@ -74,9 +98,9 @@
 
         <ImageView
             android:id="@+id/ivDragHandle"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="10dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:padding="11dp"
             android:src="@drawable/ic_merge_drag_handle"
             app:tint="@color/color_icon_secondary"
             android:contentDescription="@string/merge_drag_content_desc"
@@ -86,9 +110,9 @@
 
         <ImageView
             android:id="@+id/ivDelete"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="10dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:padding="11dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_merge_delete"
             app:tint="@color/rgb_red"

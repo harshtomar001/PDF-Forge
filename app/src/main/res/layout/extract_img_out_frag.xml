@@ -5,32 +5,18 @@
     android:id="@+id/extract_out_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/media_tool_bg">
+    android:background="@color/color_background">
 
     <!-- Header Toolbar -->
     <FrameLayout
         android:id="@+id/title_extract_out_Img"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/ocr_toolbar_bg"
+        android:background="@color/toolbar_blue"
+        android:elevation="2dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <View
-            android:layout_width="50dp"
-            android:layout_height="50dp"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="-17dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/ocr_bg_circle_light" />
-
-        <View
-            android:layout_width="70dp"
-            android:layout_height="70dp"
-            android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="-30dp"
-            android:background="@drawable/ocr_bg_circle_light" />
 
         <LinearLayout
             android:layout_width="match_parent"

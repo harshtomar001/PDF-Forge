@@ -429,46 +429,26 @@
 
                 </LinearLayout>
 
-                <!-- Google / Apple -->
+                <!-- Google -->
 
                 <LinearLayout
                     android:id="@+id/socialButtonsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/auth_section_spacing"
-                    android:orientation="horizontal"
-                    android:weightSum="2">
+                    android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/googleButton"
                         style="@style/Widget.PdfStudio.OutlinedButton"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="@dimen/auth_button_height"
-                        android:layout_marginEnd="@dimen/auth_social_button_spacing"
-                        android:layout_weight="1"
                         android:background="@drawable/bg_auth_social_button"
                         android:text="@string/google"
                         android:textAllCaps="false"
                         android:textColor="@color/colorTextPrimary"
                         android:textSize="15sp"
                         app:icon="@drawable/ic_google"
-                        app:iconGravity="textStart"
-                        app:iconPadding="10dp"
-                        app:iconTint="@null"
-                        app:strokeColor="@color/auth_social_btn_border" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/appleButton"
-                        style="@style/Widget.PdfStudio.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="@dimen/auth_button_height"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_auth_social_button"
-                        android:text="@string/apple"
-                        android:textAllCaps="false"
-                        android:textColor="@color/colorTextPrimary"
-                        android:textSize="15sp"
-                        app:icon="@drawable/ic_apple"
                         app:iconGravity="textStart"
                         app:iconPadding="10dp"
                         app:iconTint="@null"

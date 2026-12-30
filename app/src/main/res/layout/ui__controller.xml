@@ -144,7 +144,7 @@
 
 
     <!-- ===================== SCROLLABLE CONTENT ===================== -->
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/Linealayout"
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -220,90 +220,505 @@
                 layout="@layout/home_btns" />
 
 
-            <!-- ===================== RECENT FILES ===================== -->
+            <!-- ===================== DEVICE PDF LIBRARY ===================== -->
             <LinearLayout
+                android:id="@+id/layoutPdfLibrarySection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:backgroundTint="@null"
-                android:orientation="vertical"
-
-                android:layout_marginLeft="@dimen/margin_12dp"
-                android:layout_marginRight="@dimen/margin_12dp"
+                android:layout_marginStart="@dimen/margin_12dp"
                 android:layout_marginTop="8dp"
+                android:layout_marginEnd="@dimen/margin_12dp"
                 android:layout_marginBottom="@dimen/margin_20dp"
-                android:paddingBottom="@dimen/margin_18dp">
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/margin_12dp">
 
+                <!-- Header Row -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginStart="@dimen/margin_5dp"
-                    android:layout_marginEnd="8dp">
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="6dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/recentFiles"
-                        android:textSize="@dimen/margin_20dp"
-                        android:layout_marginLeft="@dimen/margin_20dp"
-                        android:textColor="@color/text_main"
-                        android:textStyle="normal" />
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/seeAllRecent"
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="PDF Library"
+                            android:textColor="@color/text_main"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvLibraryCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Loading PDFs..."
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddLibrarySource"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="8dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:text="See All ›"
-                        android:textColor="@color/color_see_all"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="6dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="+ Add"
+                        android:textAllCaps="false"
+                        android:textColor="@color/blue_color"
+                        android:textSize="12.5sp"
                         android:textStyle="bold"
-                        android:textSize="13sp" />
+                        android:visibility="gone"
+                        app:cornerRadius="18dp"
+                        app:strokeColor="@color/blue_color"
+                        app:strokeWidth="1.2dp" />
 
+                    <ImageButton
+                        android:id="@+id/btnRefreshLibrary"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@color/pdf_transparent"
+                        android:contentDescription="Refresh PDF library"
+                        android:padding="10dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_refresh"
+                        app:tint="@color/text_main" />
                 </LinearLayout>
 
-
-                <ImageView
+                <!-- Bulk Selection Action Bar (shown only in multi-select mode) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/layoutLibrarySelectionToolbar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
                     android:visibility="gone"
-                    android:id="@+id/no_recentFile_Img"
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
-                    android:layout_marginTop="@dimen/margin_18dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/history_icon_transparent"
-                    />
+                    app:cardBackgroundColor="@color/color_surface"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/blue_color"
+                    app:strokeWidth="1.2dp">
 
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp">
 
-                <TextView
-                    android:visibility="gone"
-                    android:id="@+id/no_recent_fileText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:layout_marginTop="@dimen/margin_5dp"
-                    android:layout_marginBottom="@dimen/margin_18dp"
-                    android:text="@string/no_recent_files"
-                    android:textSize="22sp"
-                    android:textColor="@color/home_empty_recent_text"
-                    android:textStyle="bold"
-                    android:gravity="center"
-                    android:fontFamily="@font/inconsolata_condensed_bold"
-                    android:layout_gravity="center"
-                    />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
+                            <CheckBox
+                                android:id="@+id/cbLibrarySelectAll"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="6dp"
+                                android:button="@drawable/bg_library_checkbox_selector"
+                                app:buttonTint="@null"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="4dp"
+                                android:text="Select all"
+                                android:textColor="@color/text_main"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvLibrarySelectionCount"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="end"
+                                android:paddingEnd="4dp"
+                                android:text="0 selected"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnBulkClearSelection"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:minWidth="0dp"
+                                android:paddingHorizontal="10dp"
+                                android:text="Clear"
+                                android:textAllCaps="false"
+                                android:textColor="@color/blue_color"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <HorizontalScrollView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:scrollbars="none">
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnBulkShare"
+                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="38dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="12dp"
+                                    android:text="Share"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_main"
+                                    android:textSize="12.5sp"
+                                    app:cornerRadius="10dp"
+                                    app:icon="@drawable/ic_share"
+                                    app:iconPadding="6dp"
+                                    app:iconSize="16dp"
+                                    app:iconTint="@color/blue_color"
+                                    app:strokeColor="@color/color_border"
+                                    app:strokeWidth="1dp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnBulkRemoveLibrary"
+                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="38dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="12dp"
+                                    android:text="Remove"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_main"
+                                    android:textSize="12.5sp"
+                                    app:cornerRadius="10dp"
+                                    app:icon="@drawable/ic_close"
+                                    app:iconPadding="6dp"
+                                    app:iconSize="16dp"
+                                    app:iconTint="@color/text_secondary"
+                                    app:strokeColor="@color/color_border"
+                                    app:strokeWidth="1dp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnBulkDeleteDevice"
+                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="38dp"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="12dp"
+                                    android:text="Delete"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/color_error"
+                                    android:textSize="12.5sp"
+                                    app:cornerRadius="10dp"
+                                    app:icon="@drawable/ic_delete"
+                                    app:iconPadding="6dp"
+                                    app:iconSize="16dp"
+                                    app:iconTint="@color/color_error"
+                                    app:strokeColor="@color/color_error"
+                                    app:strokeWidth="1dp" />
+                            </LinearLayout>
+                        </HorizontalScrollView>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Selected SAF Folder Chips -->
+                <HorizontalScrollView
+                    android:id="@+id/hsSafFolders"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:scrollbars="none"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/layoutSafFolderChips"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="4dp" />
+                </HorizontalScrollView>
+
+                <!-- Search & Sort Controls -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:id="@+id/linearLayout_recent_files"
-                    android:layout_marginTop="@dimen/margin_15dp"
-                    />
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_field_outline"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="6dp">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_search"
+                            app:tint="@color/text_secondary" />
+
+                        <EditText
+                            android:id="@+id/etLibrarySearch"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:background="@android:color/transparent"
+                            android:hint="Search PDFs by name or folder..."
+                            android:imeOptions="actionSearch"
+                            android:importantForAutofill="no"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:textColor="@color/text_main"
+                            android:textColorHint="@color/text_secondary"
+                            android:textSize="13.5sp" />
+
+                        <ImageButton
+                            android:id="@+id/btnClearLibrarySearch"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Clear search"
+                            android:padding="7dp"
+                            android:src="@drawable/ic_close"
+                            android:visibility="gone"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLibrarySort"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="Newest"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_main"
+                        android:textSize="12.5sp"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_sort"
+                        app:iconPadding="4dp"
+                        app:iconSize="16dp"
+                        app:iconTint="@color/blue_color"
+                        app:strokeColor="@color/color_border"
+                        app:strokeWidth="1dp" />
+                </LinearLayout>
+
+                <!-- Revoked Permission Banner -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/layoutLibraryPermissionBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/color_surface"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/color_error"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="12dp">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_warning"
+                            app:tint="@color/color_error" />
+
+                        <TextView
+                            android:id="@+id/tvPermissionBannerText"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:text="A selected folder's permission was revoked. Re-select or remove it."
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/btnRegrantFolder"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="6dp"
+                            android:text="Select"
+                            android:textColor="@color/blue_color"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Loading State -->
+                <LinearLayout
+                    android:id="@+id/layoutLibraryLoading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingVertical="24dp"
+                    android:visibility="gone">
+
+                    <ProgressBar
+                        android:layout_width="22dp"
+                        android:layout_height="22dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="Scanning PDFs..."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- Populated Library RecyclerView (non-nested, expands naturally inside NestedScrollView) -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvDevicePdfLibrary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never" />
+
+                <!-- Empty / Error State -->
+                <LinearLayout
+                    android:id="@+id/layoutLibraryEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="20dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/no_recentFile_Img"
+                        android:layout_width="88dp"
+                        android:layout_height="88dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_empty_pdf_library" />
+
+                    <TextView
+                        android:id="@+id/no_recent_fileText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center"
+                        android:text="No PDFs found"
+                        android:textColor="@color/text_main"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvLibraryEmptySubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:text="Select a device folder to browse PDFs on your phone."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnEmptySelectFolder"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="Add Folder"
+                            android:textAllCaps="false"
+                            android:textColor="@color/color_on_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/blue_color"
+                            app:cornerRadius="12dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnEmptyBrowsePdfs"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="Browse PDFs"
+                            android:textAllCaps="false"
+                            android:textColor="@color/blue_color"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="12dp"
+                            app:strokeColor="@color/blue_color"
+                            app:strokeWidth="1.2dp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnEmptyRefreshLibrary"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="6dp"
+                        android:text="Refresh"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        app:icon="@drawable/ic_refresh"
+                        app:iconPadding="6dp"
+                        app:iconSize="16dp"
+                        app:iconTint="@color/text_secondary" />
+                </LinearLayout>
 
             </LinearLayout>
 
@@ -323,7 +738,7 @@
 
         </LinearLayout>
 
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
     <include
         android:id="@+id/rateApp"

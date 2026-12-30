@@ -11,10 +11,10 @@
     android:paddingBottom="@dimen/spacing_md">
 
     <View
-        android:layout_width="40dp"
+        android:layout_width="36dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:background="@color/color_divider" />
+        android:background="@drawable/bg_card_surface_rounded" />
 
     <TextView
         android:layout_width="wrap_content"

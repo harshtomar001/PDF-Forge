@@ -22,7 +22,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.github.barteksc.pdfviewer.PDFView;
+import com.harsh.pdfstudio.viewer.NativePdfViewerView;
 import com.harsh.pdfstudio.creation.PDF_Compression;
 import com.harsh.pdfstudio.model.FileItem;
 import com.harsh.pdfstudio.ui.PdfViewerActivity;
@@ -118,7 +118,7 @@ public class Batch3DCompressionAndViewerBenchmarkTest {
             while (System.nanoTime() < deadlineNs && loadedPages[0] < 6) {
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
                 scenario.onActivity(activity -> {
-                    PDFView pdfView = activity.findViewById(R.id.pdfView);
+                    NativePdfViewerView pdfView = activity.findViewById(R.id.pdfView);
                     if (pdfView != null) {
                         loadedPages[0] = pdfView.getPageCount();
                     }
@@ -129,7 +129,7 @@ public class Batch3DCompressionAndViewerBenchmarkTest {
 
             long navStartNs = System.nanoTime();
             scenario.onActivity(activity -> {
-                PDFView pdfView = activity.findViewById(R.id.pdfView);
+                NativePdfViewerView pdfView = activity.findViewById(R.id.pdfView);
                 assertNotNull(pdfView);
                 pdfView.jumpTo(4, false);
             });

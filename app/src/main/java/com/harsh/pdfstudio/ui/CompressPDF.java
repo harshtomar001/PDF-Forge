@@ -677,7 +677,13 @@ public class CompressPDF extends FontBaseActivity {
                     }
 
                     File dir = com.harsh.pdfstudio.utils.FileCacheUtils.getSharedExportsDir(CompressPDF.this);
-                    out = new File(dir, "compressed_" + s.jobId + ".pdf");
+                    String safeJobId = s.jobId != null
+                            ? s.jobId.replaceAll("[^A-Za-z0-9_-]", "_")
+                            : "job";
+                    out = new File(dir, "compressed_" + safeJobId + ".pdf");
+                    if (!out.getCanonicalPath().startsWith(dir.getCanonicalPath() + File.separator)) {
+                        throw new IOException("Invalid output file path");
+                    }
 
                     long total = 0;
 

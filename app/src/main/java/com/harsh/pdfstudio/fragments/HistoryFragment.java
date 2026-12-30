@@ -246,7 +246,7 @@ public class HistoryFragment extends Fragment {
     private void showHistoryMenu(View anchor) {
 
         PopupMenu popupMenu =
-                new PopupMenu(requireContext(), anchor);
+                new PopupMenu(requireContext(), anchor, android.view.Gravity.END, 0, R.style.PopupMenuStyle);
 
         popupMenu.getMenu().add(0, 1, 0, "Refresh");
         popupMenu.getMenu().add(0, 2, 1, "Clear all history");
@@ -388,7 +388,13 @@ public class HistoryFragment extends Fragment {
             return;
         }
         sortBtn.setOnClickListener(anchor -> {
-            PopupMenu popup = new PopupMenu(requireContext(), anchor);
+            PopupMenu popup = new PopupMenu(
+                    requireContext(),
+                    anchor,
+                    android.view.Gravity.END,
+                    0,
+                    R.style.PopupMenuStyle
+            );
             popup.getMenu().add(0, SORT_NEWEST, 0, "Newest First");
             popup.getMenu().add(0, SORT_LARGEST, 1, "Largest Size");
             popup.getMenu().add(0, SORT_NAME_AZ, 2, "Name A–Z");

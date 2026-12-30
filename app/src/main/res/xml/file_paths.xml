@@ -38,5 +38,8 @@
     <cache-path
         name="editor_exports"
         path="editor_exports/" />
+    <cache-path
+        name="companion_apk"
+        path="companion_apk/" />
 
 </paths>

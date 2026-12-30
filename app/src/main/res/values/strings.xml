@@ -77,20 +77,20 @@
             <h3>2. Online Conversion &amp; Server Transmission</h3>
             <p>Certain features require server-side processing:</p>
             <ul>
-            <li><b>DOCX to PDF &amp; PPTX to PDF:</b> Selected Word or PowerPoint files are transmitted over encrypted HTTPS to our conversion backend and returned as PDF files.</li>
-            <li><b>Large-File Compression:</b> Very large PDFs that exceed on-device compression limits may be transmitted to our compression endpoint to complete processing.</li>
+            <li><b>DOCX to PDF &amp; PPTX to PDF:</b> Selected Word or PowerPoint files (along with a device identifier for rate limiting) are transmitted over encrypted HTTPS to our conversion backend. Files are stored temporarily in container storage, scheduled for deletion when the response completes, with a 2-hour orphan-cleanup fallback.</li>
+            <li><b>Online PDF Compression:</b> Very large PDFs that exceed on-device compression limits may be transmitted over encrypted HTTPS to our compression backend and stored temporarily in container-local job storage. Completed and failed jobs are deleted explicitly or by background cleanup configured after 120 minutes (active or queued jobs may remain until processing finishes).</li>
             </ul>
-            <p>Documents sent for online conversion are used solely to fulfill your request and are not stored permanently on our servers.</p>
+            <p>While our backend code does not store documents permanently, hosting-provider-level access logs, diagnostics, or backups (such as on Render or Microsoft Azure) have not been independently verified.</p>
 
             <h3>3. Optional Account &amp; Feedback</h3>
             <ul>
-            <li><b>Account Sign-In (Optional):</b> You can use PDF Forge without creating an account. If you choose to sign in via Firebase Authentication, we access your basic profile information (such as display name and email address) solely to display your profile in the app.</li>
-            <li><b>Feedback:</b> If you submit feedback in the app, the message and details you provide are stored via Firebase to help us fix issues and improve PDF Forge.</li>
+            <li><b>Account Sign-In (Optional):</b> You can use PDF Forge without creating an account. If you choose to sign in with Email/Password or Google Sign-In via Firebase Authentication, we access your basic profile information (such as display name and email address) solely to display your profile in the app.</li>
+            <li><b>Feedback:</b> If you submit feedback in the app, your rating, feedback category, message, and an Android device identifier are sent to Firebase Realtime Database to help us diagnose issues and improve PDF Forge.</li>
             </ul>
 
             <h3>4. Analytics &amp; Advertising</h3>
             <ul>
-            <li><b>Analytics:</b> PDF Forge uses Firebase Analytics to understand general app stability and feature usage. Document contents are never included in analytics events.</li>
+            <li><b>Analytics:</b> PDF Forge uses Firebase Analytics to understand general app stability and feature usage. Firebase Analytics uses app/device identifiers and declares the Android Advertising ID (<b>AD_ID</b>) permission. Document contents are not included in analytics events.</li>
             <li><b>Advertising:</b> PDF Forge does not include third-party ad networks and does not sell or rent your personal data.</li>
             </ul>
 

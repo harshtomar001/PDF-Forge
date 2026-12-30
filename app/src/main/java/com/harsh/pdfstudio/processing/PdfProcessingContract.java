@@ -40,6 +40,7 @@ public final class PdfProcessingContract {
     public static final String ERR_OOM = "ERR_OOM";
     public static final String ERR_TRANSIENT_IO = "ERR_TRANSIENT_IO";
     public static final String ERR_NETWORK = "ERR_NETWORK";
+    public static final String ERR_AUTH = "ERR_AUTH";
     public static final String ERR_UNSUPPORTED_OP = "ERR_UNSUPPORTED_OP";
     public static final String ERR_CANCELLED = "ERR_CANCELLED";
 

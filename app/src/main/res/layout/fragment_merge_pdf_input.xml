@@ -13,10 +13,10 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="@color/rgb_red"
+        android:elevation="2dp"
         android:paddingHorizontal="@dimen/spacing_sm"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -25,32 +25,35 @@
             android:id="@+id/ivBack"
             android:layout_width="@dimen/merge_touch_target"
             android:layout_height="@dimen/merge_touch_target"
-            android:padding="10dp"
+            android:padding="12dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_merge_back"
             app:tint="@color/color_on_primary"
             android:contentDescription="@string/merge_back_content_desc"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
 
         <TextView
             android:id="@+id/tvToolbarTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
             android:text="@string/merge_title"
             android:textColor="@color/color_on_primary"
             android:textSize="20sp"
             android:textStyle="bold"
             app:layout_constraintStart_toEndOf="@id/ivBack"
             app:layout_constraintEnd_toStartOf="@id/ivHelp"
-            app:layout_constraintTop_toTopOf="@id/ivBack" />
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toTopOf="@id/tvToolbarSubtitle"
+            app:layout_constraintVertical_chainStyle="packed" />
 
         <TextView
             android:id="@+id/tvToolbarSubtitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
             android:layout_marginTop="2dp"
             android:text="@string/merge_subtitle"
             android:textColor="@color/pdf_studio_white_70"
@@ -58,8 +61,9 @@
             android:maxLines="1"
             android:ellipsize="end"
             app:layout_constraintStart_toStartOf="@id/tvToolbarTitle"
-            app:layout_constraintEnd_toStartOf="@id/ivHelp"
-            app:layout_constraintTop_toBottomOf="@id/tvToolbarTitle" />
+            app:layout_constraintEnd_toEndOf="@id/tvToolbarTitle"
+            app:layout_constraintTop_toBottomOf="@id/tvToolbarTitle"
+            app:layout_constraintBottom_toBottomOf="parent" />
 
         <ImageView
             android:id="@+id/ivHelp"
@@ -71,12 +75,14 @@
             app:tint="@color/color_on_primary"
             android:contentDescription="@string/merge_help_content_desc"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- ============ SCROLLABLE CONTENT ============ -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/mergeScrollView"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:fillViewport="true"
@@ -84,7 +90,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/toolbarContainer"
-        app:layout_constraintBottom_toBottomOf="parent">
+        app:layout_constraintBottom_toTopOf="@id/bottomActionContainer">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -92,99 +98,95 @@
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/merge_screen_padding"
             android:paddingTop="@dimen/spacing_md"
-            android:paddingBottom="@dimen/spacing_xl">
+            android:paddingBottom="@dimen/spacing_lg">
 
             <!-- ============ ADD PDF CARD (shown when empty) ============ -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/uploadCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="@dimen/merge_card_radius"
-                app:cardElevation="2dp"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
                 app:strokeWidth="1dp"
                 app:strokeColor="@color/color_border"
                 app:cardBackgroundColor="@color/color_surface">
 
                 <LinearLayout
+                    android:id="@+id/uploadArea"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:background="@drawable/bg_merge_upload_area"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingVertical="20dp"
+                    android:paddingHorizontal="@dimen/spacing_md">
 
-                    <LinearLayout
-                        android:id="@+id/uploadArea"
-                        android:layout_width="match_parent"
+                    <FrameLayout
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/bg_merge_selected_pdf">
+
+                        <ImageView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_pdf_file_badge"
+                            android:contentDescription="@null" />
+
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_merge_upload_area"
-                        android:orientation="vertical"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/merge_add_pdf_title"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/color_text_primary"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
                         android:gravity="center"
-                        android:paddingVertical="20dp"
-                        android:paddingHorizontal="@dimen/spacing_md">
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="@string/merge_add_pdf_subtitle"
+                        android:textColor="@color/color_text_secondary"
+                        android:textSize="13sp" />
 
-                        <FrameLayout
-                            android:layout_width="52dp"
-                            android:layout_height="52dp"
-                            android:background="@drawable/bg_merge_selected_pdf">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnBrowseFiles"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="16dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingHorizontal="20dp"
+                        android:text="@string/merge_browse_files"
+                        android:textAllCaps="false"
+                        android:textColor="@color/color_on_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:icon="@drawable/ic_merge_browse_folder"
+                        app:iconSize="20dp"
+                        app:iconPadding="8dp"
+                        app:iconTint="@color/color_on_primary"
+                        app:iconGravity="textStart"
+                        app:backgroundTint="@color/rgb_red"
+                        app:cornerRadius="12dp" />
 
-                            <ImageView
-                                android:layout_width="26dp"
-                                android:layout_height="26dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_merge_pdf_file"
-                                app:tint="@color/rgb_red"
-                                android:contentDescription="@null" />
-
-                        </FrameLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_sm"
-                            android:text="@string/merge_add_pdf_title"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:textColor="@color/color_text_primary"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:gravity="center"
-                            android:ellipsize="end"
-                            android:maxLines="2"
-                            android:text="@string/merge_add_pdf_subtitle"
-                            android:textColor="@color/color_text_secondary"
-                            android:textSize="13sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnBrowseFiles"
-                            android:layout_width="wrap_content"
-                            android:layout_height="46dp"
-                            android:layout_marginTop="@dimen/spacing_md"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:text="@string/merge_browse_files"
-                            android:textAllCaps="false"
-                            android:textColor="@color/color_on_primary"
-                            app:icon="@drawable/ic_merge_browse_folder"
-                            app:iconSize="@dimen/margin_24dp"
-                            app:iconTint="@color/color_on_primary"
-                            app:iconGravity="textStart"
-                            app:backgroundTint="@color/rgb_red"
-                            app:cornerRadius="12dp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_sm"
-                            android:text="@string/merge_multiple_files_hint"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:textColor="@color/color_text_secondary"
-                            android:textSize="12sp" />
-
-                    </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/merge_multiple_files_hint"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/color_text_secondary"
+                        android:textSize="12sp" />
 
                 </LinearLayout>
 
@@ -195,7 +197,7 @@
                 android:id="@+id/btnAddMorePdfs"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="Add More PDFs"
@@ -204,7 +206,7 @@
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:visibility="gone"
-                app:cornerRadius="12dp"
+                app:cornerRadius="14dp"
                 app:icon="@drawable/add_btn"
                 app:iconGravity="textStart"
                 app:iconPadding="8dp"
@@ -585,28 +587,51 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ============ MERGE BUTTON ============ -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnMergePdfs"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/merge_button_height"
-                android:layout_marginTop="@dimen/spacing_lg"
-                android:background="@drawable/bg_merge_button"
-                android:enabled="false"
-                android:text="@string/merge_button"
-                android:textAllCaps="false"
-                android:textColor="@color/color_on_primary"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                app:icon="@drawable/merge_pdf_icon_paths"
-                app:iconTint="@null"
-                app:iconSize="@dimen/margin_40dp"
-                app:iconGravity="textStart"
-                app:backgroundTint="@null" />
-
         </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
+
+    <!-- ============ PINNED BOTTOM MERGE ACTION BAR ============ -->
+    <LinearLayout
+        android:id="@+id/bottomActionContainer"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/color_surface"
+        android:elevation="6dp"
+        android:orientation="vertical"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/color_divider" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMergePdfs"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginHorizontal="@dimen/merge_screen_padding"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:enabled="false"
+            android:text="@string/merge_button"
+            android:textAllCaps="false"
+            android:textColor="@color/color_on_primary"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/rgb_red"
+            app:cornerRadius="14dp"
+            app:icon="@drawable/merge_pdf_icon_paths"
+            app:iconGravity="textStart"
+            app:iconPadding="10dp"
+            app:iconSize="20dp"
+            app:iconTint="@color/color_on_primary" />
+
+    </LinearLayout>
 
 
     <include

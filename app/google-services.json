@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "790627115842",
+    "firebase_url": "https://pdfstudio-e6658-default-rtdb.asia-southeast1.firebasedatabase.app",
     "project_id": "pdfstudio-e6658",
     "storage_bucket": "pdfstudio-e6658.firebasestorage.app"
   },
@@ -12,7 +13,20 @@
           "package_name": "com.harsh.pdfstudio"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "790627115842-i9finvh28ojjt1mved0ka19p426f1g0f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.harsh.pdfstudio",
+            "certificate_hash": "a545bdef04f710a872a658e6f1ad1a223c4402be"
+          }
+        },
+        {
+          "client_id": "790627115842-nu4ir6e3atkh8q1k8fp0sm4tkl69i8tc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCGs_IaIhaOnOYiL45ZgiYl4h0boZQ8eVc"
@@ -20,7 +34,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "790627115842-nu4ir6e3atkh8q1k8fp0sm4tkl69i8tc.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

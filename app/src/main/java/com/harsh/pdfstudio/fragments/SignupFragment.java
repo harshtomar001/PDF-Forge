@@ -42,8 +42,6 @@ public class SignupFragment extends Fragment {
         void onLoginClicked();
 
         void onGoogleClicked();
-
-        void onAppleClicked();
     }
 
     private SignupActionListener listener;
@@ -318,14 +316,6 @@ public class SignupFragment extends Fragment {
             }
         });
 
-        binding.appleButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onAppleClicked();
-            } else if (getActivity() instanceof SignupActionListener) {
-                ((SignupActionListener) getActivity()).onAppleClicked();
-            }
-        });
-
 
         binding.loginLink.setOnClickListener(v ->{
 
@@ -356,7 +346,7 @@ public class SignupFragment extends Fragment {
             try {
                 android.content.Intent intent = new android.content.Intent(
                         android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://pdfstudioapp.github.io/pdfstudio.github.io/terms_and_conditions.html")
+                        android.net.Uri.parse("https://pdfstudioapp.github.io/pdfstudio.github.io/terms_services.html")
                 );
                 startActivity(intent);
             } catch (android.content.ActivityNotFoundException e) {
@@ -591,6 +581,20 @@ public class SignupFragment extends Fragment {
     }
 
 
+    public void setGoogleAuthLoading(boolean loading, @Nullable String message) {
+        if (binding == null) {
+            return;
+        }
+        if (loading) {
+            binding.loaderLayout.loaderText.setText(
+                    message != null ? message : "Signing in with Google..."
+            );
+            showLoader();
+        } else {
+            hideLoader();
+        }
+    }
+
     private void showLoader(){
 
         if (binding != null){
@@ -638,7 +642,6 @@ public class SignupFragment extends Fragment {
         binding.confirmPasswordEditText.setEnabled(!loading);
         binding.termsCheckBox.setEnabled(!loading);
         binding.googleButton.setEnabled(!loading);
-        binding.appleButton.setEnabled(!loading);
         binding.loginLink.setEnabled(!loading);
         binding.backButton.setEnabled(!loading);
 

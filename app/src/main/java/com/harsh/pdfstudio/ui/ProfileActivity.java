@@ -46,7 +46,7 @@ public class ProfileActivity extends FontBaseActivity {
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
 
-        if (user == null) {
+        if (user == null || user.isAnonymous()) {
             Intent intent = new Intent(this, AuthActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
@@ -94,7 +94,7 @@ public class ProfileActivity extends FontBaseActivity {
         FirebaseUser user =
                 FirebaseAuth.getInstance().getCurrentUser();
 
-        if (user == null) {
+        if (user == null || user.isAnonymous()) {
             return;
         }
 

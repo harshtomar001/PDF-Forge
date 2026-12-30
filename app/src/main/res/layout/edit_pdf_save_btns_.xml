@@ -73,7 +73,7 @@
             android:paddingTop="@dimen/margin_5dp"
             android:paddingBottom="@dimen/margin_5dp"
             android:textStyle="bold"
-            android:textColor="@color/purple_"
+            android:textColor="@color/blue_color"
             />
 
 
@@ -116,7 +116,7 @@
                     app:backgroundTint="@null"
                     android:backgroundTint="@null"
                     app:strokeWidth="2dp"
-                    app:strokeColor="@color/purple"
+                    app:strokeColor="@color/blue_color"
                     android:background="@drawable/add_img_bg"
                     android:text="Add Images"
                     android:textColor="@color/color_primary"

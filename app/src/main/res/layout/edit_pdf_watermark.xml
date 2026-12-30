@@ -97,13 +97,27 @@
             <EditText
                 android:id="@+id/edt_watermark_text"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
                 android:layout_marginTop="18dp"
                 android:background="@drawable/bg_input_box_"
                 android:hint="Enter watermark text"
                 android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="@color/color_text_primary"
                 android:textColorHint="@color/color_text_tertiary" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switch_watermark_multiline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:checked="false"
+                android:text="Allow multi-line text"
+                android:textColor="@color/color_text_secondary"
+                android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/upload_watermark_image"

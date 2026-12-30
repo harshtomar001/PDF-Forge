@@ -20,6 +20,7 @@ import java.io.InputStream;
 
 public class DocxViewerActivity extends FontBaseActivity {
 
+    private static final int MAX_DOCX_BYTES = 25 * 1024 * 1024;
     private WebView webView;
     private boolean isPageFinished = false;
     private String pendingBase64 = null;
@@ -125,8 +126,14 @@ public class DocxViewerActivity extends FontBaseActivity {
             }
             if (context != null && context.getApplicationInfo() != null
                     && context.getApplicationInfo().dataDir != null) {
-                String dataDir = context.getApplicationInfo().dataDir;
-                if (path.startsWith(dataDir)) {
+                try {
+                    String canonicalTarget = new java.io.File(path).getCanonicalPath();
+                    String canonicalDataDir = new java.io.File(context.getApplicationInfo().dataDir).getCanonicalPath();
+                    if (canonicalTarget.equals(canonicalDataDir)
+                            || canonicalTarget.startsWith(canonicalDataDir + java.io.File.separator)) {
+                        return false;
+                    }
+                } catch (java.io.IOException e) {
                     return false;
                 }
             }
@@ -165,7 +172,17 @@ public class DocxViewerActivity extends FontBaseActivity {
 
             byte[] data = new byte[8192];
             int nRead;
+            int totalRead = 0;
             while ((nRead = inputStream.read(data)) != -1) {
+                totalRead += nRead;
+                if (totalRead > MAX_DOCX_BYTES) {
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        errorMessage = "Document is too large to preview safely (max 25 MB).";
+                        checkAndRender();
+                    });
+                    return;
+                }
                 buffer.write(data, 0, nRead);
             }
 

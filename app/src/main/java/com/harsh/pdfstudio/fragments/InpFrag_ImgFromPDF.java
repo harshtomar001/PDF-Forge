@@ -29,7 +29,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.adapter.ExtractPdfPagesAdapter;
 import com.harsh.pdfstudio.model.FileItem;
@@ -538,20 +538,62 @@ public class InpFrag_ImgFromPDF extends Fragment {
         formatValueView.setText(selectedFormatIdx == 0 ? "Original" : FORMAT_VALUES[selectedFormatIdx]);
     }
 
+    private static final String[] QUALITY_DESCRIPTIONS = {
+            "Keep embedded image resolution and encoding",
+            "Maximum clarity with minimal compression",
+            "Balanced image clarity and file size",
+            "Smaller file size for quick sharing"
+    };
+    private static final String[] FORMAT_DESCRIPTIONS = {
+            "Preserve each image's original format",
+            "Standard compressed format for photos",
+            "Lossless format with transparency support",
+            "Modern compact format for web and mobile"
+    };
+
     private void showOptionPickerDialog(
             String title,
             String[] items,
             int checkedIndex,
             OnOptionSelected callback
     ) {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(title)
-                .setSingleChoiceItems(items, checkedIndex, (dialog, which) -> {
-                    callback.onSelected(which);
-                    dialog.dismiss();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        boolean isQuality = "Image quality".equalsIgnoreCase(title);
+        String subtitle = isQuality
+                ? "Choose the resolution and compression for extracted images"
+                : "Select the output format for extracted images";
+        String[] descriptions = isQuality ? QUALITY_DESCRIPTIONS : FORMAT_DESCRIPTIONS;
+
+        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
+        View sheetView = getLayoutInflater().inflate(R.layout.bottom_sheet_image_option_picker, null);
+        TextView tvTitle = sheetView.findViewById(R.id.tvSheetTitle);
+        TextView tvSubtitle = sheetView.findViewById(R.id.tvSheetSubtitle);
+        LinearLayout container = sheetView.findViewById(R.id.optionsContainer);
+
+        tvTitle.setText(title);
+        tvSubtitle.setText(subtitle);
+
+        for (int i = 0; i < items.length; i++) {
+            final int index = i;
+            View row = getLayoutInflater().inflate(R.layout.item_image_option_row, container, false);
+            android.widget.RadioButton radio = row.findViewById(R.id.radioOption);
+            TextView tvOptTitle = row.findViewById(R.id.tvOptionTitle);
+            TextView tvOptDesc = row.findViewById(R.id.tvOptionDesc);
+
+            boolean selected = (i == checkedIndex);
+            row.setSelected(selected);
+            radio.setChecked(selected);
+            tvOptTitle.setText(items[i]);
+            tvOptDesc.setText(i < descriptions.length ? descriptions[i] : "");
+
+            row.setOnClickListener(v -> {
+                callback.onSelected(index);
+                dialog.dismiss();
+            });
+            container.addView(row);
+        }
+
+        dialog.setContentView(sheetView);
+        dialog.show();
     }
 
     private int parsePageOrDefault(String raw, int fallback) {

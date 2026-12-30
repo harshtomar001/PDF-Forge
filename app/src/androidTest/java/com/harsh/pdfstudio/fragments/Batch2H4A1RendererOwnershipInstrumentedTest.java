@@ -433,11 +433,19 @@ public class Batch2H4A1RendererOwnershipInstrumentedTest {
                 splitFrag.list.clear();
                 splitFrag.list.add(new FileItem(splitCorrupt.getName(), Uri.fromFile(splitCorrupt), splitCorrupt.length(), 2));
                 invokeNoArg(splitFrag, "updateUi");
+            });
+            long corruptDeadline = System.currentTimeMillis() + 3000L;
+            while (hasOpenFdForPath(splitCorrupt) && System.currentTimeMillis() < corruptDeadline) {
+                Thread.sleep(25);
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(activity -> {
+                SplitPdf_Inp_Frag splitFrag = getSplitInpFrag(activity);
                 assertNull(getField(splitFrag, "activePdfRenderer"));
                 assertNull(getField(splitFrag, "activePfd"));
-                assertFalse("Corrupt split PDF PFD must not remain open in /proc/self/fd",
-                        hasOpenFdForPath(splitCorrupt));
             });
+            assertFalse("Corrupt split PDF PFD must not remain open in /proc/self/fd",
+                    hasOpenFdForPath(splitCorrupt));
         }
     }
 

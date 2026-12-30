@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="46dp"
+    android:height="46dp"
+    android:viewportWidth="34"
+    android:viewportHeight="34">
+    <group
+        android:translateX="-9"
+        android:translateY="-8">
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#D32F2F"
+            android:strokeWidth="2"
+            android:pathData="M13,10 L26,10 L32,16 L32,35 C32,36.1 31.1,37 30,37 L13,37 C11.9,37 11,36.1 11,35 L11,12 C11,10.9 11.9,10 13,10 Z" />
+        <path
+            android:strokeColor="#FCA5A5"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:pathData="M16,18 L25,18 M16,23 L22,23" />
+        <!-- Photo Badge -->
+        <path
+            android:fillColor="#D32F2F"
+            android:pathData="M24,24 L38,24 A3,3 0 0,1 41,27 L41,37 A3,3 0 0,1 38,40 L24,40 A3,3 0 0,1 21,37 L21,27 A3,3 0 0,1 24,24 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M24,37 L28.5,31.5 L31.5,35 L34,32 L38,37 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M26.5,28.5 A1.5,1.5 0 1,1 26.49,28.5 Z" />
+    </group>
+</vector>

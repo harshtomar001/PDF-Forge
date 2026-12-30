@@ -1212,7 +1212,7 @@ public class Edit_pdf_Inp_frag extends Fragment {
     }
 
     private void showBottomOptionsMenu(View anchor) {
-        PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
+        PopupMenu popupMenu = new PopupMenu(requireContext(), anchor, Gravity.END, 0, R.style.PopupMenuStyle);
         popupMenu.getMenu().add(0, 1, 0, "Rotate");
         popupMenu.getMenu().add(0, 2, 1, "Crop");
         popupMenu.getMenu().add(0, 3, 2, "Watermark");

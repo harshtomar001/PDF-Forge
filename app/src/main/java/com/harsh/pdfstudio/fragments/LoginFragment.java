@@ -224,13 +224,6 @@ public class LoginFragment extends Fragment {
             }
         });
 
-        binding.appleButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onGoogleClicked();
-            }
-            Toast.makeText(requireContext(), "Apple Sign-In is not configured yet", Toast.LENGTH_SHORT).show();
-        });
-
         binding.forgotPassword.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onForgotPasswordClicked();
@@ -249,6 +242,27 @@ public class LoginFragment extends Fragment {
 
     }
 
+
+    public void setGoogleAuthLoading(boolean loading, @Nullable String message) {
+        if (binding == null) {
+            return;
+        }
+        binding.loginButton.setEnabled(!loading);
+        binding.googleButton.setEnabled(!loading);
+        binding.emailEditText.setEnabled(!loading);
+        binding.passwordEditText.setEnabled(!loading);
+        binding.forgotPassword.setEnabled(!loading);
+        binding.signUpLink.setEnabled(!loading);
+        binding.backButton.setEnabled(!loading);
+        if (loading) {
+            binding.loaderLayout.loaderText.setText(
+                    message != null ? message : "Signing in with Google..."
+            );
+            showLoader();
+        } else {
+            hideLoader();
+        }
+    }
 
     private void showLoader(){
 

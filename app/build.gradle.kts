@@ -75,16 +75,59 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk {
-            abiFilters += listOf(
-                "arm64-v8a",
-                "armeabi-v7a",
-                "x86_64"
-            )
+
+        val apkUrl = resolveSigningParam("PADDLEOCR_COMPANION_APK_URL") ?: ""
+        val apkSha256 = resolveSigningParam("PADDLEOCR_COMPANION_APK_SHA256") ?: ""
+        val arm64Url = resolveSigningParam("PADDLEOCR_COMPANION_ARM64_APK_URL") ?: ""
+        val arm64Sha256 = resolveSigningParam("PADDLEOCR_COMPANION_ARM64_APK_SHA256") ?: ""
+        val armeabiUrl = resolveSigningParam("PADDLEOCR_COMPANION_ARMEABI_V7A_APK_URL") ?: ""
+        val armeabiSha256 = resolveSigningParam("PADDLEOCR_COMPANION_ARMEABI_V7A_APK_SHA256") ?: ""
+        val x8664Url = resolveSigningParam("PADDLEOCR_COMPANION_X86_64_APK_URL") ?: ""
+        val x8664Sha256 = resolveSigningParam("PADDLEOCR_COMPANION_X86_64_APK_SHA256") ?: ""
+        val playUrl = resolveSigningParam("PADDLEOCR_PLAY_STORE_URL") ?: ""
+        buildConfigField("String", "PADDLEOCR_COMPANION_APK_URL", "\"${apkUrl.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "PADDLEOCR_COMPANION_APK_SHA256", "\"${apkSha256.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "PADDLEOCR_COMPANION_ARM64_APK_URL", "\"${arm64Url.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "PADDLEOCR_COMPANION_ARM64_APK_SHA256", "\"${arm64Sha256.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "PADDLEOCR_COMPANION_ARMEABI_V7A_APK_URL", "\"${armeabiUrl.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "PADDLEOCR_COMPANION_ARMEABI_V7A_APK_SHA256", "\"${armeabiSha256.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "PADDLEOCR_COMPANION_X86_64_APK_URL", "\"${x8664Url.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "PADDLEOCR_COMPANION_X86_64_APK_SHA256", "\"${x8664Sha256.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "PADDLEOCR_PLAY_STORE_URL", "\"${playUrl.replace("\"", "\\\"")}\"")
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("playStore") {
+            dimension = "distribution"
+            isDefault = true
+            buildConfigField("String", "PADDLEOCR_DISTRIBUTION_ROUTE", "\"play_store\"")
         }
+        create("website") {
+            dimension = "distribution"
+            buildConfigField("String", "PADDLEOCR_DISTRIBUTION_ROUTE", "\"website\"")
+        }
+    }
 
+    dynamicFeatures += setOf(":paddleocr_feature")
 
+    val isBundleTask = gradle.startParameter.taskNames.any {
+        it.contains("bundle", ignoreCase = true) || it.contains("install", ignoreCase = true)
+    }
 
+    splits {
+        abi {
+            isEnable = !isBundleTask && dynamicFeatures.isEmpty()
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
+        }
+    }
+
+    packaging {
+        jniLibs {
+            excludes += "lib/x86/**"
+        }
     }
 
 
@@ -138,6 +181,7 @@ android {
 
 
 dependencies {
+    implementation(project(":ocr-ipc-contract"))
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.constraintlayout)
@@ -145,7 +189,6 @@ dependencies {
     implementation(libs.navigation.ui)
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation(libs.recyclerview)
-    implementation("com.github.DImuthuUpe:AndroidPdfViewer:3.1.0-beta.1")
     implementation(libs.cardview)
     implementation(libs.collection.jvm)
     annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
@@ -160,7 +203,6 @@ dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     implementation("com.github.harshtomar001:VertlixUtils:v1.0.11")
     implementation("com.microsoft.signalr:signalr:7.0.0")
     implementation("androidx.core:core-splashscreen:1.0.1")
@@ -169,6 +211,11 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     annotationProcessor(libs.androidx.room.compiler)
     implementation(libs.androidx.work.runtime)
+
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
+    implementation("com.google.android.play:feature-delivery:2.1.0")
 
 
 

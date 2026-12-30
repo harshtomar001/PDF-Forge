@@ -37,8 +37,8 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.github.barteksc.pdfviewer.PDFView;
-import com.github.barteksc.pdfviewer.util.FitPolicy;
+import com.harsh.pdfstudio.viewer.NativePdfViewerView;
+import com.harsh.pdfstudio.viewer.PdfPageAdapter;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -55,7 +55,6 @@ import com.harsh.pdfstudio.utils.PdfPrintDocumentAdapter;
 import com.harsh.pdfstudio.utils.SaveFile;
 import com.harsh.pdfstudio.utils.ShareFiles;
 import com.harsh.pdfstudio.utils.WindowInsetsHelper;
-import com.shockwave.pdfium.PdfDocument;
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.io.MemoryUsageSetting;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
@@ -82,7 +81,7 @@ public class PdfViewerActivity extends FontBaseActivity {
     private final ExecutorService executorService = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    private PDFView pdfView;
+    private NativePdfViewerView pdfView;
     private View topAppBarContainer;
     private View bottomFloatingToolbar;
     private TextView tvPdfTitle;
@@ -102,7 +101,7 @@ public class PdfViewerActivity extends FontBaseActivity {
     private String currentFileName = "Document.pdf";
     private int currentPage = 0;
     private int totalPages = 0;
-    private FitPolicy currentFitPolicy = FitPolicy.WIDTH;
+    private PdfPageAdapter.FitMode currentFitMode = PdfPageAdapter.FitMode.WIDTH;
 
     private boolean controlsVisible = true;
     private boolean isDraggingFastScroll = false;
@@ -177,12 +176,9 @@ public class PdfViewerActivity extends FontBaseActivity {
         bookmarkStore = new PdfBookmarkStore(this);
 
         pdfView.setBackgroundColor(ContextCompat.getColor(this, R.color.pdf_viewer_canvas_bg));
-        pdfView.setMinZoom(MIN_ZOOM);
-        pdfView.setMidZoom(MID_ZOOM);
-        pdfView.setMaxZoom(MAX_ZOOM);
 
         resolveFileNameAsync(sourceUri);
-        loadPdf(renderUri, currentPage, currentFitPolicy);
+        loadPdf(renderUri, currentPage, currentFitMode);
 
         btnBack.setOnClickListener(v -> finish());
         btnMore.setOnClickListener(this::showOverflowMenu);
@@ -463,9 +459,9 @@ public class PdfViewerActivity extends FontBaseActivity {
         });
 
         btnFitWidth.setOnClickListener(v -> {
-            if (currentFitPolicy != FitPolicy.WIDTH) {
-                currentFitPolicy = FitPolicy.WIDTH;
-                loadPdf(renderUri, currentPage, currentFitPolicy);
+            if (currentFitMode != PdfPageAdapter.FitMode.WIDTH) {
+                currentFitMode = PdfPageAdapter.FitMode.WIDTH;
+                pdfView.setFitMode(currentFitMode);
             } else {
                 pdfView.resetZoomWithAnimation();
             }
@@ -473,9 +469,9 @@ public class PdfViewerActivity extends FontBaseActivity {
         });
 
         btnFitPage.setOnClickListener(v -> {
-            if (currentFitPolicy != FitPolicy.BOTH) {
-                currentFitPolicy = FitPolicy.BOTH;
-                loadPdf(renderUri, currentPage, currentFitPolicy);
+            if (currentFitMode != PdfPageAdapter.FitMode.PAGE) {
+                currentFitMode = PdfPageAdapter.FitMode.PAGE;
+                pdfView.setFitMode(currentFitMode);
             } else {
                 pdfView.resetZoomWithAnimation();
             }
@@ -486,52 +482,58 @@ public class PdfViewerActivity extends FontBaseActivity {
         btnBookmarks.setOnClickListener(v -> showPagesBottomSheet(1));
     }
 
-    private void loadPdf(Uri uri, int targetPage, FitPolicy fitPolicy) {
+    private void loadPdf(Uri uri, int targetPage, PdfPageAdapter.FitMode fitMode) {
         if (uri == null || pdfView == null) {
             handlePdfLoadError(new IllegalArgumentException("Missing PDF URI"));
             return;
         }
         try {
             pdfView.setEnabled(false);
-        com.github.barteksc.pdfviewer.PDFView.Configurator configurator = pdfView.fromUri(uri)
-                    .defaultPage(Math.max(0, targetPage))
-                    .enableSwipe(true)
-                    .swipeHorizontal(false)
-                    .enableDoubletap(true)
-                    .spacing(12)
-                    .nightMode(false)
-                    .pageFitPolicy(fitPolicy)
-                    .enableAnnotationRendering(true);
-            if (activePassword != null) {
-                configurator.password(activePassword);
-            }
-            configurator
-                    .onLoad(nbPages -> {
-                    pdfView.setEnabled(true);
-                        totalPages = nbPages;
-                        if (currentPage >= nbPages && nbPages > 0) {
-                            currentPage = nbPages - 1;
-                        }
-                        showPageIndicatorBriefly();
-                        syncFastScrollThumbPosition();
-                    })
-                    .onPageChange((page, pageCount) -> {
-                        totalPages = pageCount;
-                        currentPage = resolveEffectivePage(page, pageCount, pdfView.getPositionOffset());
-                        if (!isDraggingFastScroll) {
+            pdfView.loadUri(
+                    uri,
+                    Math.max(0, targetPage),
+                    activePassword,
+                    fitMode,
+                    new NativePdfViewerView.ViewerListener() {
+                        @Override
+                        public void onLoad(int nbPages) {
+                            if (isFinishing() || isDestroyed()) return;
+                            pdfView.setEnabled(true);
+                            totalPages = nbPages;
+                            if (currentPage >= nbPages && nbPages > 0) {
+                                currentPage = nbPages - 1;
+                            }
                             showPageIndicatorBriefly();
                             syncFastScrollThumbPosition();
                         }
-                    })
-                    .onPageScroll((page, positionOffset) -> {
-                        currentPage = resolveEffectivePage(page, totalPages, positionOffset);
-                        if (!isDraggingFastScroll) {
-                            showPageIndicatorBriefly();
-                            syncFastScrollThumbPosition(positionOffset);
+
+                        @Override
+                        public void onPageChange(int page, int pageCount) {
+                            if (isFinishing() || isDestroyed()) return;
+                            totalPages = pageCount;
+                            currentPage = page;
+                            if (!isDraggingFastScroll) {
+                                showPageIndicatorBriefly();
+                                syncFastScrollThumbPosition();
+                            }
                         }
-                    })
-                    .onError(this::handlePdfLoadError)
-                    .load();
+
+                        @Override
+                        public void onPageScroll(int page, float overallFraction) {
+                            if (isFinishing() || isDestroyed()) return;
+                            currentPage = page;
+                            if (!isDraggingFastScroll) {
+                                showPageIndicatorBriefly();
+                                syncFastScrollThumbPosition(overallFraction);
+                            }
+                        }
+
+                        @Override
+                        public void onError(@NonNull Throwable error) {
+                            handlePdfLoadError(error);
+                        }
+                    }
+            );
         } catch (Exception e) {
             handlePdfLoadError(e);
         }
@@ -543,7 +545,18 @@ public class PdfViewerActivity extends FontBaseActivity {
         android.util.Log.e("PdfViewerActivity", "Unable to render PDF", error);
         if (isFinishing() || isDestroyed()) return;
         if (isPasswordError(error)) {
-            showPasswordPromptDialog(activePassword != null);
+            if (android.os.Build.VERSION.SDK_INT >= 35) {
+                showPasswordPromptDialog(activePassword != null);
+            } else {
+                Toast.makeText(
+                        this,
+                        "This PDF is password-protected. Unlock it via Unlock PDF first.",
+                        Toast.LENGTH_LONG
+                ).show();
+                if (totalPages <= 0) {
+                    finish();
+                }
+            }
             return;
         }
         Toast.makeText(this, "Unable to open PDF", Toast.LENGTH_SHORT).show();
@@ -555,7 +568,7 @@ public class PdfViewerActivity extends FontBaseActivity {
     private boolean isPasswordError(Throwable error) {
         Throwable cur = error;
         while (cur != null) {
-            if (cur instanceof com.shockwave.pdfium.PdfPasswordException) {
+            if (cur instanceof SecurityException) {
                 return true;
             }
             String msg = cur.getMessage();
@@ -622,7 +635,7 @@ public class PdfViewerActivity extends FontBaseActivity {
                 isModalOpen = false;
                 activePassword = entered;
                 dialog.dismiss();
-                loadPdf(renderUri, currentPage, currentFitPolicy);
+                loadPdf(renderUri, currentPage, currentFitMode);
             });
         });
 
@@ -643,11 +656,14 @@ public class PdfViewerActivity extends FontBaseActivity {
     private void showPageIndicatorBriefly() {
         if (totalPages <= 0 || pageIndicatorCard == null || tvPageIndicator == null) return;
 
-        tvPageIndicator.setText(getString(
+        String label = getString(
                 R.string.pdf_viewer_page_indicator,
                 currentPage + 1,
                 totalPages
-        ));
+        );
+        if (!label.contentEquals(tvPageIndicator.getText())) {
+            tvPageIndicator.setText(label);
+        }
 
         handler.removeCallbacks(hideIndicatorRunnable);
         if (pageIndicatorCard.getVisibility() != View.VISIBLE || pageIndicatorCard.getAlpha() < 1f) {
@@ -676,7 +692,13 @@ public class PdfViewerActivity extends FontBaseActivity {
         isModalOpen = true;
         handler.removeCallbacks(hideControlsRunnable);
 
-        PopupMenu popup = new PopupMenu(this, anchor);
+        PopupMenu popup = new PopupMenu(
+                this,
+                anchor,
+                android.view.Gravity.END,
+                0,
+                R.style.PopupMenuStyle
+        );
         popup.inflate(R.menu.pdf_viewer_menu);
         popup.setForceShowIcon(true);
         Menu menu = popup.getMenu();
@@ -940,52 +962,9 @@ public class PdfViewerActivity extends FontBaseActivity {
     }
 
     private void rotateDocumentClockwise() {
-        showLoading(getString(R.string.pdf_rotating));
-        Context appCtx = getApplicationContext();
-        Uri inputUri = renderUri;
-        int restorePage = currentPage;
-
-        executorService.execute(() -> {
-            File nextTemp = null;
-            boolean success = false;
-            try {
-                com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(appCtx);
-                nextTemp = File.createTempFile("rotated_view_", ".pdf", getCacheDir());
-                try (InputStream is = appCtx.getContentResolver().openInputStream(inputUri);
-                     PDDocument doc = PDDocument.load(is, MemoryUsageSetting.setupTempFileOnly());
-                     FileOutputStream fos = new FileOutputStream(nextTemp)) {
-                    for (PDPage page : doc.getPages()) {
-                        page.setRotation((page.getRotation() + 90) % 360);
-                    }
-                    doc.save(fos);
-                    success = true;
-                }
-            } catch (Exception ignored) {
-                if (nextTemp != null && nextTemp.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    nextTemp.delete();
-                }
-                nextTemp = null;
-            }
-
-            final File finalTemp = nextTemp;
-            final boolean ok = success;
-            handler.post(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                hideLoading();
-                if (ok && finalTemp != null) {
-                    if (rotatedTempFile != null && rotatedTempFile.exists()) {
-                        //noinspection ResultOfMethodCallIgnored
-                        rotatedTempFile.delete();
-                    }
-                    rotatedTempFile = finalTemp;
-                    renderUri = Uri.fromFile(finalTemp);
-                    loadPdf(renderUri, restorePage, currentFitPolicy);
-                } else {
-                    Toast.makeText(this, "Unable to rotate this PDF", Toast.LENGTH_SHORT).show();
-                }
-            });
-        });
+        if (pdfView == null) return;
+        pdfView.rotateClockwise90();
+        scheduleControlsAutoHide();
     }
 
     private void showPagesBottomSheet(int initialTab) {
@@ -1123,16 +1102,46 @@ public class PdfViewerActivity extends FontBaseActivity {
             addInfoRow(container, getString(R.string.pdf_info_location), location);
         }
 
-        PdfDocument.Meta meta = pdfView.getDocumentMeta();
-        if (meta != null) {
-            addInfoRowIfPresent(container, getString(R.string.pdf_info_doc_title), meta.getTitle());
-            addInfoRowIfPresent(container, getString(R.string.pdf_info_author), meta.getAuthor());
-            addInfoRowIfPresent(container, getString(R.string.pdf_info_subject), meta.getSubject());
-            addInfoRowIfPresent(container, getString(R.string.pdf_info_creator), meta.getCreator());
-            addInfoRowIfPresent(container, getString(R.string.pdf_info_producer), meta.getProducer());
-            addInfoRowIfPresent(container, getString(R.string.pdf_info_created), meta.getCreationDate());
-            addInfoRowIfPresent(container, getString(R.string.pdf_info_modified), meta.getModDate());
-        }
+        final Context appCtx = getApplicationContext();
+        final Uri targetUri = renderUri;
+        final String password = activePassword;
+        executorService.execute(() -> {
+            String title = null;
+            String author = null;
+            String subject = null;
+            String creator = null;
+            String producer = null;
+            try {
+                com.harsh.pdfstudio.utils.PdfBoxInitializer.ensureInitialized(appCtx);
+                try (InputStream is = appCtx.getContentResolver().openInputStream(targetUri);
+                     PDDocument doc = password != null
+                             ? PDDocument.load(is, password, MemoryUsageSetting.setupTempFileOnly())
+                             : PDDocument.load(is, MemoryUsageSetting.setupTempFileOnly())) {
+                    com.tom_roush.pdfbox.pdmodel.PDDocumentInformation info = doc.getDocumentInformation();
+                    if (info != null) {
+                        title = info.getTitle();
+                        author = info.getAuthor();
+                        subject = info.getSubject();
+                        creator = info.getCreator();
+                        producer = info.getProducer();
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            final String fTitle = title;
+            final String fAuthor = author;
+            final String fSubject = subject;
+            final String fCreator = creator;
+            final String fProducer = producer;
+            handler.post(() -> {
+                if (isFinishing() || isDestroyed() || !sheet.isShowing()) return;
+                addInfoRowIfPresent(container, getString(R.string.pdf_info_doc_title), fTitle);
+                addInfoRowIfPresent(container, getString(R.string.pdf_info_author), fAuthor);
+                addInfoRowIfPresent(container, getString(R.string.pdf_info_subject), fSubject);
+                addInfoRowIfPresent(container, getString(R.string.pdf_info_creator), fCreator);
+                addInfoRowIfPresent(container, getString(R.string.pdf_info_producer), fProducer);
+            });
+        });
 
         sheet.setOnDismissListener(d -> {
             if (activeBottomSheet == sheet) {
@@ -1206,6 +1215,14 @@ public class PdfViewerActivity extends FontBaseActivity {
             activeBottomSheet.dismiss();
         }
         activeBottomSheet = null;
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (pdfView != null) {
+            pdfView.onTrimMemory();
+        }
     }
 
     @Override

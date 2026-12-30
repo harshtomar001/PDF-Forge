@@ -133,7 +133,7 @@ public class History extends FontBaseActivity {
     private void showHistoryMenu(View anchor) {
 
         PopupMenu popupMenu =
-                new PopupMenu(this, anchor);
+                new PopupMenu(this, anchor, android.view.Gravity.END, 0, R.style.PopupMenuStyle);
 
         popupMenu.getMenu().add(0, 1, 0, "Clear all history");
 
