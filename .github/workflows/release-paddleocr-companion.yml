@@ -134,11 +134,20 @@ jobs:
             local expected_abis="$2"
 
             echo "Verifying $apk (expected native-code: $expected_abis)"
-            VERIFY_OUT="$("$APKSIGNER" verify --verbose --print-certs "$apk")"
+            local APKSIGNER_STATUS=0
+            VERIFY_OUT="$("$APKSIGNER" verify --verbose --print-certs "$apk" 2>&1)" || APKSIGNER_STATUS=$?
+            if [ "$APKSIGNER_STATUS" -ne 0 ]; then
+              echo "apksigner verification failed on $apk (exit $APKSIGNER_STATUS)" >&2
+              echo "apksigner version: $("$APKSIGNER" version 2>&1 || true)" >&2
+              printf '%s\n' "$VERIFY_OUT" >&2
+              exit "$APKSIGNER_STATUS"
+            fi
+
             SIGNER_COUNT="$(printf '%s\n' "$VERIFY_OUT" | sed -nE 's/^[[:space:]]*Number of signers:[[:space:]]*([0-9]+)[[:space:]]*$/\1/p' | head -n 1 | tr -d '\r')"
             if [ "$SIGNER_COUNT" != "1" ]; then
               echo "Expected exactly 1 signer on $apk, found '$SIGNER_COUNT'" >&2
-              printf '%s\n' "$VERIFY_OUT" | grep -iE 'Number of signers|Signer #' >&2 || true
+              echo "apksigner version: $("$APKSIGNER" version 2>&1 || true)" >&2
+              printf '%s\n' "$VERIFY_OUT" >&2
               exit 1
             fi
 
@@ -154,8 +163,13 @@ jobs:
               }
             ')"
             if ! printf '%s' "$ACTUAL_CERT" | grep -Eq '^[0-9a-f]{64}$'; then
-              echo "Failed to extract valid 64-hex Signer #1 SHA-256 certificate digest from apksigner output on $apk" >&2
-              printf '%s\n' "$VERIFY_OUT" | grep -iE 'Number of signers|Signer #' >&2 || printf '%s\n' "$VERIFY_OUT" >&2
+              echo "Failed to extract valid 64-hex Signer #1 SHA-256 certificate digest from apksigner output" >&2
+              echo "APK: $apk" >&2
+              echo "apksigner version: $("$APKSIGNER" version 2>&1 || true)" >&2
+              echo "Extracted signer count: $SIGNER_COUNT" >&2
+              echo "--- Complete apksigner output ---" >&2
+              printf '%s\n' "$VERIFY_OUT" >&2
+              echo "--- End apksigner output ---" >&2
               exit 1
             fi
 
