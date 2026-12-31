@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "790627115842-2sc4drdq6git96re2t3d886ni34jg3ui.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.harsh.pdfstudio",
+            "certificate_hash": "3ea84159946c1d22833b32d360ad9dc35869be92"
+          }
+        },
+        {
           "client_id": "790627115842-i9finvh28ojjt1mved0ka19p426f1g0f.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
