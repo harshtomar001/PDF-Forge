@@ -135,12 +135,20 @@ jobs:
 
             echo "Verifying $apk (expected native-code: $expected_abis)"
             VERIFY_OUT="$("$APKSIGNER" verify --verbose --print-certs "$apk")"
-            SIGNER_COUNT="$(printf '%s\n' "$VERIFY_OUT" | sed -n 's/^Number of signers: //p' | tr -d '\r')"
+            SIGNER_COUNT="$(printf '%s\n' "$VERIFY_OUT" | sed -nE 's/^[[:space:]]*Number of signers:[[:space:]]*([0-9]+)[[:space:]]*$/\1/p' | head -n 1 | tr -d '\r')"
             if [ "$SIGNER_COUNT" != "1" ]; then
               echo "Expected exactly 1 signer on $apk, found '$SIGNER_COUNT'" >&2
+              printf '%s\n' "$VERIFY_OUT" | grep -iE 'Number of signers|Signer #' >&2 || true
               exit 1
             fi
-            ACTUAL_CERT="$(printf '%s\n' "$VERIFY_OUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]' | tr -d '\r')"
+
+            ACTUAL_CERT="$(printf '%s\n' "$VERIFY_OUT" | grep -iE '^[[:space:]]*Signer #1[[:space:]]+certificate[[:space:]]+SHA-256[[:space:]]+digest:' | head -n 1 | sed -E 's/^[^:]*:[[:space:]]*//' | tr -d ':' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+            if ! printf '%s' "$ACTUAL_CERT" | grep -Eq '^[0-9a-f]{64}$'; then
+              echo "Failed to extract valid 64-hex Signer #1 SHA-256 certificate digest from apksigner output on $apk" >&2
+              printf '%s\n' "$VERIFY_OUT" | grep -iE 'Number of signers|Signer #' >&2 || true
+              exit 1
+            fi
+
             echo "Expected public cert SHA-256: $EXPECTED_CERT"
             echo "Actual APK cert SHA-256:     $ACTUAL_CERT"
             if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
