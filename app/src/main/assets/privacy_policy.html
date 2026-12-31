@@ -75,8 +75,8 @@
 <h4>3.3 Large PDF Compression</h4>
 <p>PDF files exceeding the App's local compression threshold may be uploaded over HTTPS to our Render-hosted compression service. This service processes the document and returns the compressed result. PDFs within the local-processing threshold are compressed on your device.</p>
 
-<h4>3.4 OCR and Model Downloads</h4>
-<p>PDF Forge supports on-device OCR using machine-learning components. Some OCR models and supporting dictionary files may be downloaded from sources such as Hugging Face and GitHub Raw. These downloads are used to enable OCR functionality. OCR processing is performed on-device. The App does not intentionally upload OCR text to these model-hosting services.</p>
+<h4>3.4 OCR</h4>
+<p>The website edition uses Google ML Kit text-recognition components packaged with the App. OCR recognition is performed on your device, and the App does not intentionally upload the selected document or recognized OCR text to a model-hosting service.</p>
 
 <h3>4. Feedback Information</h3>
 <p>If you submit feedback through the App, the information transmitted may include:</p>
@@ -111,10 +111,9 @@
 <li><b>Microsoft Azure:</b> Cloud document conversion infrastructure.</li>
 <li><b>Gotenberg / LibreOffice:</b> Document conversion.</li>
 <li><b>Render:</b> Applicable conversion fallback and large PDF compression.</li>
-<li><b>Hugging Face:</b> OCR model downloads.</li>
-<li><b>GitHub:</b> OCR model and dictionary downloads.</li>
+
 <li><b>Google Fonts:</b> Font resources.</li>
-<li><b>Google Play:</b> App distribution and optional feature delivery.</li>
+<li><b>Google Play services:</b> Android platform integrations used by supported app features.</li>
 </ul>
 <p>These providers process information according to their respective privacy policies and service terms. PDF Forge does not control the independent privacy practices of third-party providers.</p>
 
@@ -127,7 +126,7 @@
 <li>Recent-file history.</li>
 <li>Bookmarks and preferences.</li>
 <li>Selected folder information.</li>
-<li>Downloaded OCR models and fonts.</li>
+<li>Downloaded font resources.</li>
 <li>Temporary processing files.</li>
 </ul>
 <p>Temporary application files are cleaned up after processing where applicable. The App also performs startup cleanup of abandoned processing files.</p>

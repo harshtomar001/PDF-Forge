@@ -1,7 +1,13 @@
 package com.harsh.pdfstudio.fragments;
 
 import android.content.res.ColorStateList;
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,6 +19,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.fragment.app.Fragment;
 
 import com.harsh.pdfstudio.BuildConfig;
@@ -33,8 +41,36 @@ import com.harsh.pdfstudio.utils.WindowInsetsHelper;
 
 public class SettingsFragment extends Fragment {
 
+    private static final String NOTIFICATION_PERMISSION_PREFS = "notification_permission_state";
+    private static final String KEY_PERMISSION_REQUESTED = "post_notifications_requested";
+    private static final String KEY_PERMISSION_REQUEST_COUNT = "post_notifications_request_count";
+
     private FragmentSettingsBinding binding;
     private SettingsManager settingsManager;
+    private boolean pendingCompletionNotificationPreference;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (getContext() == null) return;
+                if (granted) {
+                    if (pendingCompletionNotificationPreference) {
+                        settingsManager.setPdfCompletionNotificationEnabled(true);
+                    } else {
+                        settingsManager.setErrorNotificationEnabled(true);
+                    }
+                    refreshNotificationSwitches();
+                } else {
+                    if (pendingCompletionNotificationPreference) {
+                        settingsManager.setPdfCompletionNotificationEnabled(false);
+                    } else {
+                        settingsManager.setErrorNotificationEnabled(false);
+                    }
+                    refreshNotificationSwitches();
+                    if (isNotificationPermissionPermanentlyDenied()) {
+                        showNotificationSettingsDialog();
+                    }
+                }
+            });
 
     @Nullable
     @Override
@@ -382,17 +418,95 @@ public class SettingsFragment extends Fragment {
         setupSwitchRow(binding.rowPdfCompletionNotif, R.drawable.ic_notifications,
                 R.string.row_pdf_completion_notif_title, R.string.row_pdf_completion_notif_desc,
                 settingsManager.isPdfCompletionNotificationEnabled(),
-                (btn, isChecked) -> settingsManager.setPdfCompletionNotificationEnabled(isChecked));
+                (btn, isChecked) -> {
+                    if (isChecked) enableNotificationPreference(true);
+                    else settingsManager.setPdfCompletionNotificationEnabled(false);
+                });
 
         setupSwitchRow(binding.rowErrorNotif, R.drawable.ic_error_outline,
                 R.string.row_error_notif_title, R.string.row_error_notif_desc,
                 settingsManager.isErrorNotificationEnabled(),
-                (btn, isChecked) -> settingsManager.setErrorNotificationEnabled(isChecked));
+                (btn, isChecked) -> {
+                    if (isChecked) enableNotificationPreference(false);
+                    else settingsManager.setErrorNotificationEnabled(false);
+                });
 
         setupSwitchRow(binding.rowNotificationSound, R.drawable.ic_volume_up,
                 R.string.row_notification_sound_title, R.string.row_notification_sound_desc,
                 settingsManager.isNotificationSoundEnabled(),
                 (btn, isChecked) -> settingsManager.setNotificationSoundEnabled(isChecked));
+    }
+
+    private void enableNotificationPreference(boolean completion) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED) {
+            if (completion) settingsManager.setPdfCompletionNotificationEnabled(true);
+            else settingsManager.setErrorNotificationEnabled(true);
+            return;
+        }
+
+        android.content.SharedPreferences prefs = requireContext().getSharedPreferences(
+                NOTIFICATION_PERMISSION_PREFS, android.content.Context.MODE_PRIVATE);
+        boolean requestedBefore = prefs.getBoolean(KEY_PERMISSION_REQUESTED, false);
+        if (requestedBefore && isNotificationPermissionPermanentlyDenied()) {
+            showNotificationSettingsDialog();
+            refreshNotificationSwitches();
+            return;
+        }
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Allow PDF notifications?")
+                .setMessage("PDF Forge uses notifications to show progress and tell you when a background PDF job finishes. You can keep using PDF tools if you decline.")
+                .setNegativeButton("Not now", (dialog, which) -> refreshNotificationSwitches())
+                .setPositiveButton("Continue", (dialog, which) -> {
+                    prefs.edit()
+                            .putBoolean(KEY_PERMISSION_REQUESTED, true)
+                            .putInt(KEY_PERMISSION_REQUEST_COUNT,
+                                    prefs.getInt(KEY_PERMISSION_REQUEST_COUNT, 0) + 1)
+                            .apply();
+                    pendingCompletionNotificationPreference = completion;
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+                })
+                .show();
+    }
+
+    private boolean isNotificationPermissionPermanentlyDenied() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false;
+        android.content.SharedPreferences prefs = requireContext().getSharedPreferences(
+                NOTIFICATION_PERMISSION_PREFS, android.content.Context.MODE_PRIVATE);
+        return prefs.getInt(KEY_PERMISSION_REQUEST_COUNT, 0) >= 2
+                && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS);
+    }
+
+    private void showNotificationSettingsDialog() {
+        if (!isAdded()) return;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Notifications are turned off")
+                .setMessage("To receive PDF progress and completion notifications, allow them in Android app settings. PDF processing still works without notifications.")
+                .setNegativeButton("Not now", (dialog, which) -> refreshNotificationSwitches())
+                .setPositiveButton("Open settings", (dialog, which) -> {
+                    Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName());
+                    startActivity(intent);
+                })
+                .show();
+    }
+
+    private void refreshNotificationSwitches() {
+        if (binding == null) return;
+        binding.rowPdfCompletionNotif.rowSwitch.setOnCheckedChangeListener(null);
+        binding.rowPdfCompletionNotif.rowSwitch.setChecked(settingsManager.isPdfCompletionNotificationEnabled());
+        binding.rowPdfCompletionNotif.rowSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) enableNotificationPreference(true);
+            else settingsManager.setPdfCompletionNotificationEnabled(false);
+        });
+        binding.rowErrorNotif.rowSwitch.setOnCheckedChangeListener(null);
+        binding.rowErrorNotif.rowSwitch.setChecked(settingsManager.isErrorNotificationEnabled());
+        binding.rowErrorNotif.rowSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) enableNotificationPreference(false);
+            else settingsManager.setErrorNotificationEnabled(false);
+        });
     }
 
     // =====================================================================
