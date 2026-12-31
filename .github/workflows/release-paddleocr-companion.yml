@@ -142,10 +142,20 @@ jobs:
               exit 1
             fi
 
-            ACTUAL_CERT="$(printf '%s\n' "$VERIFY_OUT" | grep -iE '^[[:space:]]*Signer #1[[:space:]]+certificate[[:space:]]+SHA-256[[:space:]]+digest:' | head -n 1 | sed -E 's/^[^:]*:[[:space:]]*//' | tr -d ':' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+            ACTUAL_CERT="$(printf '%s\n' "$VERIFY_OUT" | awk '
+              {
+                line = tolower($0)
+                if (line ~ /^[[:space:]]*signer #1([[:space:]]*\([^)]*\))?[[:space:]]+certificate[[:space:]]+sha-256[[:space:]]+digest:[[:space:]]*/) {
+                  sub(/^[^:]*:[[:space:]]*/, "", line)
+                  gsub(/[:[:space:]]/, "", line)
+                  print line
+                  exit
+                }
+              }
+            ')"
             if ! printf '%s' "$ACTUAL_CERT" | grep -Eq '^[0-9a-f]{64}$'; then
               echo "Failed to extract valid 64-hex Signer #1 SHA-256 certificate digest from apksigner output on $apk" >&2
-              printf '%s\n' "$VERIFY_OUT" | grep -iE 'Number of signers|Signer #' >&2 || true
+              printf '%s\n' "$VERIFY_OUT" | grep -iE 'Number of signers|Signer #' >&2 || printf '%s\n' "$VERIFY_OUT" >&2
               exit 1
             fi
 
