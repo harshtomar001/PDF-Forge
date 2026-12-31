@@ -58,64 +58,7 @@
         merge, and edit PDFs, while also supporting Word, PowerPoint,
         and multiple image formats for effortless conversion and management.
     </string>
-    <string name="privacy_policy_html">
-            <![CDATA[
-            <h2>Privacy Policy</h2>
-            <p><b>Effective Date:</b> December 29, 2026</p>
-            <br/>
-
-            <p>Thank you for using <b>PDF Forge</b>. This Privacy Policy explains how PDF Forge handles your documents, settings, and data when you use the application.</p>
-
-            <h3>1. Files &amp; Local Processing</h3>
-            <p>Most PDF Forge tools—including Merge, Split, Rotate, Reverse, Image to PDF, PDF to Images, Watermark, Page Numbers, Lock/Unlock, Edit PDF, and on-device OCR—process your selected files locally on your device.</p>
-            <ul>
-            <li><b>Temporary &amp; Generated Files:</b> During processing, intermediate and unsaved generated files are stored in app-private storage.</li>
-            <li><b>Automatic Cleanup:</b> When Automatic Cleanup is enabled in Settings, unsaved temporary files are automatically removed after the configured retention period. Files you explicitly save or download are preserved.</li>
-            <li><b>User-Saved Files:</b> When you download or export a PDF, image, or OCR text file, it is saved to your device storage (such as Downloads, Pictures, or a folder you choose via the system file picker) and recorded in local app history.</li>
-            </ul>
-
-            <h3>2. Online Conversion &amp; Server Transmission</h3>
-            <p>Certain features require server-side processing:</p>
-            <ul>
-            <li><b>DOCX to PDF &amp; PPTX to PDF:</b> Selected Word or PowerPoint files (along with a device identifier for rate limiting) are transmitted over encrypted HTTPS to our conversion backend. Files are stored temporarily in container storage, scheduled for deletion when the response completes, with a 2-hour orphan-cleanup fallback.</li>
-            <li><b>Online PDF Compression:</b> Very large PDFs that exceed on-device compression limits may be transmitted over encrypted HTTPS to our compression backend and stored temporarily in container-local job storage. Completed and failed jobs are deleted explicitly or by background cleanup configured after 120 minutes (active or queued jobs may remain until processing finishes).</li>
-            </ul>
-            <p>While our backend code does not store documents permanently, hosting-provider-level access logs, diagnostics, or backups (such as on Render or Microsoft Azure) have not been independently verified.</p>
-
-            <h3>3. Optional Account &amp; Feedback</h3>
-            <ul>
-            <li><b>Account Sign-In (Optional):</b> You can use PDF Forge without creating an account. If you choose to sign in with Email/Password or Google Sign-In via Firebase Authentication, we access your basic profile information (such as display name and email address) solely to display your profile in the app.</li>
-            <li><b>Feedback:</b> If you submit feedback in the app, your rating, feedback category, message, and an Android device identifier are sent to Firebase Realtime Database to help us diagnose issues and improve PDF Forge.</li>
-            </ul>
-
-            <h3>4. Analytics &amp; Advertising</h3>
-            <ul>
-            <li><b>Analytics:</b> PDF Forge uses Firebase Analytics to understand general app stability and feature usage. Firebase Analytics uses app/device identifiers and declares the Android Advertising ID (<b>AD_ID</b>) permission. Document contents are not included in analytics events.</li>
-            <li><b>Advertising:</b> PDF Forge does not include third-party ad networks and does not sell or rent your personal data.</li>
-            </ul>
-
-            <h3>5. Permissions Used</h3>
-            <ul>
-            <li><b>Files &amp; Media / Document Picker:</b> To open, read, and save PDFs, images, text exports, and Office documents you select.</li>
-            <li><b>Camera:</b> Used only when you choose to capture photos or scan pages for PDF creation or OCR.</li>
-            <li><b>Notifications:</b> Used on Android 13+ to show background PDF processing progress and completion/error alerts (configurable in Settings).</li>
-            <li><b>Internet:</b> Used for online DOCX/PPTX conversion, large-file compression, optional sign-in, and feedback submission.</li>
-            </ul>
-
-            <h3>6. Data Retention &amp; Deletion</h3>
-            <p>You control your local data at all times. You can clear unsaved cache files, delete saved app-storage items, or clear History directly inside the app (via <b>History</b> and <b>Settings → App Storage</b>), or uninstall the app to remove all local data.</p>
-
-            <h3>7. Children’s Privacy</h3>
-            <p>PDF Forge is not directed at children under 13, and we do not knowingly collect personal information from children.</p>
-
-            <h3>8. Changes to This Policy</h3>
-            <p>We may update this Privacy Policy as features evolve. Updates will be reflected on this screen.</p>
-
-            <h3>9. Contact Us</h3>
-            <p>If you have questions or requests regarding this Privacy Policy, contact us at:</p>
-            <p><b>Email:</b> <a href="mailto:pdfstudio011@gmail.com">pdfstudio011@gmail.com</a></p>
-            ]]>
-    </string>
+    <string name="privacy_policy_html">Privacy Policy for PDF Forge. Contact: pdf.forge.contact@gmail.com</string>
     <string name="feedbackQuote">Your feedback helps us improve and make your experience better.</string>
     <string name="rateExpr">How would you rate your experience?</string>
     <string name="poor">Very Poor</string>

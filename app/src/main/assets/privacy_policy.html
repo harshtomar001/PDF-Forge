@@ -1,0 +1,176 @@
+<h2>PDF Forge — Privacy Policy</h2>
+<p><b>Effective Date:</b> December 31, 2026<br/>
+<b>Last Updated:</b> December 31, 2026<br/>
+<b>Developer:</b> PDF Forge<br/>
+<b>Contact Email:</b> <a href="mailto:pdf.forge.contact@gmail.com">pdf.forge.contact@gmail.com</a><br/>
+<b>Website:</b> <a href="https://pdfstudioapp.github.io/pdfstudio.github.io/">https://pdfstudioapp.github.io/pdfstudio.github.io/</a></p>
+
+<h3>1. Introduction</h3>
+<p>PDF Forge ("the App", "we", "our", or "us") provides PDF viewing, editing, conversion, compression, OCR, and document-management features.</p>
+<p>This Privacy Policy explains what information may be collected, how it is processed, which third-party services are involved, and what choices are available to users.</p>
+<p>By using PDF Forge, you acknowledge the practices described in this policy.</p>
+
+<h3>2. Information We Collect</h3>
+<p>Depending on the features you use, PDF Forge may process the following categories of information.</p>
+
+<h4>2.1 Account Information</h4>
+<p>PDF Forge supports Firebase Authentication, including:</p>
+<ul>
+<li>Anonymous authentication.</li>
+<li>Email and password authentication.</li>
+<li>Google sign-in.</li>
+</ul>
+<p>Depending on your sign-in method, account information may include:</p>
+<ul>
+<li>Firebase user ID.</li>
+<li>Email address.</li>
+<li>Display name.</li>
+<li>Authentication-related identifiers and tokens.</li>
+</ul>
+<p>Authentication tokens are used to authenticate requests and are not intentionally written to application logs.</p>
+
+<h4>2.2 Device and Installation Information</h4>
+<p>The App may process:</p>
+<ul>
+<li>A randomly generated installation UUID used to identify an app installation.</li>
+<li>Android device ID and device model when submitting feedback.</li>
+<li>Firebase-generated installation and application identifiers.</li>
+<li>Technical information automatically collected by integrated services, such as IP address, user-agent information, and app usage information.</li>
+</ul>
+<p>The installation UUID is not intended to be a hardware serial number.</p>
+
+<h4>2.3 Documents and Files</h4>
+<p>PDF Forge accesses documents and images that you select or create. Depending on the operation, these may include:</p>
+<ul>
+<li>PDF files.</li>
+<li>DOCX documents.</li>
+<li>PPTX presentations.</li>
+<li>Images used for image-to-PDF conversion.</li>
+<li>Text extracted through OCR.</li>
+</ul>
+<p>The App uses Android's Storage Access Framework and MediaStore for file access. It does not require broad storage permissions to access your documents.</p>
+
+<h3>3. How Documents Are Processed</h3>
+
+<h4>3.1 On-Device Processing</h4>
+<p>Many PDF Forge features process files locally on your device, including:</p>
+<ul>
+<li>PDF viewing.</li>
+<li>Merge, split, rotate, and reverse.</li>
+<li>Watermarks and page numbering.</li>
+<li>PDF locking and unlocking.</li>
+<li>Image-to-PDF conversion.</li>
+<li>Image extraction.</li>
+<li>OCR using on-device processing components.</li>
+<li>PDF compression for files within the App's local-processing limit.</li>
+</ul>
+<p>Files processed entirely on-device are not uploaded to our cloud conversion services merely because you use these features.</p>
+
+<h4>3.2 Cloud Office Conversion</h4>
+<p>When you use DOCX-to-PDF or PPTX-to-PDF conversion, the selected document may be transmitted over HTTPS to our cloud conversion infrastructure.</p>
+<p>The primary conversion service is hosted on Microsoft Azure Container Apps and uses Gotenberg and LibreOffice for document conversion.</p>
+<p>A legacy Render-hosted conversion fallback may also be used in applicable unauthenticated or migration scenarios.</p>
+<p>Uploaded documents are temporarily written to server-side storage for processing. Temporary files are subject to cleanup after processing, and abandoned files are handled by periodic cleanup. Deletion is best-effort and is not guaranteed to occur immediately.</p>
+
+<h4>3.3 Large PDF Compression</h4>
+<p>PDF files exceeding the App's local compression threshold may be uploaded over HTTPS to our Render-hosted compression service. This service processes the document and returns the compressed result. PDFs within the local-processing threshold are compressed on your device.</p>
+
+<h4>3.4 OCR and Model Downloads</h4>
+<p>PDF Forge supports on-device OCR using machine-learning components. Some OCR models and supporting dictionary files may be downloaded from sources such as Hugging Face and GitHub Raw. These downloads are used to enable OCR functionality. OCR processing is performed on-device. The App does not intentionally upload OCR text to these model-hosting services.</p>
+
+<h3>4. Feedback Information</h3>
+<p>If you submit feedback through the App, the information transmitted may include:</p>
+<ul>
+<li>Your feedback message.</li>
+<li>Rating and feedback category.</li>
+<li>Firebase user ID, where available.</li>
+<li>Device model.</li>
+<li>Android device ID.</li>
+<li>Submission date and time.</li>
+</ul>
+<p>Feedback is stored using Firebase Realtime Database. Please avoid including passwords, authentication tokens, financial information, or other sensitive personal information in feedback messages.</p>
+<p>Deleting your Firebase account does not automatically delete previously submitted feedback records. You can request assistance with feedback deletion by contacting us.</p>
+
+<h3>5. Analytics and Usage Information</h3>
+<p>PDF Forge integrates Firebase Analytics. Analytics may automatically collect information such as:</p>
+<ul>
+<li>App interactions and usage events.</li>
+<li>App instance and installation identifiers.</li>
+<li>Session and engagement information.</li>
+<li>Device and technical information supported by the Analytics SDK.</li>
+</ul>
+<p>Analytics data is processed by Google under its applicable terms and privacy policies.</p>
+
+<h3>6. Third-Party Services</h3>
+<p>PDF Forge uses third-party services to provide its functionality. These may include:</p>
+<ul>
+<li><b>Google Firebase Authentication:</b> User authentication.</li>
+<li><b>Google Credential Manager / Google Sign-In:</b> Account sign-in.</li>
+<li><b>Firebase Realtime Database:</b> Feedback storage.</li>
+<li><b>Firebase Analytics:</b> Usage analytics.</li>
+<li><b>Microsoft Azure:</b> Cloud document conversion infrastructure.</li>
+<li><b>Gotenberg / LibreOffice:</b> Document conversion.</li>
+<li><b>Render:</b> Applicable conversion fallback and large PDF compression.</li>
+<li><b>Hugging Face:</b> OCR model downloads.</li>
+<li><b>GitHub:</b> OCR model and dictionary downloads.</li>
+<li><b>Google Fonts:</b> Font resources.</li>
+<li><b>Google Play:</b> App distribution and optional feature delivery.</li>
+</ul>
+<p>These providers process information according to their respective privacy policies and service terms. PDF Forge does not control the independent privacy practices of third-party providers.</p>
+
+<h3>7. Data Storage and Retention</h3>
+
+<h4>7.1 On-Device Data</h4>
+<p>The App may store information locally, including:</p>
+<ul>
+<li>Processing job metadata.</li>
+<li>Recent-file history.</li>
+<li>Bookmarks and preferences.</li>
+<li>Selected folder information.</li>
+<li>Downloaded OCR models and fonts.</li>
+<li>Temporary processing files.</li>
+</ul>
+<p>Temporary application files are cleaned up after processing where applicable. The App also performs startup cleanup of abandoned processing files.</p>
+<p>Clearing the App's data or uninstalling it generally removes its private local database, preferences, cache, and downloaded private application files. Files exported to shared storage or saved in user-selected folders may remain after uninstalling the App.</p>
+
+<h4>7.2 Cloud Documents</h4>
+<p>Documents sent to cloud services are temporarily stored as required for processing. Cleanup mechanisms are implemented to remove temporary files after requests and to handle abandoned files. However, cleanup may not be immediate, and we do not promise instant or guaranteed deletion.</p>
+
+<h4>7.3 Account and Feedback Data</h4>
+<p>Firebase account information and feedback records are handled by the respective Firebase services. Their retention may depend on account status, service configuration, applicable provider policies, and legal requirements. Deleting an account does not automatically remove every separate record previously submitted through the App.</p>
+
+<h3>8. Account Deletion</h3>
+<p>Users can initiate account deletion through the App's account/security functionality. Firebase may require recent authentication before allowing account deletion.</p>
+<p>Account deletion removes the Firebase Authentication account through the supported Firebase process. It does not automatically delete previously submitted feedback records or information independently retained by third-party providers.</p>
+<p>For assistance with account-related data requests or feedback deletion, contact: <a href="mailto:pdf.forge.contact@gmail.com">pdf.forge.contact@gmail.com</a></p>
+<p>Please provide enough information for us to understand and process your request. Do not send your password or authentication tokens.</p>
+
+<h3>9. Data Security</h3>
+<p>We use reasonable technical and organizational measures intended to protect information processed by the App and its supporting services. These include HTTPS for cloud communication, authenticated API requests where applicable, access controls, and temporary-file cleanup mechanisms. However, no application, network transmission, or storage system can be guaranteed to be completely secure.</p>
+
+<h3>10. Children’s Privacy</h3>
+<p>PDF Forge is not directed at children under 13, and we do not knowingly collect personal information from children in violation of applicable laws. If you believe a child has provided personal information inappropriately, contact us at <a href="mailto:pdf.forge.contact@gmail.com">pdf.forge.contact@gmail.com</a>.</p>
+
+<h3>11. International Data Processing</h3>
+<p>Our service providers may process information in data centers located in different countries or regions. The location and handling of information may depend on the provider, service, and configuration used. By using features that rely on third-party services, information may be transferred to and processed in locations outside your country.</p>
+
+<h3>12. Your Choices</h3>
+<p>You can:</p>
+<ul>
+<li>Choose whether to use anonymous, email/password, or Google authentication.</li>
+<li>Avoid using cloud conversion or cloud compression features.</li>
+<li>Use local-processing features where available.</li>
+<li>Choose which documents to open or upload.</li>
+<li>Avoid submitting optional feedback.</li>
+<li>Request account-related assistance or feedback deletion by contacting us.</li>
+</ul>
+<p>Some features may not work without the information or permissions required to provide them.</p>
+
+<h3>13. Changes to This Privacy Policy</h3>
+<p>We may update this Privacy Policy when the App's features, service providers, or legal requirements change. The revised policy will be published with an updated "Last Updated" date.</p>
+
+<h3>14. Contact Us</h3>
+<p>For privacy questions, account deletion assistance, data-related requests, or other privacy concerns, contact:</p>
+<p><b>Email:</b> <a href="mailto:pdf.forge.contact@gmail.com">pdf.forge.contact@gmail.com</a><br/>
+<b>Developer:</b> PDF Forge<br/>
+<b>Website:</b> <a href="https://pdfstudioapp.github.io/pdfstudio.github.io/">https://pdfstudioapp.github.io/pdfstudio.github.io/</a></p>
