@@ -154,11 +154,18 @@ jobs:
             ACTUAL_CERT="$(printf '%s\n' "$VERIFY_OUT" | awk '
               {
                 line = tolower($0)
-                if (line ~ /^[[:space:]]*signer #1([[:space:]]*\([^)]*\))?[[:space:]]+certificate[[:space:]]+sha-256[[:space:]]+digest:[[:space:]]*/) {
-                  sub(/^[^:]*:[[:space:]]*/, "", line)
+                if (line ~ /^[[:space:]]*(signer #1([[:space:]]*\([^)]*\))?[[:space:]]+|v[0-9]+(\.[0-9]+)?[[:space:]]+signer([[:space:]]*\([^)]*\))?:[[:space:]]*)certificate[[:space:]]+sha-256[[:space:]]+digest:[[:space:]]*/) {
+                  sub(/^.*certificate[[:space:]]+sha-256[[:space:]]+digest:[[:space:]]*/, "", line)
                   gsub(/[:[:space:]]/, "", line)
-                  print line
-                  exit
+                  count++
+                  if (count == 1) {
+                    cert = line
+                  }
+                }
+              }
+              END {
+                if (count == 1) {
+                  print cert
                 }
               }
             ')"
