@@ -56,22 +56,6 @@
 
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/res_item_action"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:background="@drawable/ocr_badge_pro"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="Download"
-                android:textColor="@color/ocr_gold"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-
             <ImageButton
                 android:id="@+id/res_item_delete"
                 android:layout_width="36dp"
@@ -83,14 +67,6 @@
 
         </LinearLayout>
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
-            android:id="@+id/res_item_progress"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:visibility="gone"
-            app:indicatorColor="@color/blue_color"
-            app:trackColor="@color/color_border" />
 
     </LinearLayout>
 

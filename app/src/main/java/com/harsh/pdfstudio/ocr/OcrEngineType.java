@@ -1,11 +1,7 @@
 package com.harsh.pdfstudio.ocr;
 
-/**
- * Available OCR recognition engines.
- */
 public enum OcrEngineType {
-    ML_KIT("Standard OCR (ML Kit)"),
-    PADDLE_OCR("Advanced OCR (PaddleOCR)");
+    ML_KIT("Standard OCR (ML Kit)");
 
     private final String displayName;
 

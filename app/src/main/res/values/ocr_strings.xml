@@ -32,9 +32,6 @@
     <string name="ocr_copy">Copy</string>
     <string name="ocr_save_txt">Save as TXT</string>
     <string name="ocr_save_pdf">Save as PDF</string>
-    <string name="ocr_engine_paddle_title">Advanced OCR (PaddleOCR)</string>
-    <string name="title_paddleocr_feature">Advanced OCR (PaddleOCR)</string>
-    <string name="ocr_engine_paddle_sub">High accuracy for tables &amp; complex layouts</string>
     <string name="row_downloaded_resources_title">Downloaded Resources</string>
-    <string name="row_downloaded_resources_desc">View or remove downloaded fonts &amp; PaddleOCR models</string>
+    <string name="row_downloaded_resources_desc">View or remove downloaded fonts</string>
 </resources>

@@ -539,7 +539,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:lineSpacingExtra="4dp"
-                            android:text="• Tap the selected PDF or image card above to preview it full-screen.\n• Enable Denoise &amp; Binarize for camera scans, receipts, or low-contrast pages.\n• Choose Advanced OCR (PaddleOCR) for multi-column layouts and tables."
+                            android:text="• Tap the selected PDF or image card above to preview it full-screen.\n• Enable Denoise &amp; Binarize for camera scans, receipts, or low-contrast pages.\n"
                             android:textColor="@color/color_text_secondary"
                             android:textSize="12sp" />
 

@@ -1,5 +1,7 @@
 package com.harsh.pdfstudio.ocr;
 
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -25,10 +27,21 @@ public final class OcrEngineProviders {
         }
         OcrEngineProvider def = defaultProvider;
         if (def == null) {
-            def = CompanionDistributionConfig.getRoute()
-                    == CompanionDistributionConfig.DistributionRoute.PLAY_STORE
-                    ? new PlayFeaturePaddleOcrProvider()
-                    : new CompanionPaddleOcrProvider();
+            def = new OcrEngineProvider() {
+                @NonNull
+                @Override
+                public OcrEngine createEngine(@NonNull Context context, @NonNull OcrEngineType engineType) {
+                    return new MlKitOcrEngine();
+                }
+
+                @Override
+                public boolean isEngineReady(
+                        @NonNull Context context,
+                        @NonNull OcrEngineType engineType,
+                        @Nullable String language) {
+                    return true;
+                }
+            };
             defaultProvider = def;
         }
         return def;

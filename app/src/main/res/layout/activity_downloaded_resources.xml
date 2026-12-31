@@ -70,7 +70,7 @@
                 android:layout_marginStart="@dimen/margin_5dp"
                 android:layout_marginEnd="16dp"
                 android:alpha="0.85"
-                android:text="External fonts &amp; PaddleOCR models downloaded on device"
+                android:text="External fonts downloaded on device"
                 android:textColor="@color/color_on_primary"
                 android:textSize="12sp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -181,7 +181,7 @@
                 android:gravity="center"
                 android:lineSpacingExtra="4dp"
                 android:padding="20dp"
-                android:text="No external resources downloaded yet.\n\nFonts and PaddleOCR models you download after installing the app will appear here."
+                android:text="No external resources downloaded yet.\n\nDownloaded fonts will appear here."
                 android:textColor="@color/color_text_secondary"
                 android:textSize="13sp"
                 android:visibility="gone" />

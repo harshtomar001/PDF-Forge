@@ -10,11 +10,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="com.harsh.pdfstudio.permission.ACCESS_PADDLE_OCR" />
-
-    <queries>
-        <package android:name="com.harsh.pdfstudio.paddleocr" />
-    </queries>
 
     <application
         android:name=".PdfForgeApplication"

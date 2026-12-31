@@ -11,7 +11,7 @@ import java.io.Closeable;
 import java.io.IOException;
 
 /**
- * Contract for OCR recognition engines (Standard ML Kit or Companion PaddleOCR).
+ * Contract for the ML Kit OCR recognition engine.
  */
 public interface OcrEngine extends Closeable {
 
