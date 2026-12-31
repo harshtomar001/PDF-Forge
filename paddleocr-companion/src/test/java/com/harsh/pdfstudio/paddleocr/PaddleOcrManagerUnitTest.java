@@ -35,4 +35,43 @@ public class PaddleOcrManagerUnitTest {
         assertTrue(PaddleOcrManager.isEnglishOnly(null));
         assertFalse(PaddleOcrManager.isEnglishOnly("French"));
     }
+
+    @Test
+    public void deleteManagedModels_deletesOnlyManagedFilesAndIsIdempotent() throws Exception {
+        File modelDir = tempFolder.newFolder("ocr_models");
+        PaddleOcrManager manager = new PaddleOcrManager(modelDir);
+
+        // Repeated deletion when empty succeeds cleanly
+        assertTrue(manager.deleteManagedModels());
+
+        String[] managed = {
+                PaddleOcrManager.DET_MODEL_FILE,
+                PaddleOcrManager.EN_REC_MODEL_FILE,
+                PaddleOcrManager.MULTI_REC_MODEL_FILE,
+                PaddleOcrManager.EN_DICT_FILE,
+                PaddleOcrManager.MULTI_DICT_FILE,
+                PaddleOcrManager.DET_MODEL_FILE + ".tmp"
+        };
+        for (String name : managed) {
+            try (FileOutputStream fos = new FileOutputStream(new File(modelDir, name))) {
+                fos.write("data".getBytes(StandardCharsets.UTF_8));
+            }
+            assertTrue(new File(modelDir, name).exists());
+        }
+
+        // Unrelated file in same parent must not be deleted
+        File unrelated = new File(modelDir, "custom_keep.txt");
+        try (FileOutputStream fos = new FileOutputStream(unrelated)) {
+            fos.write("keep".getBytes(StandardCharsets.UTF_8));
+        }
+
+        assertTrue(manager.deleteManagedModels());
+        for (String name : managed) {
+            assertFalse(new File(modelDir, name).exists());
+        }
+        assertTrue(unrelated.exists());
+
+        // Repeated deletion remains idempotent
+        assertTrue(manager.deleteManagedModels());
+    }
 }

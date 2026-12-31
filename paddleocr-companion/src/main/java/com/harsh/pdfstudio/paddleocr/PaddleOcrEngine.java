@@ -71,7 +71,7 @@ public final class PaddleOcrEngine implements Closeable {
         }
     }
 
-    public String recognizePage(
+    public synchronized String recognizePage(
             Context context,
             Bitmap bitmap,
             String language,
@@ -326,7 +326,7 @@ public final class PaddleOcrEngine implements Closeable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
         try {
             if (detSession != null) detSession.close();
         } catch (OrtException ignored) {
@@ -337,5 +337,7 @@ public final class PaddleOcrEngine implements Closeable {
         }
         detSession = null;
         recSession = null;
+        dict = null;
+        loadedLanguage = null;
     }
 }

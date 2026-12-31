@@ -51,12 +51,19 @@ public class PaddleOcrBundleStateUnitTest {
                 PlayFeaturePaddleOcrProvider.resolveBundleState(
                         true, false, true, false, false, false, true, null));
 
-        // Critical: while Play Feature is still installed and uninstall is pending,
-        // state MUST be REMOVAL_PENDING, never NOT_INSTALLED.
+        // Critical: while Play Feature is still installed, models are missing, and uninstall is pending,
+        // bundle state MUST be REMOVAL_PENDING, never NOT_INSTALLED.
         assertEquals(
                 PaddleOcrBundleState.REMOVAL_PENDING,
                 PlayFeaturePaddleOcrProvider.resolveBundleState(
                         true, true, false, false, false, false, false, null));
+
+        // Once models are recovered while uninstall is still pending, stale removal state
+        // must not override READY.
+        assertEquals(
+                PaddleOcrBundleState.READY,
+                PlayFeaturePaddleOcrProvider.resolveBundleState(
+                        true, true, true, false, false, false, false, null));
 
         // Once Play actually removes the split (featureInstalled = false), state becomes NOT_INSTALLED.
         assertEquals(
@@ -115,9 +122,9 @@ public class PaddleOcrBundleStateUnitTest {
                 PlayFeaturePaddleOcrProvider.PreparationDecision.REUSE_INSTALLED_FEATURE,
                 PlayFeaturePaddleOcrProvider.decidePreparation(true, false, false, false, false));
 
-        // Case B: Feature still installed AND uninstall pending -> block reinstall cleanly
+        // Case B: Feature still installed AND uninstall pending -> reuse feature & recover models
         assertEquals(
-                PlayFeaturePaddleOcrProvider.PreparationDecision.BLOCKED_REMOVAL_PENDING,
+                PlayFeaturePaddleOcrProvider.PreparationDecision.REUSE_INSTALLED_FEATURE,
                 PlayFeaturePaddleOcrProvider.decidePreparation(true, true, false, false, false));
 
         // Case C: Feature removed (even if stale uninstallPending flag passed) -> fresh install

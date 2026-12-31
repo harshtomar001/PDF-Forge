@@ -49,6 +49,8 @@ public class PaddleOcrService extends Service {
     private final ConcurrentHashMap<String, AtomicBoolean> activeRecognitions = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, PaddleOcrManager> activeDownloads = new ConcurrentHashMap<>();
     private final PaddleOcrEngine paddleOcrEngine = new PaddleOcrEngine();
+    private final Object modelStorageLock = new Object();
+    private final AtomicBoolean deletionInProgress = new AtomicBoolean(false);
 
     private final IPaddleOcrService.Stub binder = new IPaddleOcrService.Stub() {
         @Override
@@ -98,47 +100,72 @@ public class PaddleOcrService extends Service {
                 return;
             }
 
+            if (deletionInProgress.get()) {
+                if (callback != null) {
+                    callback.onError(requestId, new OcrIpcError(
+                            OcrIpcError.ERROR_MODEL_NOT_READY,
+                            "Model deletion is in progress; please retry",
+                            true));
+                }
+                return;
+            }
+
             final PaddleOcrManager manager = new PaddleOcrManager(PaddleOcrService.this);
             activeDownloads.put(requestId, manager);
             try {
                 downloadExecutor.execute(() -> {
-                    try {
-                        manager.downloadModelsBlocking(language, new PaddleOcrManager.DownloadListener() {
-                            @Override
-                            public void onProgress(int percent) {
-                                if (callback != null) {
-                                    try {
-                                        callback.onProgress(requestId, percent);
-                                    } catch (RemoteException ignored) {
-                                    }
+                    synchronized (modelStorageLock) {
+                        if (deletionInProgress.get()) {
+                            activeDownloads.remove(requestId, manager);
+                            if (callback != null) {
+                                try {
+                                    callback.onError(requestId, new OcrIpcError(
+                                            OcrIpcError.ERROR_MODEL_NOT_READY,
+                                            "Model deletion is in progress; please retry",
+                                            true));
+                                } catch (RemoteException ignored) {
                                 }
                             }
+                            return;
+                        }
+                        try {
+                            manager.downloadModelsBlocking(language, new PaddleOcrManager.DownloadListener() {
+                                @Override
+                                public void onProgress(int percent) {
+                                    if (callback != null) {
+                                        try {
+                                            callback.onProgress(requestId, percent);
+                                        } catch (RemoteException ignored) {
+                                        }
+                                    }
+                                }
 
-                            @Override
-                            public void onReady() {
-                                if (callback != null) {
-                                    try {
-                                        callback.onReady(requestId);
-                                    } catch (RemoteException ignored) {
+                                @Override
+                                public void onReady() {
+                                    if (callback != null) {
+                                        try {
+                                            callback.onReady(requestId);
+                                        } catch (RemoteException ignored) {
+                                        }
                                     }
                                 }
-                            }
 
-                            @Override
-                            public void onFailed(String error) {
-                                if (callback != null) {
-                                    try {
-                                        callback.onError(requestId, new OcrIpcError(
-                                                OcrIpcError.ERROR_MODEL_NOT_READY,
-                                                error != null ? error : "Model download failed",
-                                                true));
-                                    } catch (RemoteException ignored) {
+                                @Override
+                                public void onFailed(String error) {
+                                    if (callback != null) {
+                                        try {
+                                            callback.onError(requestId, new OcrIpcError(
+                                                    OcrIpcError.ERROR_MODEL_NOT_READY,
+                                                    error != null ? error : "Model download failed",
+                                                    true));
+                                        } catch (RemoteException ignored) {
+                                        }
                                     }
                                 }
-                            }
-                        });
-                    } finally {
-                        activeDownloads.remove(requestId, manager);
+                            });
+                        } finally {
+                            activeDownloads.remove(requestId, manager);
+                        }
                     }
                 });
             } catch (RejectedExecutionException e) {
@@ -201,6 +228,17 @@ public class PaddleOcrService extends Service {
                 return;
             }
 
+            if (deletionInProgress.get()) {
+                closeQuietly(imageFd);
+                if (callback != null) {
+                    callback.onError(requestId, new OcrIpcError(
+                            OcrIpcError.ERROR_MODEL_NOT_READY,
+                            "PaddleOCR models are being deleted",
+                            true));
+                }
+                return;
+            }
+
             final AtomicBoolean cancelled = new AtomicBoolean(false);
             activeRecognitions.put(requestId, cancelled);
             try {
@@ -232,6 +270,28 @@ public class PaddleOcrService extends Service {
             AtomicBoolean flag = activeRecognitions.get(requestId);
             if (flag != null) {
                 flag.set(true);
+            }
+        }
+
+        @Override
+        public boolean deleteModels() {
+            enforceAuthorizedCaller();
+            if (!deletionInProgress.compareAndSet(false, true)) {
+                return false;
+            }
+            try {
+                for (PaddleOcrManager dl : activeDownloads.values()) {
+                    dl.cancel();
+                }
+                for (AtomicBoolean flag : activeRecognitions.values()) {
+                    flag.set(true);
+                }
+                synchronized (modelStorageLock) {
+                    paddleOcrEngine.close();
+                    return new PaddleOcrManager(PaddleOcrService.this).deleteManagedModels();
+                }
+            } finally {
+                deletionInProgress.set(false);
             }
         }
     };

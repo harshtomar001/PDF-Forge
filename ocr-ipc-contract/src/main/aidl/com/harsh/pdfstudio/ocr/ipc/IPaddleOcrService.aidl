@@ -19,4 +19,5 @@ interface IPaddleOcrService {
         IOcrRecognizeCallback callback
     );
     void cancelRecognition(String requestId);
+    boolean deleteModels();
 }

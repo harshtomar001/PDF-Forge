@@ -90,6 +90,10 @@ public final class PlayFeaturePaddleOcrInstaller {
         return isFeatureInstalled() && prefs.getBoolean(KEY_UNINSTALL_PENDING, false);
     }
 
+    public void clearUninstallPending() {
+        prefs.edit().putBoolean(KEY_UNINSTALL_PENDING, false).apply();
+    }
+
     public boolean isInstallInFlight() {
         return installInFlight.get();
     }

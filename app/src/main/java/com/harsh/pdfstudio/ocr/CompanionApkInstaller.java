@@ -14,6 +14,7 @@ import android.provider.Settings;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.content.FileProvider;
 
 import com.harsh.pdfstudio.ocr.ipc.OcrIpcConstants;
@@ -115,16 +116,46 @@ public final class CompanionApkInstaller {
         return null;
     }
 
+    @VisibleForTesting
+    public interface MetadataArtifactSupplier {
+        @NonNull
+        CompanionDistributionConfig.CompanionArtifact get() throws IOException;
+    }
+
+    @VisibleForTesting
+    public interface FallbackArtifactSupplier {
+        @Nullable
+        CompanionDistributionConfig.CompanionArtifact get();
+    }
+
+    @NonNull
+    @VisibleForTesting
+    public static CompanionDistributionConfig.CompanionArtifact resolveWebsiteArtifact(
+            @NonNull MetadataArtifactSupplier metadataSupplier,
+            @NonNull FallbackArtifactSupplier fallbackSupplier,
+            long installedCompanionVersionCode) throws IOException {
+        try {
+            return metadataSupplier.get();
+        } catch (CompanionMetadataClient.MetadataRejectionException rejection) {
+            // Non-bypassable validation or compatibility rejection: never fall back.
+            throw rejection;
+        } catch (IOException unavailableError) {
+            if (installedCompanionVersionCode > 0) {
+                throw new IOException(
+                        "Cannot verify Companion update compatibility offline; please connect to the internet",
+                        unavailableError);
+            }
+            CompanionDistributionConfig.CompanionArtifact fallback = fallbackSupplier.get();
+            if (fallback == null) {
+                throw unavailableError;
+            }
+            return fallback;
+        }
+    }
+
     public void startWebsiteDownloadAndInstall(
             @NonNull Context context,
             @NonNull InstallListener listener) {
-        final CompanionDistributionConfig.CompanionArtifact artifact =
-                CompanionDistributionConfig.resolveCompanionArtifact();
-        if (artifact == null) {
-            postToMain(() -> listener.onFailed(
-                    "Companion APK download URL or trusted SHA-256 checksum is not configured for this build."));
-            return;
-        }
         if (!inFlight.compareAndSet(false, true)) {
             return;
         }
@@ -132,14 +163,22 @@ public final class CompanionApkInstaller {
         pendingVerifiedApk = null;
 
         final Context appCtx = context.getApplicationContext();
-        final String apkUrl = artifact.url;
-        final String expectedSha256 = artifact.sha256;
 
         AppExecutors.networkIo().execute(() -> {
             File dir = new File(appCtx.getCacheDir(), APK_DIR);
             File tmp = new File(dir, APK_FILE_NAME + ".tmp");
             File target = new File(dir, APK_FILE_NAME);
             try {
+                long installedVersionCode =
+                        CompanionMetadataClient.getInstalledCompanionVersionCode(appCtx);
+                CompanionDistributionConfig.CompanionArtifact artifact = resolveWebsiteArtifact(
+                        () -> CompanionMetadataClient.fetchAndResolveForDevice(appCtx),
+                        CompanionDistributionConfig::resolveCompanionArtifact,
+                        installedVersionCode);
+
+                final String apkUrl = artifact.url;
+                final String expectedSha256 = artifact.sha256;
+
                 if (!dir.exists() && !dir.mkdirs()) {
                     throw new IOException("Unable to create companion download directory");
                 }
@@ -239,6 +278,32 @@ public final class CompanionApkInstaller {
         return intent;
     }
 
+    @VisibleForTesting
+    public static boolean isArchiveCompatible(
+            @Nullable String archivePackageName,
+            long archiveVersionCode,
+            int archiveMinSdkVersion,
+            boolean hasMatchingSigningCert,
+            long installedCompanionVersionCode,
+            int deviceSdkInt) {
+        if (!OcrIpcConstants.COMPANION_PACKAGE_NAME.equals(archivePackageName)) {
+            return false;
+        }
+        if (!hasMatchingSigningCert) {
+            return false;
+        }
+        if (archiveVersionCode <= 0L) {
+            return false;
+        }
+        if (archiveMinSdkVersion <= 0 || deviceSdkInt < archiveMinSdkVersion) {
+            return false;
+        }
+        if (installedCompanionVersionCode > 0L && archiveVersionCode < installedCompanionVersionCode) {
+            return false;
+        }
+        return true;
+    }
+
     public static boolean isExpectedCompanionArchive(@NonNull Context context, @NonNull File apkFile) {
         if (!apkFile.exists() || !apkFile.isFile()) {
             return false;
@@ -262,7 +327,7 @@ public final class CompanionApkInstaller {
                     PackageManager.GET_SIGNATURES);
             info = legacyInfo;
         }
-        if (info == null || !OcrIpcConstants.COMPANION_PACKAGE_NAME.equals(info.packageName)) {
+        if (info == null || info.applicationInfo == null) {
             return false;
         }
 
@@ -270,12 +335,28 @@ public final class CompanionApkInstaller {
         if (archiveDigests.isEmpty()) {
             return false;
         }
+        boolean hasMatchingCert = false;
         for (String digest : archiveDigests) {
             if (selfDigests.contains(digest)) {
-                return true;
+                hasMatchingCert = true;
+                break;
             }
         }
-        return false;
+        long archiveVersionCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? info.getLongVersionCode()
+                : info.versionCode;
+        int archiveMinSdkVersion = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+                ? info.applicationInfo.minSdkVersion
+                : 26;
+        long installedVersionCode = CompanionMetadataClient.getInstalledCompanionVersionCode(context);
+
+        return isArchiveCompatible(
+                info.packageName,
+                archiveVersionCode,
+                archiveMinSdkVersion,
+                hasMatchingCert,
+                installedVersionCode,
+                Build.VERSION.SDK_INT);
     }
 
     @NonNull

@@ -12,6 +12,7 @@ import com.google.android.play.core.splitinstall.SplitInstallSessionState;
 import com.harsh.pdfstudio.utils.AppExecutors;
 
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * {@link OcrEngineProvider} backed by local ML Kit (including Hindi/Devanagari),
@@ -30,7 +31,7 @@ public final class PlayFeaturePaddleOcrProvider implements OcrEngineProvider {
     private volatile PlayFeaturePaddleOcrInstaller installer;
     @Nullable
     private volatile Handler mainHandler;
-    private volatile boolean downloadInFlight = false;
+    private final AtomicBoolean downloadInFlight = new AtomicBoolean(false);
     private volatile boolean removalInFlight = false;
     @Nullable
     private volatile String lastErrorMessage;
@@ -78,14 +79,14 @@ public final class PlayFeaturePaddleOcrProvider implements OcrEngineProvider {
         if (resourceDownloadInFlight) {
             return PaddleOcrBundleState.DOWNLOADING_RESOURCES;
         }
+        if (featureInstalled && allResourcesReady) {
+            return PaddleOcrBundleState.READY;
+        }
         if (uninstallPending && featureInstalled) {
             return PaddleOcrBundleState.REMOVAL_PENDING;
         }
         if ((errorMessage != null && !errorMessage.isEmpty()) || anyVerificationFailed) {
             return PaddleOcrBundleState.ERROR;
-        }
-        if (featureInstalled && allResourcesReady) {
-            return PaddleOcrBundleState.READY;
         }
         return PaddleOcrBundleState.NOT_INSTALLED;
     }
@@ -100,7 +101,7 @@ public final class PlayFeaturePaddleOcrProvider implements OcrEngineProvider {
                 repo.areAllResourcesReady(),
                 repo.hasAnyVerificationFailure(),
                 inst.isInstallInFlight(),
-                downloadInFlight || PaddleOcrModelRepository.isAnyDownloadInProgress(),
+                downloadInFlight.get() || PaddleOcrModelRepository.isAnyDownloadInProgress(),
                 removalInFlight,
                 lastErrorMessage);
     }
@@ -135,8 +136,8 @@ public final class PlayFeaturePaddleOcrProvider implements OcrEngineProvider {
                         "Removing PaddleOCR bundle...");
             case REMOVAL_PENDING:
                 return PaddleOcrStatus.of(
-                        PaddleOcrAvailability.ERROR,
-                        "PaddleOCR removal pending Google Play cleanup");
+                        PaddleOcrAvailability.MODEL_DOWNLOAD_REQUIRED,
+                        "Optional PaddleOCR models are not downloaded");
             case ERROR:
                 return PaddleOcrStatus.of(
                         PaddleOcrAvailability.ERROR,
@@ -202,9 +203,6 @@ public final class PlayFeaturePaddleOcrProvider implements OcrEngineProvider {
         if (installInFlight || resourceDownloadInFlight) {
             return PreparationDecision.BLOCKED_ALREADY_IN_FLIGHT;
         }
-        if (featureInstalled && uninstallPending) {
-            return PreparationDecision.BLOCKED_REMOVAL_PENDING;
-        }
         if (featureInstalled) {
             return PreparationDecision.REUSE_INSTALLED_FEATURE;
         }
@@ -228,16 +226,11 @@ public final class PlayFeaturePaddleOcrProvider implements OcrEngineProvider {
                 featureInstalled,
                 uninstallPending,
                 inst.isInstallInFlight(),
-                downloadInFlight || PaddleOcrModelRepository.isAnyDownloadInProgress(),
+                downloadInFlight.get() || PaddleOcrModelRepository.isAnyDownloadInProgress(),
                 removalInFlight || PlayFeatureOcrEngine.isRemovalBlockingOcr());
 
         if (decision == PreparationDecision.BLOCKED_REMOVAL_IN_PROGRESS) {
             postToMain(() -> listener.onFailed("PaddleOCR removal is in progress"));
-            return;
-        }
-        if (decision == PreparationDecision.BLOCKED_REMOVAL_PENDING) {
-            postToMain(() -> listener.onFailed(
-                    "PaddleOCR removal is pending in Google Play. Please wait for removal to complete and retry later."));
             return;
         }
         if (decision == PreparationDecision.BLOCKED_ALREADY_IN_FLIGHT) {
@@ -247,7 +240,7 @@ public final class PlayFeaturePaddleOcrProvider implements OcrEngineProvider {
 
         lastErrorMessage = null;
         if (decision == PreparationDecision.REUSE_INSTALLED_FEATURE) {
-            downloadAllModelsFromRepository(appCtx, 0, 100, listener);
+            downloadAllModelsFromRepository(appCtx, inst, 0, 100, listener);
             return;
         }
 
@@ -267,7 +260,7 @@ public final class PlayFeaturePaddleOcrProvider implements OcrEngineProvider {
 
             @Override
             public void onInstalled() {
-                downloadAllModelsFromRepository(appCtx, 50, 100, listener);
+                downloadAllModelsFromRepository(appCtx, inst, 50, 100, listener);
             }
 
             @Override
@@ -285,10 +278,14 @@ public final class PlayFeaturePaddleOcrProvider implements OcrEngineProvider {
 
     private void downloadAllModelsFromRepository(
             @NonNull Context appCtx,
+            @NonNull PlayFeaturePaddleOcrInstaller inst,
             int basePct,
             int maxPct,
             @NonNull PreparationListener listener) {
-        downloadInFlight = true;
+        if (!downloadInFlight.compareAndSet(false, true)) {
+            postToMain(() -> listener.onFailed("PaddleOCR installation is already in progress"));
+            return;
+        }
         AppExecutors.networkIo().execute(() -> {
             try {
                 PaddleOcrModelRepository repo = new PaddleOcrModelRepository(appCtx);
@@ -296,14 +293,22 @@ public final class PlayFeaturePaddleOcrProvider implements OcrEngineProvider {
                     int scaled = basePct + ((maxPct - basePct) * pct) / 100;
                     postToMain(() -> listener.onProgress(Math.min(maxPct, scaled)));
                 });
-                downloadInFlight = false;
+                if (!inst.isFeatureInstalled()) {
+                    downloadInFlight.set(false);
+                    String msg = "PaddleOCR runtime was removed; please reinstall PaddleOCR";
+                    lastErrorMessage = msg;
+                    postToMain(() -> listener.onFailed(msg));
+                    return;
+                }
+                inst.clearUninstallPending();
+                downloadInFlight.set(false);
                 lastErrorMessage = null;
                 postToMain(() -> {
                     listener.onProgress(100);
                     listener.onReady();
                 });
             } catch (IOException e) {
-                downloadInFlight = false;
+                downloadInFlight.set(false);
                 String msg = e.getMessage() != null ? e.getMessage() : "Model preparation failed";
                 lastErrorMessage = msg;
                 postToMain(() -> listener.onFailed(msg));

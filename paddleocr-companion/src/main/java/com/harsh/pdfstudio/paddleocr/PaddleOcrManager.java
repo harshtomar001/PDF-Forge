@@ -88,8 +88,11 @@ public final class PaddleOcrManager {
     private volatile Call activeCall;
 
     public PaddleOcrManager(@NonNull Context context) {
-        Context appCtx = context.getApplicationContext();
-        this.modelDir = new File(appCtx.getFilesDir(), REPO_DIR);
+        this(new File(context.getApplicationContext().getFilesDir(), REPO_DIR));
+    }
+
+    PaddleOcrManager(@NonNull File modelDir) {
+        this.modelDir = modelDir;
         if (!modelDir.exists()) {
             //noinspection ResultOfMethodCallIgnored
             modelDir.mkdirs();
@@ -141,6 +144,39 @@ public final class PaddleOcrManager {
     public void invalidateCorruptedModels(@Nullable String language) {
         deleteQuietly(getDetectionModelFile());
         deleteQuietly(getRecognitionModelFile(language));
+    }
+
+    /**
+     * Deletes only the managed PaddleOCR model and dictionary files (and their .tmp staging files)
+     * inside {@code filesDir/ocr_models/paddleocr/}. Never touches ONNX Runtime libraries or other files.
+     *
+     * @return {@code true} if all managed model files are absent or deleted, {@code false} on partial failure.
+     */
+    public boolean deleteManagedModels() {
+        String[] managedFiles = {
+                DET_MODEL_FILE,
+                EN_REC_MODEL_FILE,
+                MULTI_REC_MODEL_FILE,
+                EN_DICT_FILE,
+                MULTI_DICT_FILE
+        };
+        boolean allDeleted = true;
+        for (String name : managedFiles) {
+            if (!deleteFileStrict(new File(modelDir, name))) {
+                allDeleted = false;
+            }
+            if (!deleteFileStrict(new File(modelDir, name + ".tmp"))) {
+                allDeleted = false;
+            }
+        }
+        return allDeleted;
+    }
+
+    private static boolean deleteFileStrict(@NonNull File file) {
+        if (!file.exists()) {
+            return true;
+        }
+        return file.delete();
     }
 
     public File getDetectionModelFile() {

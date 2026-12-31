@@ -27,6 +27,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.harsh.pdfstudio.R;
 import com.harsh.pdfstudio.ocr.CompanionDistributionConfig;
 import com.harsh.pdfstudio.ocr.CompanionHandshakeClient;
+import com.harsh.pdfstudio.ocr.CompanionPaddleOcrProvider;
 import com.harsh.pdfstudio.ocr.OcrEngineProvider;
 import com.harsh.pdfstudio.ocr.OcrEngineProviders;
 import com.harsh.pdfstudio.ocr.PaddleOcrBundleState;
@@ -213,14 +214,66 @@ public class DownloadedResourcesActivity extends FontBaseActivity {
             ImageView iv = row.findViewById(R.id.res_item_icon);
             TextView tvTitle = row.findViewById(R.id.res_item_title);
             TextView tvSub = row.findViewById(R.id.res_item_subtitle);
+            TextView tvAction = row.findViewById(R.id.res_item_action);
             View btnDelete = row.findViewById(R.id.res_item_delete);
+            LinearProgressIndicator progress = row.findViewById(R.id.res_item_progress);
             iv.setImageResource(R.drawable.ocr_ic_crown);
             tvTitle.setText("PaddleOCR Bundle");
-            tvSub.setText("Advanced offline OCR engine and its required runtime resources • Companion app installed");
+            if (bundleRemoving) {
+                tvSub.setText("Deleting downloaded PaddleOCR models...");
+                tvAction.setVisibility(View.VISIBLE);
+                tvAction.setText("Removing");
+                tvAction.setBackgroundResource(R.drawable.ocr_badge_pro);
+                tvAction.setTextColor(ContextCompat.getColor(this, R.color.ocr_gold));
+                progress.setVisibility(View.VISIBLE);
+                progress.setIndeterminate(true);
+                btnDelete.setVisibility(View.GONE);
+            } else {
+                tvSub.setText("Companion app installed • Tap delete to remove downloaded OCR models");
+                progress.setVisibility(View.GONE);
+                btnDelete.setVisibility(View.VISIBLE);
+            }
             btnDelete.setOnClickListener(v -> {
-                Intent appInfo = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                appInfo.setData(Uri.parse("package:" + OcrIpcConstants.COMPANION_PACKAGE_NAME));
-                startActivity(appInfo);
+                if (bundleRemoving) return;
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle("Delete PaddleOCR Models?")
+                        .setMessage("This will delete only the downloaded OCR model and dictionary files stored in PaddleOCR Companion. The Companion app and ONNX Runtime will remain installed so you can re-download models anytime.")
+                        .setPositiveButton("Delete", (d, w) -> {
+                            bundleRemoving = true;
+                            refreshList();
+                            com.harsh.pdfstudio.ocr.OcrEngineProvider provider =
+                                    com.harsh.pdfstudio.ocr.OcrEngineProviders.getDefault();
+                            CompanionPaddleOcrProvider companionProvider =
+                                    provider instanceof CompanionPaddleOcrProvider
+                                            ? (CompanionPaddleOcrProvider) provider
+                                            : new CompanionPaddleOcrProvider();
+                            companionProvider.deleteCompanionModels(this,
+                                    new CompanionPaddleOcrProvider.ModelDeletionListener() {
+                                        @Override
+                                        public void onDeleted() {
+                                            bundleRemoving = false;
+                                            if (isFinishing() || isDestroyed()) return;
+                                            Toast.makeText(
+                                                    DownloadedResourcesActivity.this,
+                                                    "PaddleOCR models deleted. Companion app remains installed.",
+                                                    Toast.LENGTH_LONG).show();
+                                            refreshList();
+                                        }
+
+                                        @Override
+                                        public void onFailed(@NonNull String error) {
+                                            bundleRemoving = false;
+                                            if (isFinishing() || isDestroyed()) return;
+                                            Toast.makeText(
+                                                    DownloadedResourcesActivity.this,
+                                                    error,
+                                                    Toast.LENGTH_LONG).show();
+                                            refreshList();
+                                        }
+                                    });
+                        })
+                        .setNegativeButton(R.string.dialog_cancel, null)
+                        .show();
             });
             itemsContainer.addView(row);
         }

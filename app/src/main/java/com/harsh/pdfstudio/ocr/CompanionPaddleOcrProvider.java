@@ -363,6 +363,132 @@ public final class CompanionPaddleOcrProvider implements OcrEngineProvider {
         });
     }
 
+    public interface ModelDeletionListener {
+        void onDeleted();
+
+        void onFailed(@NonNull String error);
+    }
+
+    private static final long MIN_DELETE_MODELS_COMPANION_VERSION_CODE = 2L;
+
+    public void deleteCompanionModels(
+            @NonNull Context context,
+            @NonNull ModelDeletionListener listener) {
+        final Context appCtx = context.getApplicationContext();
+        AppExecutors.diskIo().execute(() -> {
+            if (!CompanionHandshakeClient.isCompanionInstalled(appCtx)) {
+                cachedCapabilities = null;
+                cachedModelStatus.clear();
+                postToMain(() -> listener.onFailed("PaddleOCR companion app is not installed"));
+                return;
+            }
+            if (!SigningIdentityVerifier.verifyPackageMatchesSelf(
+                    appCtx, OcrIpcConstants.COMPANION_PACKAGE_NAME)) {
+                postToMain(() -> listener.onFailed("Companion signing certificate does not match PDF Forge"));
+                return;
+            }
+
+            final AtomicBoolean finished = new AtomicBoolean(false);
+            final ServiceConnection conn = new ServiceConnection() {
+                @Override
+                public void onServiceConnected(ComponentName name, IBinder binder) {
+                    final ServiceConnection self = this;
+                    AppExecutors.diskIo().execute(() -> {
+                        try {
+                            IPaddleOcrService service = IPaddleOcrService.Stub.asInterface(binder);
+                            if (service == null) {
+                                if (finished.compareAndSet(false, true)) {
+                                    safeUnbind(appCtx, self);
+                                    postToMain(() -> listener.onFailed("Unable to connect to companion OCR service"));
+                                }
+                                return;
+                            }
+                            OcrCompanionCapabilities caps =
+                                    service.getCapabilities(OcrIpcConstants.PROTOCOL_VERSION);
+                            cachedCapabilities = caps;
+                            if (caps == null || !caps.isCompatibleWithClient(OcrIpcConstants.PROTOCOL_VERSION)) {
+                                if (finished.compareAndSet(false, true)) {
+                                    safeUnbind(appCtx, self);
+                                    postToMain(() -> listener.onFailed("PaddleOCR companion update required"));
+                                }
+                                return;
+                            }
+                            if (caps.getCompanionVersionCode() < MIN_DELETE_MODELS_COMPANION_VERSION_CODE) {
+                                if (finished.compareAndSet(false, true)) {
+                                    safeUnbind(appCtx, self);
+                                    postToMain(() -> listener.onFailed(
+                                            "Installed PaddleOCR Companion v"
+                                                    + caps.getCompanionVersionName()
+                                                    + " does not support in-app model deletion; please update Companion"));
+                                }
+                                return;
+                            }
+                            boolean deleted = service.deleteModels();
+                            if (deleted) {
+                                cachedModelStatus.clear();
+                            }
+                            if (finished.compareAndSet(false, true)) {
+                                safeUnbind(appCtx, self);
+                                if (deleted) {
+                                    postToMain(listener::onDeleted);
+                                } else {
+                                    postToMain(() -> listener.onFailed(
+                                            "Failed to delete all PaddleOCR model files"));
+                                }
+                            }
+                        } catch (RemoteException | SecurityException e) {
+                            if (finished.compareAndSet(false, true)) {
+                                safeUnbind(appCtx, self);
+                                postToMain(() -> listener.onFailed(
+                                        e.getMessage() != null ? e.getMessage() : "Companion IPC error"));
+                            }
+                        }
+                    });
+                }
+
+                @Override
+                public void onServiceDisconnected(ComponentName name) {
+                    if (finished.compareAndSet(false, true)) {
+                        safeUnbind(appCtx, this);
+                        postToMain(() -> listener.onFailed("PaddleOCR companion disconnected during model deletion"));
+                    }
+                }
+
+                @Override
+                public void onBindingDied(ComponentName name) {
+                    if (finished.compareAndSet(false, true)) {
+                        safeUnbind(appCtx, this);
+                        postToMain(() -> listener.onFailed("PaddleOCR companion process terminated"));
+                    }
+                }
+
+                @Override
+                public void onNullBinding(ComponentName name) {
+                    if (finished.compareAndSet(false, true)) {
+                        safeUnbind(appCtx, this);
+                        postToMain(() -> listener.onFailed("Companion returned null binding"));
+                    }
+                }
+            };
+
+            Intent intent = new Intent(OcrIpcConstants.SERVICE_ACTION);
+            intent.setPackage(OcrIpcConstants.COMPANION_PACKAGE_NAME);
+            try {
+                if (!appCtx.bindService(intent, conn, Context.BIND_AUTO_CREATE)) {
+                    if (finished.compareAndSet(false, true)) {
+                        safeUnbind(appCtx, conn);
+                        postToMain(() -> listener.onFailed("Unable to bind to PaddleOCR companion"));
+                    }
+                }
+            } catch (SecurityException e) {
+                if (finished.compareAndSet(false, true)) {
+                    postToMain(() -> listener.onFailed(
+                            e.getMessage() != null ? e.getMessage() : "Unauthorized"));
+                }
+            }
+        });
+    }
+
     @Override
     public void cancelPreparation() {
         IPaddleOcrService service = activePrepService;
